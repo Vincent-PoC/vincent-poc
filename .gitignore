@@ -1,0 +1,22 @@
+# Secrets: real values live in .env (local), GitHub Secrets or Railway variables
+.env
+.env.*
+!.env.example
+!.env.testing
+
+# Dependencies and build output
+node_modules/
+vendor/
+
+# Test and scan reports
+reports/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local-only notes
+KICKOFF_PROMPT.md
