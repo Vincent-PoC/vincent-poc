@@ -1,0 +1,33 @@
+// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  modules: ['@nuxt/ui', '@nuxt/eslint', '@nuxt/test-utils/module'],
+
+  // Static SPA: built with `nuxt generate`, served by Cloudflare Pages. No server routes.
+  ssr: false,
+
+  devtools: { enabled: true },
+
+  css: ['~/assets/css/main.css'],
+
+  runtimeConfig: {
+    public: {
+      // Baked in at build time from NUXT_PUBLIC_API_BASE.
+      apiBase: 'http://localhost:8080',
+    },
+  },
+
+  compatibilityDate: '2025-07-15',
+
+  vite: {
+    server: {
+      // Set by docker compose: file events from the host do not reach the container.
+      watch: process.env.WATCH_POLLING === 'true' ? { usePolling: true, interval: 500 } : undefined,
+    },
+  },
+
+  eslint: {
+    config: {
+      stylistic: true,
+    },
+  },
+})
