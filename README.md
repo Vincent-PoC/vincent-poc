@@ -1,0 +1,96 @@
+# EVCS Licensee Dashboard
+
+Public dashboard of Malaysia's EV Charging System (EVCS) licensees, built from the
+Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposal.md](docs/proposal.md).
+
+| Part | Stack | Deployed to |
+| --- | --- | --- |
+| `api/` | Laravel 13, PHP 8.4, `serversideup/php:8.4-fpm-nginx` | Railway (Docker) |
+| `web/` | Nuxt 4 SPA (`ssr: false`), Nuxt UI, ECharts | Cloudflare Pages (static) |
+| Database | Postgres 17 locally, Supabase Postgres in production | Supabase |
+| `tests/k6/` | k6 load scripts | runs in CI |
+| `infra/cloudrun/` | Cloud Run migration path, disabled by default | - |
+
+## Prerequisites
+
+- Docker Desktop (running)
+- Node 22.21+ and pnpm (only for running web lint, unit and E2E tests on the host)
+- k6 (only for the load tests)
+
+PHP and Composer are **not** needed on the host: every PHP command runs inside the `api` container.
+
+## Run locally
+
+```bash
+cp .env.example .env
+# Fill in APP_KEY and POSTGRES_PASSWORD. To generate an APP_KEY:
+docker run --rm serversideup/php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
+
+docker compose up -d --wait
+```
+
+| URL | What |
+| --- | --- |
+| http://localhost:3000 | Nuxt dev server |
+| http://localhost:8080/api/ping | API ping |
+| http://localhost:8080/health | Health checks (database, disk); 503 if one fails |
+| http://localhost:8080/docs/api | Generated OpenAPI docs (local environment only) |
+
+Notes:
+
+- `vendor/` (api) and `node_modules/` + `.nuxt/` (web) live in Docker volumes, not in your folder.
+  After changing `composer.json`, run `docker compose exec api composer install`.
+  After changing `web/package.json`, run `docker compose restart web`.
+- On Windows, API requests in the dev stack take 150–350 ms because PHP reads the code through
+  the Windows bind mount. The same request takes ~20 ms in the production image. CI runs on Linux
+  and is not affected.
+- `/health` checks the disk of the machine running Docker and fails above 90 % used.
+
+## Tests and checks
+
+```bash
+# API (inside the container)
+docker compose exec api php artisan test
+docker compose exec api ./vendor/bin/pint --test
+docker compose exec api ./vendor/bin/phpstan analyse
+
+# Web (on the host)
+cd web
+pnpm install
+pnpm lint
+pnpm typecheck
+pnpm test                 # Vitest
+pnpm exec playwright install chromium   # first time only
+pnpm test:e2e             # Playwright, needs `docker compose up -d --wait` first
+
+# Load (from the repo root, stack running)
+k6 run tests/k6/smoke.js
+```
+
+API tests run against the `evcs_test` Postgres database, which the postgres container creates on first start.
+
+## CI/CD
+
+| Workflow | Trigger | What it does |
+| --- | --- | --- |
+| `pr.yml` | pull request | Pint, Larastan, `composer audit`; Pest on Postgres (coverage ≥ 75 %); ESLint, `vue-tsc`, Vitest; production image + Trivy; compose stack + Playwright + k6 smoke; Gitleaks |
+| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`) → Railway staging deploy → k6 smoke on staging |
+| Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
+
+`release.yml` (production) and `nightly.yml` (k6 load + security scans) come later.
+
+### GitHub settings to configure
+
+| Name | Kind | Used by | Notes |
+| --- | --- | --- | --- |
+| `RAILWAY_TOKEN` | Secret (environment `staging`) | `main.yml` | Railway project token. If missing, the deploy step is skipped. |
+| `RAILWAY_SERVICE` | Variable (environment `staging`) | `main.yml` | Name of the Railway service for the API |
+| `STAGING_API_URL` | Variable (environment `staging`) | `main.yml` | e.g. `https://<service>.up.railway.app`; enables the staging smoke test |
+
+Railway service variables (set in Railway, not GitHub): `APP_KEY`, `APP_ENV=production`,
+`APP_DEBUG=false`, `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+`DB_PASSWORD` (Supabase), `CORS_ALLOWED_ORIGINS` (the Cloudflare Pages domain), `LOG_CHANNEL=stderr`.
+
+## Secrets
+
+Never commit secrets. `.env.example` holds placeholders only; `.env` is gitignored.

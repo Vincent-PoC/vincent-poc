@@ -27,16 +27,21 @@ Prefer the smallest change that meets the task. Don't add packages, layers or ab
 Fill this in as the commands become real. Keep it accurate.
 
 ```bash
-docker compose up -d                 # local stack
-docker compose exec api php artisan test        # Pest (unit + feature)
+cp .env.example .env                 # first time: fill APP_KEY and POSTGRES_PASSWORD
+docker compose up -d --wait          # local stack: postgres :5432, api :8080, web :3000
+docker compose exec api php artisan test        # Pest (unit + feature) on Postgres evcs_test
 docker compose exec api ./vendor/bin/pint --test
 docker compose exec api ./vendor/bin/phpstan analyse
-docker compose exec api php artisan evcs:import <path-to-xlsx>
+docker compose exec api composer install        # after composer.json changes (vendor is a volume)
+docker compose exec api php artisan evcs:import <path-to-xlsx>   # not built yet
 cd web && pnpm test                  # Vitest
 cd web && pnpm lint && pnpm typecheck
-cd web && pnpm exec playwright test  # E2E against docker compose
-k6 run tests/k6/smoke.js
+cd web && pnpm test:e2e              # Playwright against the running compose stack
+k6 run tests/k6/smoke.js             # from repo root, stack running
 ```
+
+PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
+API endpoints: `GET /health` (spatie/laravel-health, 503 on failure) and `GET /api/ping`.
 
 ## Data rules (do not change without updating the proposal)
 
