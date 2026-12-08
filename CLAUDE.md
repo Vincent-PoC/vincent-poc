@@ -1,0 +1,81 @@
+# EVCS Licensee Dashboard
+
+Public overview dashboard of Malaysia's EV Charging System (EVCS) licensees (2,531 licence rows from the Suruhanjaya Tenaga Looker Studio export). Solo project, company assessment, **demo on 2026-12-22, feature freeze 2026-12-18**.
+
+`docs/proposal.md` is the source of truth for scope, KPIs, cleaning rules and schedule. Read it before starting any task. If a request conflicts with it, point out the conflict before writing code.
+
+## Scope rules
+
+The proposal sorts work into three tiers. Respect them:
+
+- **Must deliver**: Overview, Explorer, state-level Map, Data Quality, Admin upload; Excel import + cleaning; unit / functional / E2E / stress tests; CI/CD; Railway deploy.
+- **Simplified**: security scans = Trivy, Gitleaks, Dependabot, `composer audit` only. Monitoring = `/health`, Sentry, UptimeRobot only. One admin account.
+- **Bonus**: district map, weekly digest, audit logs, PDF export, Semgrep/CodeQL, Pulse, heatmap, geocoded map, i18n. **Do not build bonus items unless I ask for one explicitly.**
+
+Prefer the smallest change that meets the task. Don't add packages, layers or abstractions the proposal doesn't call for. Ask first if you think one is needed.
+
+## Stack
+
+- `api/`: Laravel 13, PHP 8.4. Container image `serversideup/php:8.4-fpm-nginx`. Postgres (Supabase in prod) via the `pgsql` driver. Sanctum for admin auth only. Scramble for OpenAPI. `maatwebsite/excel` with chunk reading. spatie/laravel-health for `/health`.
+- `web/`: Nuxt 4 + Vue 3 + TypeScript, `ssr: false`, built with `nuxt generate` and deployed as static files to Cloudflare Pages. Nuxt UI / Tailwind, ECharts via vue-echarts.
+- `docker-compose.yml` at the root runs api + postgres (+ web dev server) locally and in CI.
+- `tests/k6/`: k6 scripts. `infra/cloudrun/`: Terraform for Cloud Run, kept as a migration path and **disabled by default**.
+- `.github/workflows/`: `pr.yml`, `main.yml`, `release.yml`, `nightly.yml`.
+
+## Commands
+
+Fill this in as the commands become real. Keep it accurate.
+
+```bash
+docker compose up -d                 # local stack
+docker compose exec api php artisan test        # Pest (unit + feature)
+docker compose exec api ./vendor/bin/pint --test
+docker compose exec api ./vendor/bin/phpstan analyse
+docker compose exec api php artisan evcs:import <path-to-xlsx>
+cd web && pnpm test                  # Vitest
+cd web && pnpm lint && pnpm typecheck
+cd web && pnpm exec playwright test  # E2E against docker compose
+k6 run tests/k6/smoke.js
+```
+
+## Data rules (do not change without updating the proposal)
+
+- Source columns are in Malay. Map them once, in the importer, to English snake_case columns. Never use Malay names past the import layer.
+- Every cleaning rule is its own class under `api/app/Cleaning/Rules/`, with at least one Pest unit test. A rule writes a row to `import_issues` with a stable code: `duplicate_licence`, `exact_duplicate`, `spec_unparsed`, `kw_mismatch`, `validity_format_fixed`, `date_invalid`, `licence_prefix_fixed`, `name_alias_applied`.
+- KPI definitions:
+  - **sites** = rows after removing exact duplicates
+  - **licences** = distinct normalised licence numbers
+  - **units** = sum of the `AC` and `DC` columns
+  - **installed MW** = sum of the `KAPASITI PEPASANGAN(kW)` column / 1000. Never use kW parsed from the spec text.
+  - **power bands** come from the parsed spec text and exclude `spec_unparsed` rows
+  - **trend** excludes `date_invalid` rows
+- Sabah and Sarawak are not in the data (outside ST's jurisdiction). The UI must say so rather than show them as zero.
+- Every import creates an `imports` batch with per-rule counts. The Data Health Score is derived from those counts.
+- Tests use a small fixture workbook in `api/tests/Fixtures/` with at least one row for every rule. Don't commit the full source Excel unless I ask.
+
+## API rules
+
+- Read endpoints are public, rate limited, and cached. Admin endpoints (upload, import history) sit behind `auth:sanctum`.
+- Aggregations happen in SQL, not in PHP loops. Keep p95 < 500 ms under the k6 load profile.
+- Every endpoint gets a Pest feature test covering status code, response shape and auth. The OpenAPI spec is generated, not hand-written.
+- CORS allowlist only: the Cloudflare Pages domain and localhost.
+
+## Constraints from hosting
+
+- Railway gives 0.5 GB RAM and sleeps when idle. Import with chunk reading and keep memory well under the limit. No long-running workers or in-app schedulers: scheduled jobs run in GitHub Actions.
+- Supabase free tier pauses after 7 days idle. The nightly workflow keeps it active.
+- The frontend is static. No server routes in Nuxt.
+
+## Security
+
+- Never commit secrets. Keep `.env.example` with placeholder values only. Real values go in GitHub Secrets, Railway variables, or a local `.env` (gitignored).
+- The admin account is created by a seeder from `ADMIN_EMAIL` / `ADMIN_PASSWORD` env vars.
+- Security headers (CSP, HSTS) and rate limiting are on from the start, not added at the end.
+
+## Workflow
+
+- One task per branch, merged through a PR with CI green. `main` is protected.
+- Conventional Commits (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `chore:`).
+- Write or update tests in the same change as the code. A task is not done until its tests pass locally and in CI.
+- When behaviour or commands change, update this file, the README, or `docs/` in the same PR.
+- At the end of each task, tell me: what changed, how it was verified, what is left or unverified.
