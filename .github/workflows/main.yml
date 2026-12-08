@@ -1,0 +1,80 @@
+name: Main
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: main
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Build and push API image to GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tags: ${{ steps.meta.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}-api
+          tags: |
+            type=sha,format=long
+            type=raw,value=main
+      - uses: docker/build-push-action@v6
+        with:
+          context: api
+          target: production
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-staging:
+    name: Deploy staging (Railway)
+    needs: image
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
+      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+    steps:
+      - name: Skip when Railway is not configured
+        if: env.RAILWAY_TOKEN == ''
+        run: echo "::notice::RAILWAY_TOKEN is not set, skipping the staging deploy."
+
+      - uses: actions/checkout@v4
+        if: env.RAILWAY_TOKEN != ''
+
+      - name: Deploy with Railway CLI
+        if: env.RAILWAY_TOKEN != ''
+        working-directory: api
+        run: |
+          npm install --global @railway/cli
+          # Railway builds api/Dockerfile (default target: production) for the service.
+          railway up --ci --service "$RAILWAY_SERVICE"
+
+      - uses: grafana/setup-k6-action@v1
+        if: env.RAILWAY_TOKEN != '' && env.STAGING_API_URL != ''
+      - name: Smoke test staging
+        if: env.RAILWAY_TOKEN != '' && env.STAGING_API_URL != ''
+        run: |
+          mkdir -p reports
+          k6 run -e API_BASE_URL="$STAGING_API_URL" tests/k6/smoke.js
