@@ -150,9 +150,8 @@ jobs:
           # The api container runs as www-data and writes logs/cache into the bind mount.
           chmod -R a+rwX api/storage api/bootstrap/cache
 
-      - name: Start stack
-        run: docker compose up -d --build --wait --wait-timeout 600
-
+      # Install on the runner before compose starts: otherwise Docker creates the
+      # web/node_modules and web/.nuxt volume mount points as root and pnpm cannot write.
       - uses: pnpm/action-setup@v4
         with:
           package_json_file: web/package.json
@@ -161,11 +160,15 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
-      - name: Install Playwright
+      - name: Install web deps and Playwright
         working-directory: web
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
+
+      - name: Start stack
+        run: docker compose up -d --build --wait --wait-timeout 600
+
       - name: Playwright
         working-directory: web
         run: pnpm test:e2e
