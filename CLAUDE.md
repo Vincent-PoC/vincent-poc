@@ -47,7 +47,7 @@ The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it 
 The repo is `Vincent-PoC/vincent-poc`.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
-API endpoints: `GET /health` (spatie/laravel-health, 503 on failure) and `GET /api/ping`.
+API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`). The OpenAPI spec is at `/docs/api` (local only).
 
 ## Data rules (do not change without updating the proposal)
 
