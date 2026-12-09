@@ -74,22 +74,36 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `pr.yml` | pull request | Pint, Larastan, `composer audit`; Pest on Postgres (coverage ≥ 75 %); ESLint, `vue-tsc`, Vitest; production image + Trivy; compose stack + Playwright + k6 smoke; Gitleaks |
-| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`) → Railway staging deploy → k6 smoke on staging |
+| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`) |
+| Railway | push to `main`, after CI | Builds `api/Dockerfile` and deploys staging |
+| `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
 `release.yml` (production) and `nightly.yml` (k6 load + security scans) come later.
 
-### GitHub settings to configure
+### Staging (Railway + Supabase)
 
-| Name | Kind | Used by | Notes |
-| --- | --- | --- | --- |
-| `RAILWAY_TOKEN` | Secret (environment `staging`) | `main.yml` | Railway project token. If missing, the deploy step is skipped. |
-| `RAILWAY_SERVICE` | Variable (environment `staging`) | `main.yml` | Name of the Railway service for the API |
-| `STAGING_API_URL` | Variable (environment `staging`) | `main.yml` | e.g. `https://<service>.up.railway.app`; enables the staging smoke test |
+Staging API: <https://vincent-poc-production.up.railway.app> (`/health`, `/api/ping`).
 
-Railway service variables (set in Railway, not GitHub): `APP_KEY`, `APP_ENV=production`,
-`APP_DEBUG=false`, `DB_CONNECTION=pgsql`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
-`DB_PASSWORD` (Supabase), `CORS_ALLOWED_ORIGINS` (the Cloudflare Pages domain), `LOG_CHANNEL=stderr`.
+Railway deploys `main` through its GitHub integration; no GitHub secrets are needed.
+Railway calls its environment "production", but in this project it is staging.
+
+Railway service settings:
+
+- Source: root directory `/api`, branch `main`, **Wait for CI** on.
+  Railway builds `api/Dockerfile`; its last stage, `production`, is the one used.
+- Region: Southeast Asia (Singapore), the same region as the Supabase project.
+  Keep them together: across regions each request took ~4 s instead of ~0.1 s.
+- Networking: public domain on port `8080`. Deploy: healthcheck path `/health`.
+- Variables: `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS` (the Cloudflare Pages domain
+  and `http://localhost:3000`). Every other production default is set in the Dockerfile.
+
+`DB_URL` is the Supabase **Session pooler** URI (port 5432) with `?sslmode=require`
+appended. The direct connection is IPv6-only and Railway cannot reach it.
+Percent-encode special characters in the password (`@` → `%40`).
+
+`staging-smoke.yml` runs the k6 smoke test against staging when Railway reports a
+successful deployment. You can also start it by hand from the Actions tab.
 
 ## Secrets
 

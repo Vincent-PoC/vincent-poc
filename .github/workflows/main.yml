@@ -46,35 +46,5 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy-staging:
-    name: Deploy staging (Railway)
-    needs: image
-    runs-on: ubuntu-latest
-    environment: staging
-    env:
-      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-      RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE }}
-      STAGING_API_URL: ${{ vars.STAGING_API_URL }}
-    steps:
-      - name: Skip when Railway is not configured
-        if: env.RAILWAY_TOKEN == ''
-        run: echo "::notice::RAILWAY_TOKEN is not set, skipping the staging deploy."
-
-      - uses: actions/checkout@v7
-        if: env.RAILWAY_TOKEN != ''
-
-      - name: Deploy with Railway CLI
-        if: env.RAILWAY_TOKEN != ''
-        working-directory: api
-        run: |
-          npm install --global @railway/cli
-          # Railway builds api/Dockerfile (default target: production) for the service.
-          railway up --ci --service "$RAILWAY_SERVICE"
-
-      - uses: grafana/setup-k6-action@v1
-        if: env.RAILWAY_TOKEN != '' && env.STAGING_API_URL != ''
-      - name: Smoke test staging
-        if: env.RAILWAY_TOKEN != '' && env.STAGING_API_URL != ''
-        run: |
-          mkdir -p reports
-          k6 run -e API_BASE_URL="$STAGING_API_URL" tests/k6/smoke.js
+# Staging deploys are done by Railway's GitHub integration (root directory /api,
+# "Wait for CI" on), not from here. staging-smoke.yml tests each deploy.

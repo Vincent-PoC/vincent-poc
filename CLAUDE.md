@@ -38,7 +38,10 @@ cd web && pnpm test                  # Vitest
 cd web && pnpm lint && pnpm typecheck
 cd web && pnpm test:e2e              # Playwright against the running compose stack
 k6 run tests/k6/smoke.js             # from repo root, stack running
+k6 run -e API_BASE_URL=https://vincent-poc-production.up.railway.app tests/k6/smoke.js   # staging
 ```
+
+Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL` and `CORS_ALLOWED_ORIGINS` are set in Railway.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
 API endpoints: `GET /health` (spatie/laravel-health, 503 on failure) and `GET /api/ping`.
