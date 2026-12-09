@@ -42,12 +42,12 @@ k6 run tests/k6/smoke.js             # from repo root, stack running
 k6 run -e API_BASE_URL=https://vincent-poc-production.up.railway.app tests/k6/smoke.js   # staging
 ```
 
-Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL` and `CORS_ALLOWED_ORIGINS` are set in Railway.
+Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in Railway.
 The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it from `main` (root `web`, `pnpm generate`, output `.output/public`). It needs `NITRO_PRESET=static`, or Nuxt switches to the cloudflare-pages preset. Settings are in the README.
 The repo is `Vincent-PoC/vincent-poc`.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
-API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`), the Explorer under `GET /api/sites` (`?q,state,district,holder,band,sort,dir,page,per_page`), `/api/sites/filters` and `/api/sites/export` (streamed CSV, same filters; `App\Stats\SiteSearch`), and Data Quality under `GET /api/data-quality` and `/api/data-quality/issues?code=`. Every read endpoint serves the latest completed import (`App\Stats\CurrentImport`). The OpenAPI spec is at `/docs/api` (local only).
+API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`), the Explorer under `GET /api/sites` (`?q,state,district,holder,band,sort,dir,page,per_page`), `/api/sites/filters` and `/api/sites/export` (streamed CSV, same filters; `App\Stats\SiteSearch`), and Data Quality under `GET /api/data-quality` and `/api/data-quality/issues?code=`. Every read endpoint serves the latest completed import (`App\Stats\CurrentImport`). Admin: `POST /api/admin/login` returns a Sanctum bearer token (8 h); `POST /api/admin/logout`, `GET /api/admin/me`, `GET|POST /api/admin/imports` (upload runs `LicenceImporter` in the request) need it. The admin is (re)created on every start by `AdminSeeder` (`AUTORUN_LARAVEL_MIGRATION_SEED`), so seeders must be idempotent. The OpenAPI spec is at `/docs/api` (local only).
 
 ## Data rules (do not change without updating the proposal)
 
