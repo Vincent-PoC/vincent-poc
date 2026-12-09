@@ -1,0 +1,85 @@
+# EVCS Dashboard 实施记录
+
+最后更新：2026-12-09
+
+[proposal.md](proposal.md) 是 2026-12-08 定下的原始方案（v4），保持原样不改。本文件记录实际做了什么，以及开发中和原方案不同的决定。两份文件不一致时，以本文件为准。
+
+## 进度
+
+对照 proposal 的排期：
+
+| 排期 | 内容 | 状态 |
+| --- | --- | --- |
+| 12-08 | Profiling + 骨架 | 完成 |
+| 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
+| 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
+| 12-14 – 12-16 | 前端页面 + E2E | 未开始 |
+| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行；k6 load / spike、Sentry、UptimeRobot 未做 |
+| 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml`、`nightly.yml` 未建） |
+
+## 和 proposal 不同的决定
+
+| 项目 | proposal 原文 | 实际做法 | 原因 | 日期 |
+| --- | --- | --- | --- | --- |
+| 原始 Excel 的保存 | 上传的原始 Excel 存到 Supabase Storage，方便追溯 | 不保存。导入完成后文件即丢弃 | 每次导入的批次、每条规则的行数和每条问题记录都已存进数据库，足以追溯；省掉 S3 依赖和 Storage 密钥 | 2026-12-09 |
+| GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告存为 Actions artifact；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）、GitHub Pages 和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
+| 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
+| 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
+| 区域 | 未指定 | Railway 和 Supabase 都放在新加坡 | 跨区域（Supabase 原在悉尼）时每次请求约 4 秒，同区域后 CI 中 p95 为 268 ms | 2026-12-09 |
+| 缓存与 session | 未指定 | 生产环境 `CACHE_STORE=file`、`SESSION_DRIVER=array` | 放在数据库里时，每个请求都要多连一次 Supabase | 2026-12-09 |
+| 功率分档 | AC ≤7.4 kW / 11 kW / 22 kW；DC 50–60 kW / 90–180 kW / 180 kW 以上（6 档） | 8 档：AC ≤ 7.4 / 11 / 22 / 22 kW 以上；DC 50 kW 以下 / 50–89 / 90–180 / 180 kW 以上 | 原来的 6 档漏掉约 360 台，其中 DC 低于 50 kW 的有 253 台 | 2026-12-09 |
+| 规格与 AC/DC 列矛盾的行 | 未提及 | 规格能解析，但台数和 AC、DC 列不一致的 40 行，也标记 `spec_unparsed`，不进入功率分档 | 分档的总台数和 KPI 保持一致 | 2026-12-09 |
+| `date_invalid` 的范围 | 结束早于开始、开始年份 2035，约 20 行 | 结束早于或等于开始（含开始年份 2035），以及年份无法识别（如 `20236`），共 16 行。期限不是 10 年（1 年、7 年各有几行）不算异常 | 只标明显错误，不猜测数据来源方的意图 | 2026-12-09 |
+| 公司名合并 | 别名映射表 | 公司名在 SQL 里自动合并：去掉标点、空格、大小写后相同的写法，统一为该公司最常用的写法；只处理真的有多种写法的公司。区名仍用别名映射表 | 映射表要逐家维护；自动合并对新导入的数据同样有效 | 2026-12-09 |
+| Data Health Score | 「汇总成」一个分数，未给公式 | 没有「未解决」问题的行占全部源数据行的比例。已修正的问题（`validity_format_fixed`、`licence_prefix_fixed`、`name_alias_applied`）不扣分，其余 5 类扣分 | 修好的问题不该拉低数据质量分 | 2026-12-09 |
+| Admin 导入 | 未指定同步或异步 | 上传后在同一个请求里完成导入（完整文件约 6 秒）；同一时间只允许一次导入，第二次返回 409 | Railway 上不跑常驻 worker（CLAUDE.md 的托管约束） | 2026-12-09 |
+| Admin 认证 | Sanctum，一个账号 | 同上，具体为：只用 bearer token，不用 cookie，8 小时过期；登录每分钟 5 次；账号由 `AdminSeeder` 在每次启动时按 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 创建或更新 | 前端和 API 不在同一域名，token 比跨站 cookie 简单 | 2026-12-09 |
+
+## 数据清洗：实测结果
+
+2026-11 导出文件（2,531 行）的实际导入结果，即每条规则影响的行数。规则定义见 proposal「数据清洗规则」，和上表的调整。
+
+| 规则 | 行数 | 类型 |
+| --- | --- | --- |
+| `duplicate_licence`：执照号重复（去掉完全重复的行、统一执照号格式之后） | 50 | 扣分 |
+| `exact_duplicate`：除 `BIL.` 序号外所有列都相同，每组只保留第一行 | 18 | 扣分 |
+| `spec_unparsed`：规格文本无法解析（75），或与 AC、DC 列矛盾（40） | 115 | 扣分 |
+| `kw_mismatch`：规格算出的 kW 与容量列不一致（0.1 kW 以内视为四舍五入） | 25 | 扣分 |
+| `date_invalid` | 16 | 扣分 |
+| `validity_format_fixed`：有效期缺分隔符、两位年份 | 7 | 已修正 |
+| `licence_prefix_fixed`：`D_EVCS`、`D-VCS`、`EVCS` 等后缀，号码和括号之间缺空格，统一为 `LA a/b/c/d (D-EVCS)`；其他格式保持原样 | 27 | 已修正 |
+| `name_alias_applied`：公司名 140 行（15 家公司），区名 29 行 | 169 | 已修正 |
+
+清洗后：站点 2,513 · 唯一执照 2,488 · 充电桩 6,087 台（AC 4,901 / DC 1,186）· 装机 208.26 MW · 持牌人 310 家 · Data Health Score 92.5。和 proposal「原始规模」的差额，来自删除的 18 行完全重复数据和公司名的合并。
+
+功率分档只统计规格能解析的行（5,787 台）；`spec_unparsed` 行的 300 台单独列出，两者合计等于总台数 6,087。
+
+完整导入约 6 秒，内存峰值约 50 MB，远低于 Railway 的 0.5 GB。
+
+## 已完成的部分
+
+**数据导入**：`php artisan evcs:import <文件>` 或 Admin 上传。分块读取，8 条清洗规则各是一个类，都有单元测试。每次导入整体替换站点数据，并记录一个批次（每条规则的行数、Health Score）和每条问题记录。文件不合格时整体回滚，原有数据不变。
+
+**API**（全部公开只读，限流，按导入批次缓存；字段说明见 README 和 `/docs/api`）：
+
+- Overview / 地图：`/api/stats/overview`、`states`、`operators`、`power-bands`、`trend`
+- Explorer：`/api/sites`（搜索、按州 / 区 / 运营商 / 功率档过滤、排序、分页，每行带清洗标记）、`/api/sites/filters`、`/api/sites/export`（CSV）
+- Data Quality：`/api/data-quality`、`/api/data-quality/issues`
+- Admin（需要登录）：`/api/admin/login`、`logout`、`me`、`imports`（上传与历史）
+
+**测试与 CI**：每个 PR 跑 Pint、Larastan、`composer audit`、Pest（Postgres）、前端 lint / typecheck / Vitest、镜像构建 + Trivy、Gitleaks、docker-compose + Playwright + k6 smoke。目前 144 个 Pest 测试，后端覆盖率在导入 PR 时为 97.7%。
+
+**部署**：
+
+- API：https://vincent-poc-production.up.railway.app
+- 前端：https://evcs-dashboard.pages.dev
+
+staging 的数据库目前还是空的，Admin 账号设好后用上传接口导入。
+
+## 还没做
+
+- 前端页面：Overview、Explorer、州级地图、Data Quality、Admin
+- E2E 覆盖 proposal 的核心路径
+- k6 load / spike，`nightly.yml`
+- Sentry、UptimeRobot
+- `release.yml` 和 production 环境
