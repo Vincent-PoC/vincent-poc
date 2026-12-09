@@ -9,13 +9,6 @@ uses(RefreshDatabase::class);
 // Expected values are worked out by hand from tests/Fixtures/evcs-fixture.xlsx
 // (15 sites after the exact duplicate; see make-evcs-fixture.php).
 
-function importFixture(): ImportBatch
-{
-    test()->artisan('evcs:import', ['path' => __DIR__.'/../../Fixtures/evcs-fixture.xlsx'])->assertSuccessful();
-
-    return ImportBatch::latest('id')->firstOrFail();
-}
-
 describe('with an import', function () {
     beforeEach(function () {
         $this->batch = importFixture();

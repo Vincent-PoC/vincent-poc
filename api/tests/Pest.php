@@ -102,3 +102,13 @@ function seedSites(array $sites): ImportBatch
 
     return $batch;
 }
+
+/**
+ * Runs the real import on tests/Fixtures/evcs-fixture.xlsx.
+ */
+function importFixture(): ImportBatch
+{
+    test()->artisan('evcs:import', ['path' => __DIR__.'/Fixtures/evcs-fixture.xlsx'])->assertSuccessful();
+
+    return ImportBatch::latest('id')->firstOrFail();
+}

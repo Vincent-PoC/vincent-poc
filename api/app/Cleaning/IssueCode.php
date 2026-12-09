@@ -17,6 +17,20 @@ enum IssueCode: string
     case LicencePrefixFixed = 'licence_prefix_fixed';
     case NameAliasApplied = 'name_alias_applied';
 
+    public function description(): string
+    {
+        return match ($this) {
+            self::DuplicateLicence => 'Licence number appears on more than one row. All rows are kept.',
+            self::ExactDuplicate => 'Row identical to an earlier one apart from BIL. Only the first is kept.',
+            self::SpecUnparsed => 'Charger spec text cannot be parsed or disagrees with the AC/DC columns. Left out of power bands.',
+            self::KwMismatch => 'Spec kW total differs from the installed capacity column. The column is used.',
+            self::ValidityFormatFixed => 'Validity period reformatted (missing separator or two-digit year).',
+            self::DateInvalid => 'Validity period unreadable or ends before it starts. Dates left empty; left out of the trend.',
+            self::LicencePrefixFixed => 'Licence number normalised to "LA a/b/c/d (D-EVCS)".',
+            self::NameAliasApplied => 'Holder or district spelling variant merged.',
+        };
+    }
+
     /**
      * Fixed issues were repaired during import. The others stay flagged and
      * lower the Data Health Score.

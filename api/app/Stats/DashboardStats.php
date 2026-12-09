@@ -2,9 +2,7 @@
 
 namespace App\Stats;
 
-use App\Models\ImportBatch;
 use Closure;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,37 +12,14 @@ use Illuminate\Support\Facades\DB;
  */
 final class DashboardStats
 {
-    /** Not in the data: outside the Energy Commission's (ST) jurisdiction. */
-    public const STATES_NOT_COVERED = ['SABAH', 'SARAWAK'];
-
-    private const CACHE_TTL_SECONDS = 3600;
-
-    private ?ImportBatch $import = null;
-
-    private bool $importLoaded = false;
-
-    public function latestImport(): ?ImportBatch
-    {
-        if (! $this->importLoaded) {
-            $this->import = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->first();
-            $this->importLoaded = true;
-        }
-
-        return $this->import;
-    }
+    public function __construct(private readonly CurrentImport $current) {}
 
     /**
      * @return array{import_id: int|null, imported_at: string|null, states_not_covered: list<string>}
      */
     public function meta(): array
     {
-        $import = $this->latestImport();
-
-        return [
-            'import_id' => $import?->id,
-            'imported_at' => $import?->finished_at?->toIso8601String(),
-            'states_not_covered' => self::STATES_NOT_COVERED,
-        ];
+        return $this->current->meta();
     }
 
     /**
@@ -226,8 +201,6 @@ final class DashboardStats
      */
     private function cached(string $key, Closure $compute): mixed
     {
-        $importId = $this->latestImport()->id ?? 0;
-
-        return Cache::remember("stats:{$importId}:{$key}", self::CACHE_TTL_SECONDS, $compute);
+        return $this->current->remember($key, $compute);
     }
 }

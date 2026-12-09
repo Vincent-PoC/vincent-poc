@@ -1,6 +1,11 @@
 <?php
 
+use App\Http\Controllers\DataQuality\DataQualityIssuesController;
+use App\Http\Controllers\DataQuality\DataQualitySummaryController;
 use App\Http\Controllers\PingController;
+use App\Http\Controllers\Sites\SiteExportController;
+use App\Http\Controllers\Sites\SiteFiltersController;
+use App\Http\Controllers\Sites\SiteIndexController;
 use App\Http\Controllers\Stats\OperatorsController;
 use App\Http\Controllers\Stats\OverviewController;
 use App\Http\Controllers\Stats\PowerBandsController;
@@ -22,3 +27,14 @@ Route::prefix('stats')
         Route::get('/power-bands', PowerBandsController::class)->name('power-bands');
         Route::get('/trend', TrendController::class)->name('trend');
     });
+
+// Explorer and Data Quality: same caching as the stats. The CSV export is
+// streamed, so it sets its own Cache-Control instead of an ETag.
+Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): void {
+    Route::get('/sites', SiteIndexController::class)->name('sites.index');
+    Route::get('/sites/filters', SiteFiltersController::class)->name('sites.filters');
+    Route::get('/data-quality', DataQualitySummaryController::class)->name('data-quality.summary');
+    Route::get('/data-quality/issues', DataQualityIssuesController::class)->name('data-quality.issues');
+});
+
+Route::get('/sites/export', SiteExportController::class)->name('sites.export');
