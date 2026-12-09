@@ -12,10 +12,19 @@ RUN composer install --no-interaction --no-scripts --prefer-dist \
     && composer dump-autoload --no-scripts
 
 # Image that runs on Railway (and Cloud Run later). No dev dependencies.
+# CACHE_STORE=file and SESSION_DRIVER=array keep the rate limiter and sessions off
+# the database: every request would otherwise open a connection to Supabase.
+# Secrets (APP_KEY, DB_URL) and CORS_ALLOWED_ORIGINS come from the platform.
 FROM base AS production
 ENV PHP_OPCACHE_ENABLE=1 \
     AUTORUN_ENABLED=true \
-    AUTORUN_LARAVEL_MIGRATION=true
+    AUTORUN_LARAVEL_MIGRATION=true \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    LOG_CHANNEL=stderr \
+    DB_CONNECTION=pgsql \
+    CACHE_STORE=file \
+    SESSION_DRIVER=array
 COPY --chown=www-data:www-data composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
 COPY --chown=www-data:www-data . .
