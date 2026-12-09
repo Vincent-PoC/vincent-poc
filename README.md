@@ -105,6 +105,29 @@ Percent-encode special characters in the password (`@` → `%40`).
 `staging-smoke.yml` runs the k6 smoke test against staging when Railway reports a
 successful deployment. You can also start it by hand from the Actions tab.
 
+### Frontend (Cloudflare Pages)
+
+Frontend: <https://evcs-dashboard.pages.dev>. Cloudflare Pages deploys `main` through its
+GitHub integration. Other branches get preview URLs.
+
+New Cloudflare dashboards open the Workers flow by default. Create the project from
+`https://dash.cloudflare.com/?to=/:account/pages/new/provider/github` instead.
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | None |
+| Root directory | `web` |
+| Build command | `pnpm generate` |
+| Build output directory | `.output/public` |
+| Variables | `NODE_VERSION=22.21.0`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app` |
+
+`NITRO_PRESET=static` is required. Without it Nuxt detects Cloudflare Pages, switches to
+the `cloudflare-pages` preset, writes to `dist/` and adds a server worker. The site must
+stay static.
+
+The API's `CORS_ALLOWED_ORIGINS` on Railway must include `https://evcs-dashboard.pages.dev`.
+Per-deployment URLs (`<hash>.evcs-dashboard.pages.dev`) are not on the allowlist.
+
 ## Secrets
 
 Never commit secrets. `.env.example` holds placeholders only; `.env` is gitignored.
