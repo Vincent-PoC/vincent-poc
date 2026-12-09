@@ -3,6 +3,10 @@
 FROM serversideup/php:8.4-fpm-nginx AS base
 WORKDIR /var/www/html
 ENV SHOW_WELCOME_MESSAGE=false
+# gd is required by PhpSpreadsheet (maatwebsite/excel).
+USER root
+RUN install-php-extensions gd
+USER www-data
 
 # Local development. docker compose bind-mounts the source over /var/www/html and
 # keeps vendor/ in a named volume, which Docker seeds from this stage on first use.
