@@ -115,11 +115,11 @@ Overview · Explorer  Import · Clean · REST   Storage (uploads)
 Monitoring (UptimeRobot · Sentry) ──/health checks──▶ Laravel API
 ```
 
-前端、API、数据库分别托管，彼此只通过 HTTPS 通信，管理员登录用 Sanctum token；GitHub Actions 是唯一的部署入口，监控独立于应用运行。
+前端、API、数据库分别托管，彼此只通过 HTTPS 通信，管理员登录用 Sanctum token。合并到 `main` 后，Railway 和 Cloudflare Pages 通过各自的 GitHub 集成自动部署（Railway 等 CI 通过后才部署）。监控独立于应用运行。
 
 ## 自动化测试体系
 
-测试是本项目不可砍的核心：每个 PR 必须全部通过才能合并，所有报告自动发布到一个公开的「测试报告中心」（GitHub Pages）。
+测试是本项目不可砍的核心：每个 PR 必须全部通过才能合并。repo 暂时是 private，报告先以 GitHub Actions artifact 的形式保存；repo 公开后，再自动发布到一个公开的「测试报告中心」（GitHub Pages）。
 
 | 类型 | 工具 | 覆盖重点 | 运行时机 |
 | --- | --- | --- | --- |
@@ -136,12 +136,12 @@ Monitoring (UptimeRobot · Sentry) ──/health checks──▶ Laravel API
 
 流水线在第 2 天（12-09）就要打通到 staging，之后每天的功能都在一条已经跑通的流水线上叠加。CORS 和前后端跨域调用也在这一天打通。
 
-1. `pr.yml`：lint 与静态检查 → unit → functional（Postgres service container）→ 构建镜像 → Trivy → docker-compose 启动 → Playwright → 报告发布到 GitHub Pages
-2. `main.yml`：合并后构建镜像并推送到 GHCR（SHA tag）→ 自动部署 staging → smoke test
+1. `pr.yml`：lint 与静态检查 → unit → functional（Postgres service container）→ 构建镜像 → Trivy → docker-compose 启动 → Playwright → 报告上传为 artifact（repo 公开后发布到 GitHub Pages）
+2. `main.yml`：合并后构建镜像并推送到 GHCR（SHA tag）。staging 由 Railway 和 Cloudflare Pages 的 GitHub 集成自动部署；Railway 部署成功后，`staging-smoke.yml` 对 staging 跑 smoke test
 3. `release.yml`：打 `v*` tag → 人工批准（GitHub Environment）→ 部署 production
 4. `nightly.yml`：k6 压测 + 安全扫描，结果发布到测试报告中心
 
-`main` 分支开启 branch protection：必须通过 PR、CI 全绿才能合并。所有密钥放在 GitHub Secrets，不进仓库。
+repo 暂时保持 private，必要时再公开。免费组织的 private repo 不能使用 branch protection，所以公开前靠规范执行：不直接 push 到 `main`，必须通过 PR、CI 全绿才能合并。repo 公开后，`main` 开启 branch protection，强制执行这条规则。private repo 每月有 2,000 分钟 Actions 额度，workflow 要尽量精简。所有密钥都放在平台变量（Railway、Cloudflare）或 GitHub Secrets，不进仓库。
 
 ## CloudOps：Watchdog 与安全报告
 
@@ -152,7 +152,7 @@ MVP 只做最必要的监控：应用自检、外部巡检、异常告警和基�
 | 应用自检 | spatie/laravel-health | `/health` 端点；检查数据库连接和磁盘 | 必须交付 |
 | 外部巡检 | UptimeRobot | 定时访问 `/health`；失败时发邮件告警 | 必须交付 |
 | 异常告警 | Sentry（Laravel + Nuxt） | 实时捕获前后端异常 | 必须交付 |
-| 安全扫描 | Trivy、Gitleaks、Dependabot、`composer audit` | 结果以 SARIF 格式进入 GitHub Security 页面 | 必须交付 |
+| 安全扫描 | Trivy、Gitleaks、Dependabot、`composer audit` | 结果保留在 CI 日志和 artifact 中；repo 公开后改为以 SARIF 格式进入 GitHub Security 页面 | 必须交付 |
 | 代码扫描 | Semgrep（PHP）、CodeQL（JS/TS） | 代码缺陷与安全问题 | 加分项 |
 | 应用性能 | Laravel Pulse | 慢查询、请求延迟 | 加分项 |
 | 审计日志 | `audit_logs` 表 | 记录登录、导入、管理操作 | 加分项 |
@@ -168,13 +168,13 @@ API 部署在 Railway，注册不需要信用卡，用 GitHub 账号验证即可
 | 部件 | 平台 | 说明 |
 | --- | --- | --- |
 | Laravel API（Docker） | Railway（试用期 → Free plan） | 试用期：一次性 5 美元额度，30 天有效；之后转为 Free plan，每月 1 美元额度。每个服务 1 vCPU / 0.5 GB 内存；开启闲置休眠，下次请求自动唤醒（[Railway 定价](https://docs.railway.com/pricing/plans)） |
-| 镜像仓库 | GHCR | repo 和镜像都设为 public，免费 |
-| 部署 | GitHub Actions + Railway CLI | `RAILWAY_TOKEN` 存在 GitHub Secrets，不进仓库 |
+| 镜像仓库 | GHCR | 免费；repo 公开前镜像也是 private |
+| 部署 | Railway GitHub 集成 | 合并到 `main` 且 CI 通过后自动部署；不需要 `RAILWAY_TOKEN`。服务和 Supabase 都放在新加坡区域（跨区域时每次请求约 4 秒） |
 | 定时任务 | GitHub Actions 定时 workflow | nightly 测试与扫描；（加分项）每周 Digest；不依赖 API 一直在线 |
 | 外部巡检 | UptimeRobot 免费版 | 每 30 分钟检查一次 `/health`，避免服务一直醒着、耗尽免费额度 |
 | Nuxt 前端（静态） | Cloudflare Pages | 免费、不用绑卡，自带全球 CDN |
 | Database / Storage | Supabase 免费层 | 7 天无活动会暂停；nightly workflow 会访问数据库，保持活跃 |
-| CI 与测试报告 | GitHub Actions + GitHub Pages | repo 设为 public，CI 分钟数不受限制 |
+| CI 与测试报告 | GitHub Actions（报告为 artifact） | private 期间每月 2,000 分钟；repo 公开后分钟数不受限制，报告改为发布到 GitHub Pages |
 
 **迁移路径**：repo 里保留 Google Cloud Run 的 Terraform 配置和部署 workflow，默认不启用。拿到云账号后启用即可迁移，镜像和流水线都不用改。
 
@@ -223,13 +223,13 @@ API 部署在 Railway，注册不需要信用卡，用 GitHub 账号验证即可
 - [ ] Playwright 核心路径通过，k6 在本地容器上达到 p95 < 500 ms
 - [ ] 无 Critical / High 级别漏洞
 - [ ] 每条清洗规则都有单元测试，Data Health Score 与清洗报告一一对应
-- [ ] 测试报告中心可公开访问
+- [ ] 测试报告可以查看（repo 公开前用 Actions artifact，公开后用 GitHub Pages 的测试报告中心）
 - [ ] README、架构图、runbook、部署与迁移说明齐全
 
 ## 已确认的决定
 
 - 不使用 Render，API 部署到 Railway（不用绑卡），保留迁移到 Google Cloud Run 的配置
-- GitHub repo 设为 public，测试报告发布到 GitHub Pages
+- GitHub repo 在 `Vincent-PoC` 组织下，暂时保持 private，必要时再公开；公开后开启 branch protection，测试报告发布到 GitHub Pages（2026-12-09 决定）
 - 数据异常只在看板内标记和统计，不反馈给数据来源方
 - 部署全部使用不用绑卡的免费服务
 - Dashboard 公开访问，只有 Admin 上传需要登录（Laravel Sanctum）

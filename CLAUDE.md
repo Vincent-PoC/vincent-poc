@@ -84,7 +84,8 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure) and `GET /a
 
 ## Workflow
 
-- One task per branch, merged through a PR with CI green. `main` is protected.
+- One task per branch, merged through a PR with CI green. The repo is private for now, and a free org cannot protect branches on a private repo. So `main` is **not** technically protected: never push to it directly, and only the user merges, after every check is green. Branch protection, GitHub Pages reports and SARIF uploads are switched on when the repo goes public.
+- Private repos get 2,000 Actions minutes a month. Keep workflows lean and don't add scheduled runs beyond what the proposal calls for.
 - Conventional Commits (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `chore:`).
 - Write or update tests in the same change as the code. A task is not done until its tests pass locally and in CI.
 - When behaviour or commands change, update this file, the README, or `docs/` in the same PR.
