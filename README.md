@@ -14,7 +14,7 @@ Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposa
 ## Prerequisites
 
 - Docker Desktop (running)
-- Node 22.21+ and pnpm (only for running web lint, unit and E2E tests on the host)
+- Node 22.22.3+ and pnpm (only for running web lint, unit and E2E tests on the host)
 - k6 (only for the load tests)
 
 PHP and Composer are **not** needed on the host: every PHP command runs inside the `api` container.
@@ -119,9 +119,10 @@ New Cloudflare dashboards open the Workers flow by default. Create the project f
 | Root directory | `web` |
 | Build command | `pnpm generate` |
 | Build output directory | `.output/public` |
-| Variables | `NODE_VERSION=22.21.0`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app` |
+| Variables | `NODE_VERSION=22.23.5`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app` |
 
-`NITRO_PRESET=static` is required. Without it Nuxt detects Cloudflare Pages, switches to
+`NITRO_PRESET=static` is required. Type the value without a trailing newline: `static
+` fails with "Nitro entry is missing". Without it Nuxt detects Cloudflare Pages, switches to
 the `cloudflare-pages` preset, writes to `dist/` and adds a server worker. The site must
 stay static.
 
