@@ -1,29 +1,203 @@
 <script setup lang="ts">
-interface PingResponse {
-  message: string
-  timestamp: string
-}
+import type { TableColumn } from '@nuxt/ui'
+import type { ApiResponse, OperatorRow, Operators, Overview, PowerBand, PowerBands, StateTotals, TrendPoint } from '~/types/api'
 
-const config = useRuntimeConfig()
+useHead({ title: 'Overview · EVCS Licensees' })
 
-const { data, status } = useFetch<PingResponse>('/api/ping', {
-  baseURL: config.public.apiBase,
-})
+const theme = useChartTheme()
+
+const overview = useApi<ApiResponse<Overview>>('overview', '/api/stats/overview')
+const states = useApi<ApiResponse<StateTotals[]>>('states', '/api/stats/states')
+const operators = useApi<ApiResponse<Operators>>('operators', '/api/stats/operators', { limit: 10 })
+const bands = useApi<ApiResponse<PowerBands>>('power-bands', '/api/stats/power-bands')
+const trend = useApi<ApiResponse<TrendPoint[]>>('trend', '/api/stats/trend')
+
+const kpis = computed(() => overview.data.value?.data)
+const hasData = computed(() => overview.data.value?.meta.import_id != null)
+const failed = computed(() => [overview, states, operators, bands, trend].some(r => r.error.value))
+
+const stateRows = computed(() => states.data.value?.data ?? [])
+const operatorData = computed(() => operators.data.value?.data)
+const bandData = computed(() => bands.data.value?.data)
+const trendPoints = computed(() => trend.data.value?.data ?? [])
+
+const statesOption = computed(() => statesChart(stateRows.value, theme.value))
+const operatorsOption = computed(() => operatorsChart(operatorData.value?.top ?? [], theme.value))
+const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
+const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
+
+const num = (value: number) => formatInt(value)
+
+const stateColumns: TableColumn<StateTotals>[] = [
+  { accessorKey: 'state', header: 'State', cell: ({ row }) => titleCase(row.original.state) },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+  { accessorKey: 'units_ac', header: 'AC', cell: ({ row }) => num(row.original.units_ac) },
+  { accessorKey: 'units_dc', header: 'DC', cell: ({ row }) => num(row.original.units_dc) },
+  { accessorKey: 'dc_share_pct', header: 'DC share', cell: ({ row }) => formatPct(row.original.dc_share_pct) },
+  { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => num(row.original.sites) },
+  { accessorKey: 'installed_mw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_mw) },
+]
+
+const operatorColumns: TableColumn<OperatorRow>[] = [
+  { accessorKey: 'holder_name', header: 'Licence holder' },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+  { accessorKey: 'share_pct', header: 'Share', cell: ({ row }) => formatPct(row.original.share_pct) },
+  { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => num(row.original.sites) },
+  { accessorKey: 'installed_kw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_kw / 1000) },
+]
+
+const bandColumns: TableColumn<PowerBand>[] = [
+  { accessorKey: 'type', header: 'Type' },
+  { accessorKey: 'label', header: 'Power' },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+  { accessorKey: 'share_pct', header: 'Share', cell: ({ row }) => formatPct(row.original.share_pct) },
+]
+
+const trendColumns: TableColumn<TrendPoint>[] = [
+  { accessorKey: 'month', header: 'Month', cell: ({ row }) => formatMonth(row.original.month) },
+  { accessorKey: 'sites', header: 'New sites', cell: ({ row }) => num(row.original.sites) },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+]
 </script>
 
 <template>
-  <UContainer class="py-16">
-    <h1 class="text-2xl font-semibold">
-      EVCS Licensee Dashboard
-    </h1>
-    <p class="mt-2 text-muted">
-      Malaysia EV charging licensees. Project skeleton.
-    </p>
+  <UContainer class="py-8 space-y-6">
+    <div>
+      <h1 class="text-2xl font-semibold text-highlighted">
+        EV charging licensees in Malaysia
+      </h1>
+      <p class="mt-1 text-muted">
+        Where the chargers are, who builds them, and how much of it is fast (DC) charging.
+      </p>
+    </div>
 
-    <PingStatus
-      class="mt-8"
-      :status="status"
-      :message="data?.message"
+    <UAlert
+      v-if="failed"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="The data could not be loaded"
+      description="The API did not respond. It may be waking up from idle; reload the page in a few seconds."
     />
+
+    <UAlert
+      v-else-if="overview.status.value === 'success' && !hasData"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-database"
+      title="No data yet"
+      description="No licence export has been imported yet."
+    />
+
+    <template v-if="kpis && hasData">
+      <section
+        aria-label="Key figures"
+        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
+      >
+        <KpiTile
+          label="Charging units"
+          :value="formatInt(kpis.units)"
+          :detail="`AC ${formatInt(kpis.units_ac)} · DC ${formatInt(kpis.units_dc)}`"
+        />
+        <KpiTile
+          label="DC (fast) share"
+          :value="formatPct(kpis.dc_share_pct)"
+          detail="of charging units"
+        />
+        <KpiTile
+          label="Installed capacity"
+          :value="formatMw(kpis.installed_mw)"
+        />
+        <KpiTile
+          label="Sites"
+          :value="formatInt(kpis.sites)"
+        />
+        <KpiTile
+          label="Licences"
+          :value="formatInt(kpis.licences)"
+        />
+        <KpiTile
+          label="Licence holders"
+          :value="formatInt(kpis.holders)"
+          :detail="`in ${kpis.states} states and territories`"
+        />
+      </section>
+
+      <div class="grid gap-6 lg:grid-cols-2">
+        <ChartCard
+          title="Where are the chargers?"
+          description="Charging units per state, AC and DC"
+          :option="statesOption"
+          :height="400"
+        >
+          <template #table>
+            <UTable
+              :data="stateRows"
+              :columns="stateColumns"
+            />
+          </template>
+          <template #footer>
+            Sabah and Sarawak are not in the data: their electricity supply is outside the Energy Commission's jurisdiction.
+          </template>
+        </ChartCard>
+
+        <ChartCard
+          title="Who is building them?"
+          description="Top 10 licence holders by charging units"
+          :option="operatorsOption"
+          :height="400"
+        >
+          <template #table>
+            <UTable
+              :data="operatorData?.top ?? []"
+              :columns="operatorColumns"
+            />
+          </template>
+          <template
+            v-if="operatorData"
+            #footer
+          >
+            The other {{ formatInt(operatorData.others.holders) }} holders have
+            {{ formatInt(operatorData.others.units) }} units ({{ formatPct(operatorData.others.share_pct) }}).
+          </template>
+        </ChartCard>
+
+        <ChartCard
+          title="How fast are they?"
+          description="Charging units per power band"
+          :option="bandsOption"
+        >
+          <template #table>
+            <UTable
+              :data="bandData?.bands ?? []"
+              :columns="bandColumns"
+            />
+          </template>
+          <template
+            v-if="bandData"
+            #footer
+          >
+            {{ formatInt(bandData.unbanded_units) }} units are not banded: their charger description could not be read
+            (see Data Quality).
+          </template>
+        </ChartCard>
+
+        <ChartCard
+          title="New licences per month"
+          description="Sites by licence start date"
+          :option="trendOption"
+        >
+          <template #table>
+            <UTable
+              :data="trendPoints"
+              :columns="trendColumns"
+            />
+          </template>
+          <template #footer>
+            Rows with an invalid licence period are left out.
+          </template>
+        </ChartCard>
+      </div>
+    </template>
   </UContainer>
 </template>
