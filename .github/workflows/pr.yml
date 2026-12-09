@@ -170,6 +170,9 @@ jobs:
       - name: Start stack
         run: docker compose up -d --build --wait --wait-timeout 600
 
+      - name: Import the test fixture
+        run: docker compose exec -T api php artisan evcs:import tests/Fixtures/evcs-fixture.xlsx
+
       - name: Playwright
         working-directory: web
         run: pnpm test:e2e
