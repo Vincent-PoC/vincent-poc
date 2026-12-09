@@ -16,6 +16,8 @@ RUN composer install --no-interaction --no-scripts --prefer-dist \
     && composer dump-autoload --no-scripts
 
 # Image that runs on Railway (and Cloud Run later). No dev dependencies.
+# AUTORUN_LARAVEL_MIGRATION_SEED runs DatabaseSeeder after the migrations on every
+# start: it only creates or updates the admin from ADMIN_EMAIL / ADMIN_PASSWORD.
 # CACHE_STORE=file and SESSION_DRIVER=array keep the rate limiter and sessions off
 # the database: every request would otherwise open a connection to Supabase.
 # Secrets (APP_KEY, DB_URL) and CORS_ALLOWED_ORIGINS come from the platform.
@@ -23,6 +25,7 @@ FROM base AS production
 ENV PHP_OPCACHE_ENABLE=1 \
     AUTORUN_ENABLED=true \
     AUTORUN_LARAVEL_MIGRATION=true \
+    AUTORUN_LARAVEL_MIGRATION_SEED=true \
     APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \

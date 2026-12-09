@@ -108,6 +108,12 @@ return [
 
     'api_rate_limit' => (int) env('API_RATE_LIMIT', 120),
 
+    /*
+    | The one admin account (see AdminSeeder). Left empty, no admin is created.
+    */
+    'admin_email' => env('ADMIN_EMAIL'),
+    'admin_password' => env('ADMIN_PASSWORD'),
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [

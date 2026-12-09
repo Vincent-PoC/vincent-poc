@@ -23,29 +23,40 @@ final class HolderAliasRule
      */
     public function apply(int $importId): int
     {
+        // The key is computed once per row ("keyed", materialised) and joined on
+        // with a plain equality. Joining on the regexp expression let Postgres
+        // re-evaluate it for every row pair: 90 s instead of milliseconds on a
+        // table just replaced in the same transaction, whose statistics are stale.
+        $key = self::KEY;
         $canonical = <<<SQL
-            with spellings as (
-                select {$this->key()} as key, holder_name, count(*) as n
+            with keyed as materialized (
+                select id, source_row, holder_name, {$key} as key
                 from sites where import_id = :import_id
-                group by 1, 2
+            ),
+            spellings as (
+                select key, holder_name, count(*) as n from keyed group by 1, 2
             ),
             merged as (
                 select distinct on (key) key, holder_name as canonical
                 from spellings
                 where key in (select key from spellings group by key having count(*) > 1)
                 order by key, n desc, holder_name
+            ),
+            renamed as (
+                select k.id, k.source_row, k.holder_name, m.canonical
+                from keyed k join merged m on m.key = k.key
+                where k.holder_name <> m.canonical
             )
             SQL;
 
         DB::insert(<<<SQL
             {$canonical}
             insert into import_issues (import_id, source_row, code, message, context, created_at)
-            select s.import_id, s.source_row, :code,
-                   left('holder_name "' || s.holder_name || '" merged into "' || m.canonical || '"', 255),
-                   jsonb_build_object('field', 'holder_name', 'from', s.holder_name, 'to', m.canonical),
+            select :import_id2, r.source_row, :code,
+                   left('holder_name "' || r.holder_name || '" merged into "' || r.canonical || '"', 255),
+                   jsonb_build_object('field', 'holder_name', 'from', r.holder_name, 'to', r.canonical),
                    now()
-            from sites s join merged m on m.key = {$this->key('s')}
-            where s.import_id = :import_id2 and s.holder_name <> m.canonical
+            from renamed r
             SQL, [
             'import_id' => $importId,
             'code' => IssueCode::NameAliasApplied->value,
@@ -54,14 +65,9 @@ final class HolderAliasRule
 
         return DB::update(<<<SQL
             {$canonical}
-            update sites s set holder_name = m.canonical
-            from merged m
-            where m.key = {$this->key('s')} and s.import_id = :import_id2 and s.holder_name <> m.canonical
-            SQL, ['import_id' => $importId, 'import_id2' => $importId]);
-    }
-
-    private function key(?string $alias = null): string
-    {
-        return $alias === null ? self::KEY : str_replace('holder_name', "{$alias}.holder_name", self::KEY);
+            update sites s set holder_name = r.canonical
+            from renamed r
+            where s.id = r.id
+            SQL, ['import_id' => $importId]);
     }
 }

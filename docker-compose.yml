@@ -36,10 +36,13 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
       API_RATE_LIMIT: ${API_RATE_LIMIT:-600}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       LOG_CHANNEL: stderr
       # Run migrations on start, but never cache config/routes in dev (tests need the live env).
       AUTORUN_ENABLED: "true"
       AUTORUN_LARAVEL_MIGRATION: "true"
+      AUTORUN_LARAVEL_MIGRATION_SEED: "true"
       AUTORUN_LARAVEL_OPTIMIZE: "false"
       AUTORUN_LARAVEL_CONFIG_CACHE: "false"
       AUTORUN_LARAVEL_ROUTE_CACHE: "false"

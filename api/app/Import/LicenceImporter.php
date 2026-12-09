@@ -15,13 +15,14 @@ use App\Cleaning\Rules\SpecParseRule;
 use App\Cleaning\Rules\ValidityFormatRule;
 use App\Models\ImportBatch;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
  * Imports one ST licence export: reads it in chunks, applies every cleaning
  * rule, replaces the sites table and records the batch with per-rule counts.
- * Used by the evcs:import command (and later by the admin upload).
+ * Used by the evcs:import command and the admin upload.
  */
 final class LicenceImporter
 {
@@ -38,7 +39,8 @@ final class LicenceImporter
                 DB::table('sites')->delete();
 
                 $sheet = new LicenceSheet($batch->id, $this->rowRules());
-                Excel::import($sheet, $path);
+                // Explicit type: an uploaded temp file has no .xlsx extension to go by.
+                Excel::import($sheet, $path, null, ExcelFormat::XLSX);
 
                 if (! $sheet->sawHeader() || $sheet->rowsRead() === 0) {
                     throw new InvalidSourceFile('The file has no data rows');

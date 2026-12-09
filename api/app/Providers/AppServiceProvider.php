@@ -29,6 +29,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute((int) config('app.api_rate_limit'))->by($request->ip());
         });
 
+        // Login: 5 tries a minute per email and IP, against password guessing.
+        RateLimiter::for('admin-login', function (Request $request) {
+            return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
+        });
+
         Health::checks([
             DatabaseCheck::new(),
             UsedDiskSpaceCheck::new(),

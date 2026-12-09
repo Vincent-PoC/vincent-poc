@@ -1,5 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ImportIndexController;
+use App\Http\Controllers\Admin\ImportStoreController;
+use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\LogoutController;
+use App\Http\Controllers\Admin\MeController;
 use App\Http\Controllers\DataQuality\DataQualityIssuesController;
 use App\Http\Controllers\DataQuality\DataQualitySummaryController;
 use App\Http\Controllers\PingController;
@@ -38,3 +43,15 @@ Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): v
 });
 
 Route::get('/sites/export', SiteExportController::class)->name('sites.export');
+
+// Admin: one account, Sanctum bearer tokens. Never cached.
+Route::prefix('admin')->name('admin.')->group(function (): void {
+    Route::post('/login', LoginController::class)->middleware('throttle:admin-login')->name('login');
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::post('/logout', LogoutController::class)->name('logout');
+        Route::get('/me', MeController::class)->name('me');
+        Route::get('/imports', ImportIndexController::class)->name('imports.index');
+        Route::post('/imports', ImportStoreController::class)->name('imports.store');
+    });
+});
