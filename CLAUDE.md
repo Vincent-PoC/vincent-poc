@@ -33,7 +33,8 @@ docker compose exec api php artisan test        # Pest (unit + feature) on Postg
 docker compose exec api ./vendor/bin/pint --test
 docker compose exec api ./vendor/bin/phpstan analyse
 docker compose exec api composer install        # after composer.json changes (vendor is a volume)
-docker compose exec api php artisan evcs:import <path-to-xlsx>   # not built yet
+docker compose exec api php artisan evcs:import storage/app/private/imports/EVCS_Full_Data_Export.xlsx   # replaces all site data
+docker compose exec api php tests/Fixtures/make-evcs-fixture.php   # regenerate the test fixture workbook
 cd web && pnpm test                  # Vitest
 cd web && pnpm lint && pnpm typecheck
 cd web && pnpm test:e2e              # Playwright against the running compose stack

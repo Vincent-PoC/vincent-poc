@@ -8,6 +8,10 @@
 node_modules/
 vendor/
 
+# Source data: never commit the full ST export. Only the small test fixture is tracked.
+*.xlsx
+!api/tests/Fixtures/*.xlsx
+
 # Test and scan reports
 reports/
 
