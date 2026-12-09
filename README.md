@@ -1,7 +1,8 @@
 # EVCS Licensee Dashboard
 
 Public dashboard of Malaysia's EV Charging System (EVCS) licensees, built from the
-Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposal.md](docs/proposal.md).
+Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposal.md](docs/proposal.md) (the original plan) and
+[docs/implementation.md](docs/implementation.md) (what was built and what changed).
 
 | Part | Stack | Deployed to |
 | --- | --- | --- |

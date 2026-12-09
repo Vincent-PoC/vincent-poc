@@ -2,7 +2,7 @@
 
 Public overview dashboard of Malaysia's EV Charging System (EVCS) licensees (2,531 licence rows from the Suruhanjaya Tenaga Looker Studio export). Solo project, company assessment, **demo on 2026-12-22, feature freeze 2026-12-18**.
 
-`docs/proposal.md` is the source of truth for scope, KPIs, cleaning rules and schedule. Read it before starting any task. If a request conflicts with it, point out the conflict before writing code.
+`docs/proposal.md` is the original plan (v4) for scope, KPIs, cleaning rules and schedule. Never edit it. `docs/implementation.md` records what was built and every decision that departs from the proposal; where they differ, it wins. Read both before starting any task. If a request conflicts with them, point out the conflict before writing code. Record each new decision, with its date and reason, in `docs/implementation.md`, and keep its progress and measured numbers current.
 
 ## Scope rules
 
@@ -49,7 +49,7 @@ The repo is `Vincent-PoC/vincent-poc`.
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
 API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`), the Explorer under `GET /api/sites` (`?q,state,district,holder,band,sort,dir,page,per_page`), `/api/sites/filters` and `/api/sites/export` (streamed CSV, same filters; `App\Stats\SiteSearch`), and Data Quality under `GET /api/data-quality` and `/api/data-quality/issues?code=`. Every read endpoint serves the latest completed import (`App\Stats\CurrentImport`). Admin: `POST /api/admin/login` returns a Sanctum bearer token (8 h); `POST /api/admin/logout`, `GET /api/admin/me`, `GET|POST /api/admin/imports` (upload runs `LicenceImporter` in the request) need it. The admin is (re)created on every start by `AdminSeeder` (`AUTORUN_LARAVEL_MIGRATION_SEED`), so seeders must be idempotent. The OpenAPI spec is at `/docs/api` (local only).
 
-## Data rules (do not change without updating the proposal)
+## Data rules (do not change without recording it in docs/implementation.md)
 
 - Source columns are in Malay. Map them once, in the importer, to English snake_case columns. Never use Malay names past the import layer.
 - Every cleaning rule is its own class under `api/app/Cleaning/Rules/`, with at least one Pest unit test. A rule writes a row to `import_issues` with a stable code: `duplicate_licence`, `exact_duplicate`, `spec_unparsed`, `kw_mismatch`, `validity_format_fixed`, `date_invalid`, `licence_prefix_fixed`, `name_alias_applied`.
