@@ -129,6 +129,21 @@ without a trailing newline: a value of `static` plus a newline fails with "Nitro
 The API's `CORS_ALLOWED_ORIGINS` on Railway must include `https://evcs-dashboard.pages.dev`.
 Per-deployment URLs (`<hash>.evcs-dashboard.pages.dev`) are not on the allowlist.
 
+### Repository visibility
+
+The repo is private for now. A free organization cannot protect branches on a private
+repo, so `main` relies on the workflow rule: no direct pushes, and merge only through a
+PR once every check is green. Private repos also get 2,000 Actions minutes a month.
+
+When the repo goes public, apply the prepared rules (PR required, all CI checks and
+Cloudflare Pages green, admins included, no force pushes or deletion):
+
+```bash
+gh api -X PUT repos/Vincent-PoC/vincent-poc/branches/main/protection --input .github/branch-protection.json
+```
+
+If a job is renamed in `pr.yml`, update the check names in that file to match.
+
 ## Secrets
 
 Never commit secrets. `.env.example` holds placeholders only; `.env` is gitignored.
