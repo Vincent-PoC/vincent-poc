@@ -47,7 +47,7 @@ The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it 
 The repo is `Vincent-PoC/vincent-poc`.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
-API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`). The OpenAPI spec is at `/docs/api` (local only).
+API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/ping`, and the public stats under `GET /api/stats/{overview,states,operators,power-bands,trend}` (`App\Stats\DashboardStats`, SQL aggregations cached per import, `Cache-Control: public, max-age=300`), the Explorer under `GET /api/sites` (`?q,state,district,holder,band,sort,dir,page,per_page`), `/api/sites/filters` and `/api/sites/export` (streamed CSV, same filters; `App\Stats\SiteSearch`), and Data Quality under `GET /api/data-quality` and `/api/data-quality/issues?code=`. Every read endpoint serves the latest completed import (`App\Stats\CurrentImport`). The OpenAPI spec is at `/docs/api` (local only).
 
 ## Data rules (do not change without updating the proposal)
 
