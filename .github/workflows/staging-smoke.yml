@@ -1,0 +1,44 @@
+name: Staging smoke
+
+# Railway's GitHub integration deploys main and reports a GitHub deployment.
+# When that deployment succeeds, run the k6 smoke test against staging.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Public URL, not a secret. Railway's own environment is called "production",
+  # but in this project it is the staging API.
+  STAGING_API_URL: https://vincent-poc-production.up.railway.app
+
+jobs:
+  smoke:
+    name: k6 smoke on staging
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       github.event.deployment.creator.login == 'railway-app[bot]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Wait for /health
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "$STAGING_API_URL/health" > /dev/null; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::$STAGING_API_URL/health did not return 200 within 5 minutes"
+          exit 1
+      - uses: grafana/setup-k6-action@v1
+      - name: Smoke test
+        run: |
+          mkdir -p reports
+          k6 run -e API_BASE_URL="$STAGING_API_URL" tests/k6/smoke.js
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-staging-smoke
+          path: reports/
