@@ -121,10 +121,10 @@ New Cloudflare dashboards open the Workers flow by default. Create the project f
 | Build output directory | `.output/public` |
 | Variables | `NODE_VERSION=22.23.5`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app` |
 
-`NITRO_PRESET=static` is required. Type the value without a trailing newline: `static
-` fails with "Nitro entry is missing". Without it Nuxt detects Cloudflare Pages, switches to
+`NITRO_PRESET=static` is required. Without it Nuxt detects Cloudflare Pages, switches to
 the `cloudflare-pages` preset, writes to `dist/` and adds a server worker. The site must
-stay static.
+stay static. Set it in both the Production and Preview environments, and enter the value
+without a trailing newline: a value of `static` plus a newline fails with "Nitro entry is missing".
 
 The API's `CORS_ALLOWED_ORIGINS` on Railway must include `https://evcs-dashboard.pages.dev`.
 Per-deployment URLs (`<hash>.evcs-dashboard.pages.dev`) are not on the allowlist.
