@@ -42,6 +42,8 @@ k6 run -e API_BASE_URL=https://vincent-poc-production.up.railway.app tests/k6/sm
 ```
 
 Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL` and `CORS_ALLOWED_ORIGINS` are set in Railway.
+The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it from `main` (root `web`, `pnpm generate`, output `.output/public`). It needs `NITRO_PRESET=static`, or Nuxt switches to the cloudflare-pages preset. Settings are in the README.
+The repo is `Vincent-PoC/vincent-poc`.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
 API endpoints: `GET /health` (spatie/laravel-health, 503 on failure) and `GET /api/ping`.
