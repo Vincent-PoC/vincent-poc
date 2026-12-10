@@ -12,6 +12,8 @@ export interface ChartTheme {
   axis: string
   ac: string
   dc: string
+  /** Sequential blue ramp for the map, low → high. Flipped in dark mode so "near zero" recedes into the surface. */
+  sequential: string[]
 }
 
 export const LIGHT: ChartTheme = {
@@ -22,6 +24,7 @@ export const LIGHT: ChartTheme = {
   axis: '#c2c2c2',
   ac: '#257de0',
   dc: '#f47230',
+  sequential: ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'],
 }
 
 export const DARK: ChartTheme = {
@@ -32,4 +35,5 @@ export const DARK: ChartTheme = {
   axis: '#474747',
   ac: '#338ced',
   dc: '#e76624',
+  sequential: ['#0e3d7e', '#1757ac', '#257de0', '#6aabf1', '#cce3fd'],
 }

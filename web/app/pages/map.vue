@@ -1,0 +1,185 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import { registerMap } from 'echarts/core'
+import type { ApiResponse, StateTotals } from '~/types/api'
+import type { MapMetric } from '~/utils/charts'
+
+useHead({ title: 'Map · EVCS Licensees' })
+
+const theme = useChartTheme()
+const states = useApi<ApiResponse<StateTotals[]>>('states', '/api/stats/states')
+
+// State outlines (Natural Earth, simplified; see web/scripts/make-malaysia-map.py),
+// served as a static file so they stay out of the JS bundle.
+const outline = useAsyncData('map-outline', async () => {
+  const geo = await $fetch<Parameters<typeof registerMap>[1]>('/maps/peninsular-malaysia.json')
+  registerMap(MAP_NAME, geo)
+  return true
+})
+
+const metric = ref<MapMetric>('units')
+const rows = computed(() => states.data.value?.data ?? [])
+const hasData = computed(() => states.data.value?.meta.import_id != null)
+const option = computed(() => stateMapChart(rows.value, metric.value, theme.value))
+
+// Ranked list beside the map: Wilayah Persekutuan (Kuala Lumpur and
+// Putrajaya) is too small to see on the map but has the most units.
+const ranked = computed(() => {
+  const sorted = [...rows.value].sort((a, b) => b[metric.value] - a[metric.value])
+  const max = sorted[0]?.[metric.value] || 1
+  return sorted.map(r => ({ state: r.state, value: r[metric.value], pct: (r[metric.value] / max) * 100 }))
+})
+
+// Shorter on phones, where the peninsula is narrow anyway.
+const narrow = ref(false)
+const onWidth = (e: { matches: boolean }) => (narrow.value = e.matches)
+let mediaQuery: MediaQueryList | undefined
+onMounted(() => {
+  mediaQuery = window.matchMedia('(max-width: 639px)')
+  onWidth(mediaQuery)
+  mediaQuery.addEventListener('change', onWidth)
+})
+onBeforeUnmount(() => mediaQuery?.removeEventListener('change', onWidth))
+const mapHeight = computed(() => (narrow.value ? 420 : 560))
+
+const colorMode = useColorMode()
+const scaleHint = computed(() => colorMode.value === 'dark' ? 'Brighter means more.' : 'Darker means more.')
+
+const explorerLink = (state: string) => ({ path: '/explorer', query: { state } })
+
+function drillDown(params: { name: string }) {
+  if (rows.value.some(r => r.state === params.name)) {
+    navigateTo(explorerLink(params.name))
+  }
+}
+
+const ULink = resolveComponent('ULink')
+
+const columns: TableColumn<StateTotals>[] = [
+  {
+    accessorKey: 'state',
+    header: 'State',
+    cell: ({ row }) => h(ULink, { to: explorerLink(row.original.state), class: 'underline' }, () => titleCase(row.original.state)),
+  },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => formatInt(row.original.units) },
+  { accessorKey: 'units_dc', header: 'DC units', cell: ({ row }) => formatInt(row.original.units_dc) },
+  { accessorKey: 'dc_share_pct', header: 'DC share', cell: ({ row }) => formatPct(row.original.dc_share_pct) },
+  { accessorKey: 'installed_mw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_mw) },
+  { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => formatInt(row.original.sites) },
+]
+</script>
+
+<template>
+  <UContainer class="py-8 space-y-6">
+    <div>
+      <h1 class="text-2xl font-semibold text-highlighted">
+        Map
+      </h1>
+      <p class="mt-1 text-muted">
+        Charging infrastructure by state. Click a state to see its sites in the Explorer.
+      </p>
+    </div>
+
+    <UAlert
+      v-if="states.error.value || outline.error.value"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="The data could not be loaded"
+      description="The API did not respond. It may be waking up from idle; reload the page in a few seconds."
+    />
+
+    <UAlert
+      v-else-if="states.status.value === 'success' && !hasData"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-database"
+      title="No data yet"
+      description="No licence export has been imported yet."
+    />
+
+    <div
+      v-else-if="outline.data.value && hasData"
+      class="grid gap-6 lg:grid-cols-3"
+    >
+      <ChartCard
+        class="lg:col-span-2"
+        :title="`${MAP_METRICS[metric].label} by state`"
+        :description="`Peninsular Malaysia. ${scaleHint}`"
+        :option="option"
+        :height="mapHeight"
+        @select="drillDown"
+      >
+        <template #toolbar>
+          <UFieldGroup
+            size="sm"
+            aria-label="Colour the map by"
+          >
+            <UButton
+              v-for="(m, key) in MAP_METRICS"
+              :key="key"
+              :variant="metric === key ? 'solid' : 'outline'"
+              color="neutral"
+              :aria-pressed="metric === key"
+              @click="metric = key"
+            >
+              {{ m.short }}
+            </UButton>
+          </UFieldGroup>
+        </template>
+        <template #table>
+          <UTable
+            :data="rows"
+            :columns="columns"
+          />
+        </template>
+        <template #footer>
+          <p data-testid="map-coverage-note">
+            Sabah and Sarawak are not shown: their electricity supply is outside the Energy Commission's
+            jurisdiction, so they are not in the data. Labuan has no licences in this export.
+            Wilayah Persekutuan covers Kuala Lumpur and Putrajaya.
+          </p>
+        </template>
+      </ChartCard>
+
+      <UCard
+        as="section"
+        aria-labelledby="ranking-heading"
+      >
+        <template #header>
+          <h2
+            id="ranking-heading"
+            class="font-semibold text-highlighted"
+          >
+            Ranking
+          </h2>
+          <p class="mt-1 text-sm text-muted">
+            {{ MAP_METRICS[metric].label }}, highest first
+          </p>
+        </template>
+        <ol class="space-y-3">
+          <li
+            v-for="item in ranked"
+            :key="item.state"
+            data-testid="ranking-item"
+          >
+            <div class="flex items-baseline justify-between gap-3 text-sm">
+              <ULink
+                :to="explorerLink(item.state)"
+                class="text-default hover:underline"
+              >
+                {{ titleCase(item.state) }}
+              </ULink>
+              <span class="tabular-nums text-highlighted">{{ MAP_METRICS[metric].format(item.value) }}</span>
+            </div>
+            <div
+              class="mt-1 h-1.5 rounded-full"
+              :style="{ width: `${Math.max(item.pct, 0.5)}%`, backgroundColor: theme.ac }"
+              aria-hidden="true"
+            />
+          </li>
+        </ol>
+      </UCard>
+    </div>
+  </UContainer>
+</template>

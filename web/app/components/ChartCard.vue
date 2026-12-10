@@ -9,6 +9,9 @@ const props = withDefaults(defineProps<{
   height?: number
 }>(), { description: undefined, height: 320 })
 
+// A click on a chart mark (the Map uses it to drill down).
+const emit = defineEmits<{ select: [params: { name: string }] }>()
+
 // Every chart has a table view: the values without hovering, for screen
 // readers, and for colours that are hard to tell apart.
 const view = ref<'chart' | 'table'>('chart')
@@ -57,6 +60,13 @@ const headingId = useId()
       </UFieldGroup>
     </template>
 
+    <div
+      v-if="$slots.toolbar"
+      class="mb-4"
+    >
+      <slot name="toolbar" />
+    </div>
+
     <VChart
       v-if="view === 'chart'"
       :option="option"
@@ -64,6 +74,7 @@ const headingId = useId()
       :aria-label="title"
       role="img"
       autoresize
+      @click="(params: { name: string }) => emit('select', params)"
     />
     <div
       v-else

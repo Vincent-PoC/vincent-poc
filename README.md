@@ -113,6 +113,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | --- | --- |
 | `/` Overview | key figures; units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
+| `/map` Map | Peninsular Malaysia coloured by units, DC units, capacity or sites per state, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
@@ -121,6 +122,12 @@ import the page says there is no data yet.
 
 The Explorer keeps its filters in the URL (`/explorer?state=SELANGOR&band=dc_over_180&sort=units&dir=desc`),
 so a view can be shared, and the Map links into it.
+
+The state outlines (`web/public/maps/peninsular-malaysia.json`, 21 KB) come from Natural Earth's
+1:10m admin-1 boundaries (public domain), simplified by `web/scripts/make-malaysia-map.py`.
+Kuala Lumpur and Putrajaya are merged into Wilayah Persekutuan, as in the licence data. To rebuild:
+download `ne_10m_admin_1_states_provinces.geojson` from the natural-earth-vector repo and run
+`python web/scripts/make-malaysia-map.py <that file>`.
 
 The E2E tests need data: run the import (above) on a fresh stack. CI imports the test fixture.
 

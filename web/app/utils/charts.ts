@@ -173,3 +173,72 @@ export function trendChart(points: TrendPoint[], theme: ChartTheme): EChartsOpti
     }],
   }
 }
+
+export const MAP_NAME = 'peninsular-malaysia'
+
+export type MapMetric = 'units' | 'units_dc' | 'installed_mw' | 'sites'
+
+export const MAP_METRICS: Record<MapMetric, { label: string, short: string, format: (v: number) => string }> = {
+  units: { label: 'Charging units', short: 'Units', format: formatInt },
+  units_dc: { label: 'DC (fast) units', short: 'DC units', format: formatInt },
+  installed_mw: { label: 'Installed capacity', short: 'Capacity', format: formatMw },
+  sites: { label: 'Sites', short: 'Sites', format: formatInt },
+}
+
+/**
+ * Choropleth of Peninsular Malaysia, one sequential hue, darker = more (lighter
+ * = more in dark mode). States are drawn with surface-coloured borders; the
+ * hover state only thickens the border so the fill keeps its meaning.
+ */
+export function stateMapChart(rows: StateTotals[], metric: MapMetric, theme: ChartTheme): EChartsOption {
+  const { label, format } = MAP_METRICS[metric]
+  const byState = new Map(rows.map(r => [r.state, r]))
+  const max = Math.max(0, ...rows.map(r => r[metric]))
+
+  return {
+    tooltip: {
+      ...tooltip(theme),
+      trigger: 'item',
+      formatter: (params) => {
+        const p = Array.isArray(params) ? params[0]! : params
+        const r = byState.get(p.name)
+        if (!r) return `${escapeHtml(titleCase(p.name))}<br>No licences in the data`
+        return `<strong>${escapeHtml(titleCase(r.state))}</strong><br>`
+          + `${label}: <strong>${format(r[metric])}</strong><br>`
+          + `${formatInt(r.units)} units (AC ${formatInt(r.units_ac)} · DC ${formatInt(r.units_dc)}) · ${formatInt(r.sites)} sites<br>`
+          + `<span style="color:${theme.muted}">Click to see these sites</span>`
+      },
+    },
+    visualMap: {
+      type: 'continuous',
+      min: 0,
+      max: max || 1,
+      left: 0,
+      bottom: 0,
+      itemWidth: 12,
+      itemHeight: 120,
+      calculable: false,
+      inRange: { color: theme.sequential },
+      text: [format(max), format(0)],
+      formatter: (value: unknown) => format(Number(value)),
+      textStyle: { color: theme.muted, fontSize: 12 },
+    },
+    series: [{
+      name: label,
+      type: 'map',
+      map: MAP_NAME,
+      roam: false,
+      layoutCenter: ['55%', '50%'],
+      layoutSize: '95%',
+      aspectScale: 1,
+      selectedMode: false,
+      label: { show: false },
+      itemStyle: { borderColor: theme.surface, borderWidth: 1, areaColor: theme.grid },
+      emphasis: {
+        label: { show: false },
+        itemStyle: { areaColor: 'inherit' as unknown as string, borderColor: theme.text, borderWidth: 2 },
+      },
+      data: rows.map(r => ({ name: r.state, value: r[metric] })),
+    }],
+  }
+}
