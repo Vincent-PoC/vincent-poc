@@ -112,3 +112,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 - **压测规模回到 200 VU**：nightly 目前在 2 vCPU 的 runner 上用 80 / 120 VU。repo 公开后 runner 变为 4 vCPU，可以先试着调高 `LOAD_VUS` / `SPIKE_VUS`；或者改用更大的 runner，或把 k6 放到另一台机器上，不和 API 抢 CPU。
 - **nginx 微缓存**：在 API 镜像的 nginx 上缓存公开 GET 响应（如 60 秒），命中时不进 PHP。runner 上大概率能过 200 VU，线上也更抗压；代价是多一份 nginx 配置，导入后最多 60 秒仍是旧数据。目前线上流量用不到。
+- **测试与安全看板，可调压测人数**：目前没有看板。k6 和安全扫描的结果只存成 Actions artifact，要改压测人数（VU）只能改 `nightly.yml` 里的 `LOAD_VUS` / `SPIKE_VUS`。可以分三步做：
+  1. 给 `nightly.yml` 的手动触发（`workflow_dispatch`）加 `load_vus`、`spike_vus` 输入，在 GitHub Actions 页面点「Run workflow」时填人数。改动约 10 行。
+  2. repo 公开后，按 proposal 把测试和扫描报告发布到 GitHub Pages（「测试报告中心」），每次 nightly 更新一页：k6 的 p95 / 错误率趋势、Trivy、composer audit、Gitleaks 结果；扫描结果同时以 SARIF 进 GitHub Security。
+  3. 如果要在看板里直接设人数并触发压测，需要一个带登录的页面调用 GitHub API（需要 token），可以放进 Admin 页。工作量和权限都更大，到时再评估。
