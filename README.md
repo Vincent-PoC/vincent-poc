@@ -191,9 +191,42 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
 | `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging `/health` (keeps Supabase active) + k6 smoke; then publish the report site |
 | `publish-reports.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the report site from the latest artifacts and deploy it to Cloudflare Pages |
+| `release.yml` | push of a `v*` tag; manual with a tag (rollback) | Check the tag is on `main` and its PR passed → environment `production` → move branch `release` to the tag → wait for production `/api/ping` to report the commit, check `/health` and the frontend, k6 smoke |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
-`release.yml` (production) comes later.
+### Production
+
+Production is a separate copy of staging, deployed from the branch `release`, which
+only `release.yml` moves. To release, tag a commit of `main`:
+
+```bash
+git checkout main && git pull
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+To roll back, run **Actions → Release → Run workflow** with an older tag.
+While the repo is private the GitHub plan has no required reviewers, so pushing the tag
+is the approval. Once it is public, add yourself as a required reviewer of the
+`production` environment (Settings → Environments) and the deploy waits for you.
+
+One-time setup:
+
+1. **Supabase**: a second project in Singapore. Copy its Session pooler URI, as for staging.
+2. **Railway**: a new service in the same project, from the same repo, root directory
+   `/api`, branch **`release`**, Wait for CI **off** (there is no CI on `release`; the tag
+   was checked already), region Singapore, public domain on port 8080, healthcheck `/health`.
+   Variables: a new `APP_KEY`, the production `DB_URL`, `CORS_ALLOWED_ORIGINS` (the
+   production Pages domain), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SENTRY_LARAVEL_DSN`, and
+   `SENTRY_ENVIRONMENT=production`.
+3. **Cloudflare Pages**: a second project from the same repo, production branch **`release`**,
+   same build settings as staging, with `NUXT_PUBLIC_API_BASE` set to the production API,
+   `NUXT_PUBLIC_SENTRY_DSN` and `NUXT_PUBLIC_SENTRY_ENVIRONMENT=production`.
+4. **GitHub**: repository variables (Settings → Secrets and variables → Actions → Variables)
+   `PRODUCTION_API_URL` and `PRODUCTION_WEB_URL`, without a trailing slash.
+5. After the first release, upload the Excel on the production Admin page.
+
+`/api/ping` returns `commit`, the git commit of the running deploy (Railway sets
+`RAILWAY_GIT_COMMIT_SHA`); `release.yml` waits for it to match the tag.
 
 ### Staging (Railway + Supabase)
 

@@ -9,7 +9,8 @@ export interface SentryPublicConfig {
  */
 export function sentryOptions(config: SentryPublicConfig) {
   const dsn = config.sentryDsn?.trim()
-  if (!dsn) return null
+  // A DSN is a URL; anything else (e.g. a project name pasted by mistake) would only log SDK errors.
+  if (!dsn || !/^https?:\/\/[^@\s]+@[^/\s]+\/\d+$/.test(dsn)) return null
   return {
     dsn,
     environment: config.sentryEnvironment || 'staging',

@@ -3,8 +3,15 @@
 it('returns pong without authentication', function () {
     $this->getJson('/api/ping')
         ->assertOk()
-        ->assertExactJsonStructure(['message', 'timestamp'])
-        ->assertJsonPath('message', 'pong');
+        ->assertExactJsonStructure(['message', 'timestamp', 'commit'])
+        ->assertJsonPath('message', 'pong')
+        ->assertJsonPath('commit', null);
+});
+
+it('reports the commit of the running deploy', function () {
+    config(['app.commit' => 'abc123']);
+
+    $this->getJson('/api/ping')->assertJsonPath('commit', 'abc123');
 });
 
 it('is rate limited', function () {

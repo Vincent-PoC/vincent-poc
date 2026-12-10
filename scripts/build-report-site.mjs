@@ -195,10 +195,10 @@ const html = `<!DOCTYPE html>
   <div class="table"><table>
     <thead><tr><th scope="col">Test</th><th scope="col">Result</th><th scope="col">Profile</th><th scope="col" class="num">p95</th><th scope="col" class="num">Errors</th><th scope="col" class="num">Requests</th><th scope="col">Target</th></tr></thead>
     <tbody>
-      ${k6Row('Smoke (PR)', smoke, '1 VU', 'Compose stack in CI')}
+      ${k6Row('Smoke (PR)', smoke, '2 VUs, 30 s', 'Compose stack in CI')}
       ${k6Row('Load (nightly)', load, `ramp to ${int(load?.maxVus ?? 80)} VUs`, 'Production image on the runner', link(loadTxt, 'summary'))}
       ${k6Row('Spike (nightly)', spike, `20 → ${int(spike?.maxVus ?? 120)} VUs${spikeDetail ? `. ${spikeDetail}` : ""}`, 'Production image on the runner', link(spikeTxt, 'summary'))}
-      ${k6Row('Smoke (staging, nightly)', stagingSmoke, '1 VU', 'Railway staging')}
+      ${k6Row('Smoke (staging, nightly)', stagingSmoke, '2 VUs, 30 s', 'Railway staging')}
     </tbody>
   </table></div>
 
