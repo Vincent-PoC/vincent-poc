@@ -29,6 +29,12 @@ return [
     'env' => env('APP_ENV', 'production'),
 
     /*
+    | The git commit this deploy was built from. Railway sets RAILWAY_GIT_COMMIT_SHA;
+    | release.yml polls /api/ping for it to know the new version is live.
+    */
+    'commit' => env('RAILWAY_GIT_COMMIT_SHA'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Debug Mode
     |--------------------------------------------------------------------------

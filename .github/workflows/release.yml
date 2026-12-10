@@ -1,0 +1,141 @@
+name: Release
+
+# Production deploy. Push a v* tag on a commit of main (git tag v1.0.0 && git push origin v1.0.0):
+# 1. check:   the tag's commit is on main and the pr.yml run of its PR passed.
+# 2. promote: environment `production`; moves branch `release` to the tag. Railway's production
+#             service and the Cloudflare Pages production project deploy from `release`.
+#             While the repo is private the plan has no required reviewers, so pushing the tag
+#             is the approval; once public, add a required reviewer to the environment and this
+#             job waits for it.
+# 3. verify:  waits until production /api/ping reports the tag's commit, checks /health and the
+#             frontend, then runs the k6 smoke test against production.
+# Rollback: Actions → Release → Run workflow, with an older tag.
+# Needs the repository variables PRODUCTION_API_URL and PRODUCTION_WEB_URL (README).
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v* tag to deploy (rollback or retry)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Tag is on main and its CI passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      sha: ${{ steps.tag.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      INPUT_TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ inputs.tag || github.ref }}
+
+      - id: tag
+        name: Resolve the tag
+        run: |
+          set -euo pipefail
+          tag=${INPUT_TAG:-$GITHUB_REF_NAME}
+          [[ $tag == v* ]] || { echo "::error::$tag is not a v* tag"; exit 1; }
+          sha=$(git rev-list -n 1 "refs/tags/$tag")
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Releasing $tag at $sha"
+
+      - name: The commit is on main
+        env:
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          git merge-base --is-ancestor "$SHA" origin/main \
+            || { echo "::error::$SHA is not on main; tag a commit of main"; exit 1; }
+
+      - name: Its PR passed CI
+        env:
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # A merge commit on main: pr.yml ran on the PR head, its second parent.
+          head=$(git rev-parse "$SHA^2" 2>/dev/null || echo "$SHA")
+          run=$(gh run list --workflow pr.yml --commit "$head" --status success --limit 1 --json databaseId -q '.[0].databaseId // empty')
+          [ -n "$run" ] || { echo "::error::No successful pr.yml run for $head"; exit 1; }
+          echo "pr.yml run $run passed for $head"
+
+  promote:
+    name: Deploy to production (move branch release)
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_WEB_URL }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Point release at the tag
+        env:
+          SHA: ${{ needs.check.outputs.sha }}
+        run: git push --force origin "$SHA:refs/heads/release"
+
+  verify:
+    name: Production is live (ping, health, frontend, k6 smoke)
+    needs: [check, promote]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      API: ${{ vars.PRODUCTION_API_URL }}
+      WEB: ${{ vars.PRODUCTION_WEB_URL }}
+      SHA: ${{ needs.check.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Wait for the new API deploy
+        run: |
+          set -uo pipefail
+          [ -n "$API" ] && [ -n "$WEB" ] || { echo "::error::Set the PRODUCTION_API_URL and PRODUCTION_WEB_URL repository variables"; exit 1; }
+          # Railway builds the image first: up to 15 minutes.
+          for i in $(seq 1 60); do
+            commit=$(curl -fsS --max-time 30 "$API/api/ping" | jq -r '.commit // empty')
+            [ "$commit" = "$SHA" ] && { echo "Production API runs $SHA"; exit 0; }
+            echo "Attempt $i: production runs ${commit:-unknown}, waiting for $SHA"
+            sleep 15
+          done
+          echo "::error::Production did not report $SHA within 15 minutes"
+          exit 1
+
+      - name: Health and frontend
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 "$API/health" | jq -c '.checkResults | map({name, status})'
+          curl -fsS --max-time 30 "$WEB" | grep -q "apiBase:\"$API\"" \
+            || { echo "::error::$WEB does not point at $API (check NUXT_PUBLIC_API_BASE on Cloudflare)"; exit 1; }
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: k6 smoke on production
+        run: |
+          mkdir -p reports
+          k6 run -e API_BASE_URL="$API" tests/k6/smoke.js
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: k6-production-smoke
+          path: reports/

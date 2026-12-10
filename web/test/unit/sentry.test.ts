@@ -8,6 +8,11 @@ describe('sentryOptions', () => {
     expect(sentryOptions({ sentryDsn: '  ' })).toBeNull()
   })
 
+  it('ignores a value that is not a DSN', () => {
+    expect(sentryOptions({ sentryDsn: 'evcs-web' })).toBeNull()
+    expect(sentryOptions({ sentryDsn: 'https://o1.ingest.us.sentry.io/2' })).toBeNull()
+  })
+
   it('reports errors only, without personal data', () => {
     expect(sentryOptions({ sentryDsn: ' https://key@o1.ingest.us.sentry.io/2 ', sentryEnvironment: 'production' })).toEqual({
       dsn: 'https://key@o1.ingest.us.sentry.io/2',
