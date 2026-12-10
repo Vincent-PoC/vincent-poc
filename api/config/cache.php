@@ -36,7 +36,9 @@ return [
 
         'array' => [
             'driver' => 'array',
-            'serialize' => false,
+            // Serialize like the file store does in production, so tests catch
+            // values that do not survive the cache (serializable_classes is false).
+            'serialize' => true,
         ],
 
         'database' => [
