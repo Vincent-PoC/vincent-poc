@@ -186,10 +186,11 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `pr.yml` | pull request | Pint, Larastan, `composer audit`; Pest on Postgres (coverage ≥ 75 %); ESLint, `vue-tsc`, Vitest; production image + Trivy; compose stack + Playwright + k6 smoke; Gitleaks |
-| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`) |
+| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`); publish the report site |
 | Railway | push to `main`, after CI | Builds `api/Dockerfile` and deploys staging |
 | `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
-| `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging `/health` (keeps Supabase active) + k6 smoke |
+| `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging `/health` (keeps Supabase active) + k6 smoke; then publish the report site |
+| `publish-reports.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the report site from the latest artifacts and deploy it to Cloudflare Pages |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
 `release.yml` (production) comes later.
@@ -241,6 +242,31 @@ without a trailing newline: a value of `static` plus a newline fails with "Nitro
 
 The API's `CORS_ALLOWED_ORIGINS` on Railway must include `https://evcs-dashboard.pages.dev`.
 Per-deployment URLs (`<hash>.evcs-dashboard.pages.dev`) are not on the allowlist.
+
+### Report site (Cloudflare Pages)
+
+Test and scan reports: <https://evcs-dashboard-reports.pages.dev>, linked from the dashboard footer.
+`publish-reports.yml` takes the `pr.yml` run of the PR merged into `main` and the latest
+nightly run, builds one summary page with `scripts/build-report-site.mjs` (test counts,
+API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks / staging health)
+and deploys it with Wrangler to the Pages project `evcs-dashboard-reports`, which it
+creates on the first run. The full Playwright report and the raw scan output are linked
+from the page. Coverage HTML is left out because it contains the API source.
+
+It needs two GitHub secrets (Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create token → Custom token, permission **Account · Cloudflare Pages · Edit** |
+| `CLOUDFLARE_ACCOUNT_ID` | The Account ID on the Cloudflare dashboard (Workers & Pages overview, right-hand side) |
+
+Without them the workflow builds the site (artifact `report-site`) and skips the deploy.
+To build it locally from downloaded artifacts:
+
+```bash
+gh run download <pr-run-id> -D in/pr; gh run view <pr-run-id> --json databaseId,url,headSha,createdAt,conclusion,jobs > in/pr/run.json
+node scripts/build-report-site.mjs in/pr in/nightly site    # in/nightly may be empty
+```
 
 ### Repository visibility
 

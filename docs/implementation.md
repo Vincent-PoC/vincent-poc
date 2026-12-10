@@ -14,7 +14,7 @@
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
-| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑）；Sentry、UptimeRobot 未做 |
+| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果发布到报告站；Sentry、UptimeRobot 未做 |
 | 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml` 未建） |
 
 ## 和 proposal 不同的决定
@@ -22,7 +22,8 @@
 | 项目 | proposal 原文 | 实际做法 | 原因 | 日期 |
 | --- | --- | --- | --- | --- |
 | 原始 Excel 的保存 | 上传的原始 Excel 存到 Supabase Storage，方便追溯 | 不保存。导入完成后文件即丢弃 | 每次导入的批次、每条规则的行数和每条问题记录都已存进数据库，足以追溯；省掉 S3 依赖和 Storage 密钥 | 2026-12-09 |
-| GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告存为 Actions artifact；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）、GitHub Pages 和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
+| GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告发布到 Cloudflare Pages 上的报告站（见下一行）；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
+| 测试报告中心 | 发布到 GitHub Pages | 发布到单独的 Cloudflare Pages 项目 `evcs-dashboard-reports`（https://evcs-dashboard-reports.pages.dev），看板页脚有链接。`publish-reports.yml` 在每次合并到 `main` 和每晚 nightly 之后运行：取被合并 PR 的 `pr.yml` 结果和最新一次 nightly 的结果，用 `scripts/build-report-site.mjs` 生成一页汇总（Pest / Vitest / Playwright 测试数、后端覆盖率、k6 各项 p95 和错误率、Trivy / composer audit / Gitleaks / staging `/health` 结果），并附完整的 Playwright 报告和扫描原文。覆盖率 HTML 不发布 | 免费组织的 private repo 不能用 GitHub Pages；放在 Cloudflare 上，不用等 repo 公开。覆盖率 HTML 含 API 源代码，repo 还是 private | 2026-12-10 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
 | 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
 | 区域 | 未指定 | Railway 和 Supabase 都放在新加坡 | 跨区域（Supabase 原在悉尼）时每次请求约 4 秒，同区域后 CI 中 p95 为 268 ms | 2026-12-09 |
@@ -114,5 +115,5 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 - **nginx 微缓存**：在 API 镜像的 nginx 上缓存公开 GET 响应（如 60 秒），命中时不进 PHP。runner 上大概率能过 200 VU，线上也更抗压；代价是多一份 nginx 配置，导入后最多 60 秒仍是旧数据。目前线上流量用不到。
 - **测试与安全看板，可调压测人数**：目前没有看板。k6 和安全扫描的结果只存成 Actions artifact，要改压测人数（VU）只能改 `nightly.yml` 里的 `LOAD_VUS` / `SPIKE_VUS`。可以分三步做：
   1. 给 `nightly.yml` 的手动触发（`workflow_dispatch`）加 `load_vus`、`spike_vus` 输入，在 GitHub Actions 页面点「Run workflow」时填人数。改动约 10 行。
-  2. repo 公开后，按 proposal 把测试和扫描报告发布到 GitHub Pages（「测试报告中心」），每次 nightly 更新一页：k6 的 p95 / 错误率趋势、Trivy、composer audit、Gitleaks 结果；扫描结果同时以 SARIF 进 GitHub Security。
+  2. 报告站已做（见上表「测试报告中心」），但每次只显示最新一次的结果。可以在看板里加一个 `/reports` 页：nightly 跑完后把 k6 的 p95、错误率和扫描结果等摘要送到 API（需要一个给 CI 用的凭证），存进数据库，用和其他页面一致的图表画出每晚的趋势。工作量明显更大：新的 API、数据表、凭证和测试；只有摘要，完整报告仍在报告站。repo 公开后，扫描结果另以 SARIF 进 GitHub Security。
   3. 如果要在看板里直接设人数并触发压测，需要一个带登录的页面调用 GitHub API（需要 token），可以放进 Admin 页。工作量和权限都更大，到时再评估。

@@ -47,6 +47,7 @@ k6 run tests/k6/load.js && k6 run tests/k6/spike.js                 # then `dock
 
 Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in Railway.
 The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it from `main` (root `web`, `pnpm generate`, output `.output/public`). It needs `NITRO_PRESET=static`, or Nuxt switches to the cloudflare-pages preset. Settings are in the README.
+Test and scan reports are published to https://evcs-dashboard-reports.pages.dev by `publish-reports.yml` (after each merge to `main` and each nightly run; needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub secrets, builds without deploying when they are missing). Build it locally with `node scripts/build-report-site.mjs <pr-artifacts> <nightly-artifacts> <out>`.
 The repo is `Vincent-PoC/vincent-poc`.
 
 PHP and Composer are not installed on the host. Run every PHP command in the `api` container.
@@ -88,7 +89,7 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/
 
 ## Workflow
 
-- One task per branch, merged through a PR with CI green. The repo is private for now, and a free org cannot protect branches on a private repo. So `main` is **not** technically protected: never push to it directly, and only the user merges, after every check is green. Branch protection, GitHub Pages reports and SARIF uploads are switched on when the repo goes public.
+- One task per branch, merged through a PR with CI green. The repo is private for now, and a free org cannot protect branches on a private repo. So `main` is **not** technically protected: never push to it directly, and only the user merges, after every check is green. Branch protection and SARIF uploads are switched on when the repo goes public.
 - Private repos get 2,000 Actions minutes a month. Keep workflows lean and don't add scheduled runs beyond what the proposal calls for.
 - Conventional Commits (`feat:`, `fix:`, `test:`, `ci:`, `docs:`, `chore:`).
 - Write or update tests in the same change as the code. A task is not done until its tests pass locally and in CI.
