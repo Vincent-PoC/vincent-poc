@@ -14,6 +14,7 @@ use App\Cleaning\Rules\RowRule;
 use App\Cleaning\Rules\SpecParseRule;
 use App\Cleaning\Rules\ValidityFormatRule;
 use App\Models\ImportBatch;
+use App\Stats\CurrentImport;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
@@ -50,6 +51,7 @@ final class LicenceImporter
                 (new HolderAliasRule)->apply($batch->id);
                 $this->complete($batch, $sheet->rowsRead());
             });
+            CurrentImport::forget();
         } catch (Throwable $e) {
             $batch->update([
                 'status' => ImportBatch::STATUS_FAILED,

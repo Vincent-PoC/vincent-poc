@@ -1,0 +1,25 @@
+# Override for the k6 load and spike tests (nightly.yml): runs the api from the
+# production image (opcache on, debug off, config and routes cached, no bind
+# mount), so the numbers reflect what is deployed. Import the data with the
+# normal stack first; Postgres keeps it in its volume.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build --wait api
+#
+# The rate limit is lifted: every virtual user comes from one IP, and the test
+# measures the API, not the limiter.
+services:
+  api:
+    build:
+      target: production
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      CACHE_STORE: file
+      SESSION_DRIVER: array
+      API_RATE_LIMIT: "1000000"
+      AUTORUN_LARAVEL_OPTIMIZE: "true"
+      AUTORUN_LARAVEL_CONFIG_CACHE: "true"
+      AUTORUN_LARAVEL_ROUTE_CACHE: "true"
+      AUTORUN_LARAVEL_VIEW_CACHE: "true"
+      AUTORUN_LARAVEL_EVENT_CACHE: "true"
+    volumes: !reset []
