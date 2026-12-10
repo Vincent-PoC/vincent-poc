@@ -14,8 +14,8 @@
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
-| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行；k6 load / spike、Sentry、UptimeRobot 未做 |
-| 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml`、`nightly.yml` 未建） |
+| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑）；Sentry、UptimeRobot 未做 |
+| 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml` 未建） |
 
 ## 和 proposal 不同的决定
 
@@ -35,6 +35,8 @@
 | Admin 导入 | 未指定同步或异步 | 上传后在同一个请求里完成导入（完整文件约 6 秒）；同一时间只允许一次导入，第二次返回 409 | Railway 上不跑常驻 worker（CLAUDE.md 的托管约束） | 2026-12-09 |
 | 州级地图 | 州级色块地图，标注不含 Sabah、Sarawak | 只画半岛 11 个州和吉隆坡、布城两个直辖区，Sabah、Sarawak、Labuan 不画，在图下文字说明；地图旁加一个按数值排序的州列表，点州名同样下钻到 Explorer。边界取自 Natural Earth（公有领域），简化后 21 KB | 东马整块画成灰色会占去大半画面；吉隆坡在地图上太小，但台数最多，需要列表才看得到 | 2026-12-10 |
 | 吉隆坡与布城 | 未提及（源数据把两者都写成州 `WILAYAH PERSEKUTUAN`） | 导入时按区拆成两个「州」：区为 `PUTRAJAYA` 的行归 `PUTRAJAYA`，其余 `WILAYAH PERSEKUTUAN` 行归 `KUALA LUMPUR`（`App\Import\StateName`）。Overview、Explorer、地图、CSV 都用拆分后的名字，州数从 12 变为 13；原始州名不另外保存。不算清洗问题，不写 `import_issues` | 两地是不同的直辖区，合在一起时地图上也无法分开着色。2026-11 导出中区为 PUTRAJAYA 的 32 个站点地址都在布城，其余 744 个都在吉隆坡 | 2026-12-10 |
+| 压测数据和环境 | 压本地 docker-compose 环境 | 用 `make-load-dataset.php` 生成 2,600 行合成数据（格式与真实导出相同，约 3% 问题行），真实 Excel 不进 repo；先用 dev 容器导入，再把 API 换成 production 镜像（opcache、关 debug、缓存 config / route）压测。压测时取消限流（所有虚拟用户同一 IP） | dev 容器开着 debug、挂载源码，测出的不是线上会跑的代码 | 2026-12-10 |
+| spike 阈值 | 统一 p95 < 500 ms、错误率 < 1% | load：p95 < 500 ms（整体、统计接口、Explorer 各自）、错误率 < 1%。spike（10 秒内 20 → 300 VU）：错误率 < 1%；峰值期间 p95 < 2 s；峰值过后（恢复期）p95 < 500 ms | 突增时请求在 PHP worker 前排队而不是失败，峰值期间 p95 本机约 0.8 s；spike 要验证的是不出错、能恢复 | 2026-12-10 |
 | Admin 认证 | Sanctum，一个账号 | 同上，具体为：只用 bearer token，不用 cookie，8 小时过期；登录每分钟 5 次；账号由 `AdminSeeder` 在每次启动时按 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 创建或更新 | 前端和 API 不在同一域名，token 比跨站 cookie 简单 | 2026-12-09 |
 
 ## 数据清洗：实测结果
@@ -88,6 +90,5 @@
 
 ## 还没做
 
-- k6 load / spike，`nightly.yml`
 - Sentry、UptimeRobot
 - `release.yml` 和 production 环境

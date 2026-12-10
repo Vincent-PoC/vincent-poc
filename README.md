@@ -158,6 +158,24 @@ pnpm test:e2e             # Playwright, needs `docker compose up -d --wait` firs
 k6 run tests/k6/smoke.js
 ```
 
+### Load and spike tests
+
+`nightly.yml` runs these on the runner; locally (they replace the site data, so re-import afterwards):
+
+```bash
+docker compose exec api php tests/Fixtures/make-load-dataset.php       # synthetic 2,600-row export
+docker compose exec api php artisan evcs:import storage/app/private/imports/load-dataset.xlsx
+docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build --wait api   # production image
+k6 run tests/k6/load.js     # 200 VUs: p95 < 500 ms (all, stats, Explorer), errors < 1 %
+k6 run tests/k6/spike.js    # 20 -> 300 VUs in 10 s: errors < 1 %, p95 < 2 s in the spike, < 500 ms after it
+docker compose up -d --wait api                                         # back to the dev image
+```
+
+Each virtual user views a dashboard page (the API calls it makes, in parallel) and pauses 1–3 s:
+45 % Overview, 35 % Explorer (random search, state, band, sort and page), 10 % Map, 10 % Data Quality.
+`docker-compose.load.yml` runs the production image and lifts the rate limit, since all virtual
+users share one IP. Summaries go to `reports/k6-{load,spike}-summary.{txt,json}`.
+
 API tests run against the `evcs_test` Postgres database, which the postgres container creates on first start.
 
 ## CI/CD
@@ -168,9 +186,10 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`) |
 | Railway | push to `main`, after CI | Builds `api/Dockerfile` and deploys staging |
 | `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
+| `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging `/health` (keeps Supabase active) + k6 smoke |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
-`release.yml` (production) and `nightly.yml` (k6 load + security scans) come later.
+`release.yml` (production) comes later.
 
 ### Staging (Railway + Supabase)
 

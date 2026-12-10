@@ -40,6 +40,9 @@ cd web && pnpm lint && pnpm typecheck
 cd web && pnpm test:e2e              # Playwright against the running compose stack
 k6 run tests/k6/smoke.js             # from repo root, stack running
 k6 run -e API_BASE_URL=https://vincent-poc-production.up.railway.app tests/k6/smoke.js   # staging
+docker compose exec api php tests/Fixtures/make-load-dataset.php   # synthetic 2,600-row export for load tests (replaces data when imported)
+docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build --wait api   # api on the production image, for k6 load/spike
+k6 run tests/k6/load.js && k6 run tests/k6/spike.js                 # then `docker compose up -d --wait api` to go back to dev
 ```
 
 Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in Railway.
