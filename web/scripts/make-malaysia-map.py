@@ -4,8 +4,8 @@ Source: Natural Earth 1:10m admin-1 states and provinces (public domain),
 https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_admin_1_states_provinces.geojson
 
 Keeps the Peninsular Malaysia states, names them the way the licence data
-does (upper case), merges Kuala Lumpur and Putrajaya into WILAYAH PERSEKUTUAN,
-simplifies the outlines and rounds coordinates. Sabah, Sarawak and Labuan are
+does (upper case; Kuala Lumpur and Putrajaya are separate, as the importer
+splits them), simplifies the outlines and rounds coordinates. Sabah, Sarawak and Labuan are
 left out: there are no licences for them in the data.
 
 Usage: python web/scripts/make-malaysia-map.py <ne_10m_admin_1_states_provinces.geojson>
@@ -20,7 +20,7 @@ NAMES = {
     'Negeri Sembilan': 'NEGERI SEMBILAN', 'Pahang': 'PAHANG', 'Perak': 'PERAK',
     'Perlis': 'PERLIS', 'Pulau Pinang': 'PULAU PINANG', 'Selangor': 'SELANGOR',
     'Terengganu': 'TERENGGANU',
-    'Kuala Lumpur': 'WILAYAH PERSEKUTUAN', 'Putrajaya': 'WILAYAH PERSEKUTUAN',
+    'Kuala Lumpur': 'KUALA LUMPUR', 'Putrajaya': 'PUTRAJAYA',
 }
 TOLERANCE = 0.004  # degrees, about 400 m
 DIGITS = 3

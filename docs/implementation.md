@@ -33,7 +33,8 @@
 | 公司名合并 | 别名映射表 | 公司名在 SQL 里自动合并：去掉标点、空格、大小写后相同的写法，统一为该公司最常用的写法；只处理真的有多种写法的公司。区名仍用别名映射表 | 映射表要逐家维护；自动合并对新导入的数据同样有效 | 2026-12-09 |
 | Data Health Score | 「汇总成」一个分数，未给公式 | 没有「未解决」问题的行占全部源数据行的比例。已修正的问题（`validity_format_fixed`、`licence_prefix_fixed`、`name_alias_applied`）不扣分，其余 5 类扣分 | 修好的问题不该拉低数据质量分 | 2026-12-09 |
 | Admin 导入 | 未指定同步或异步 | 上传后在同一个请求里完成导入（完整文件约 6 秒）；同一时间只允许一次导入，第二次返回 409 | Railway 上不跑常驻 worker（CLAUDE.md 的托管约束） | 2026-12-09 |
-| 州级地图 | 州级色块地图，标注不含 Sabah、Sarawak | 只画半岛 12 个州（吉隆坡和布城合并为 Wilayah Persekutuan，与数据一致），Sabah、Sarawak、Labuan 不画，在图下文字说明；地图旁加一个按数值排序的州列表，点州名同样下钻到 Explorer。边界取自 Natural Earth（公有领域），简化后 21 KB | 东马整块画成灰色会占去大半画面；吉隆坡在地图上太小，但台数最多，需要列表才看得到 | 2026-12-10 |
+| 州级地图 | 州级色块地图，标注不含 Sabah、Sarawak | 只画半岛 11 个州和吉隆坡、布城两个直辖区，Sabah、Sarawak、Labuan 不画，在图下文字说明；地图旁加一个按数值排序的州列表，点州名同样下钻到 Explorer。边界取自 Natural Earth（公有领域），简化后 21 KB | 东马整块画成灰色会占去大半画面；吉隆坡在地图上太小，但台数最多，需要列表才看得到 | 2026-12-10 |
+| 吉隆坡与布城 | 未提及（源数据把两者都写成州 `WILAYAH PERSEKUTUAN`） | 导入时按区拆成两个「州」：区为 `PUTRAJAYA` 的行归 `PUTRAJAYA`，其余 `WILAYAH PERSEKUTUAN` 行归 `KUALA LUMPUR`（`App\Import\StateName`）。Overview、Explorer、地图、CSV 都用拆分后的名字，州数从 12 变为 13；原始州名不另外保存。不算清洗问题，不写 `import_issues` | 两地是不同的直辖区，合在一起时地图上也无法分开着色。2026-11 导出中区为 PUTRAJAYA 的 32 个站点地址都在布城，其余 744 个都在吉隆坡 | 2026-12-10 |
 | Admin 认证 | Sanctum，一个账号 | 同上，具体为：只用 bearer token，不用 cookie，8 小时过期；登录每分钟 5 次；账号由 `AdminSeeder` 在每次启动时按 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 创建或更新 | 前端和 API 不在同一域名，token 比跨站 cookie 简单 | 2026-12-09 |
 
 ## 数据清洗：实测结果

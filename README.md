@@ -125,7 +125,8 @@ so a view can be shared, and the Map links into it.
 
 The state outlines (`web/public/maps/peninsular-malaysia.json`, 21 KB) come from Natural Earth's
 1:10m admin-1 boundaries (public domain), simplified by `web/scripts/make-malaysia-map.py`.
-Kuala Lumpur and Putrajaya are merged into Wilayah Persekutuan, as in the licence data. To rebuild:
+The source lists Kuala Lumpur and Putrajaya together as WILAYAH PERSEKUTUAN; the importer splits
+them by district (`App\Import\StateName`), and the map draws them separately. To rebuild:
 download `ne_10m_admin_1_states_provinces.geojson` from the natural-earth-vector repo and run
 `python web/scripts/make-malaysia-map.py <that file>`.
 

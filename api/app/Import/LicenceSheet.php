@@ -122,7 +122,7 @@ final class LicenceSheet implements ToCollection, WithChunkReading
             'holder_name' => $record->holderName,
             'holder_name_raw' => $raw['holder_name'],
             'address' => $raw['address'],
-            'state' => mb_strtoupper($raw['state']),
+            'state' => StateName::resolve($raw['state'], $record->district),
             'district' => $record->district,
             'district_raw' => $raw['district'],
             'charger_spec' => $raw['charger_spec'],

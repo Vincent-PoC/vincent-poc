@@ -53,7 +53,7 @@ describe('with an import', function () {
         $data = $this->getJson('/api/data-quality/issues?code=duplicate_licence')->assertOk()->json('data');
 
         expect(array_column($data, 'source_row'))->toBe([4, 5])
-            ->and($data[0]['site'])->toMatchArray(['licence_no' => 'LA 12/1/16/2 (D-EVCS)', 'state' => 'WILAYAH PERSEKUTUAN']);
+            ->and($data[0]['site'])->toMatchArray(['licence_no' => 'LA 12/1/16/2 (D-EVCS)', 'state' => 'KUALA LUMPUR']);
     });
 
     it('has no site for an exact duplicate, which is not imported', function () {
