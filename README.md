@@ -210,7 +210,7 @@ Railway service settings:
   Keep them together: across regions each request took ~4 s instead of ~0.1 s.
 - Networking: public domain on port `8080`. Deploy: healthcheck path `/health`.
 - Variables: `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS` (the Cloudflare Pages domain
-  and `http://localhost:3000`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`. Every other production default is set in the Dockerfile.
+  and `http://localhost:3000`), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SENTRY_LARAVEL_DSN`. Every other production default is set in the Dockerfile.
 
 `DB_URL` is the Supabase **Session pooler** URI (port 5432) with `?sslmode=require`
 appended. The direct connection is IPv6-only and Railway cannot reach it.
@@ -233,7 +233,7 @@ New Cloudflare dashboards open the Workers flow by default. Create the project f
 | Root directory | `web` |
 | Build command | `pnpm generate` |
 | Build output directory | `.output/public` |
-| Variables | `NODE_VERSION=22.23.5`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app` |
+| Variables | `NODE_VERSION=22.23.5`, `PNPM_VERSION=12.26.0`, `NITRO_PRESET=static`, `NUXT_PUBLIC_API_BASE=https://vincent-poc-production.up.railway.app`, `NUXT_PUBLIC_SENTRY_DSN` |
 
 `NITRO_PRESET=static` is required. Without it Nuxt detects Cloudflare Pages, switches to
 the `cloudflare-pages` preset, writes to `dist/` and adds a server worker. The site must
@@ -242,6 +242,33 @@ without a trailing newline: a value of `static` plus a newline fails with "Nitro
 
 The API's `CORS_ALLOWED_ORIGINS` on Railway must include `https://evcs-dashboard.pages.dev`.
 Per-deployment URLs (`<hash>.evcs-dashboard.pages.dev`) are not on the allowlist.
+
+### Monitoring (Sentry + UptimeRobot)
+
+**Sentry** (sentry.io, US region, free plan, error monitoring only). Two projects:
+
+| Project | Platform | DSN goes in |
+| --- | --- | --- |
+| `evcs-api` | Laravel | Railway variable `SENTRY_LARAVEL_DSN` |
+| `evcs-web` | Nuxt / Vue | Cloudflare Pages variable `NUXT_PUBLIC_SENTRY_DSN` (Production; it is read at build time, so redeploy after setting it) |
+
+The DSN is in each project's Settings → Client Keys (DSN). With no DSN, nothing is
+sent and the browser SDK is not even downloaded, so local runs and CI stay silent.
+Only unhandled errors are reported: no tracing, no profiling, no personal data.
+Laravel's usual non-errors (404, 401, 422, 429) are not reported. The API's environment
+is `staging` (`SENTRY_ENVIRONMENT` in the Dockerfile), the web's too
+(`NUXT_PUBLIC_SENTRY_ENVIRONMENT`).
+
+**UptimeRobot** (free plan), one HTTP(s) monitor:
+
+| Setting | Value |
+| --- | --- |
+| URL | `https://vincent-poc-production.up.railway.app/health` |
+| Interval | 30 minutes |
+| Alert contact | the admin's email |
+
+`/health` returns 503 when the database or disk check fails. A shorter interval would
+keep Railway from ever sleeping and use more of its credit.
 
 ### Report site (Cloudflare Pages)
 

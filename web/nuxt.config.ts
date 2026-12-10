@@ -13,6 +13,9 @@ export default defineNuxtConfig({
     public: {
       // Baked in at build time from NUXT_PUBLIC_API_BASE.
       apiBase: 'http://localhost:8080',
+      // NUXT_PUBLIC_SENTRY_DSN, also at build time. Empty (local, CI): Sentry is not loaded.
+      sentryDsn: '',
+      sentryEnvironment: 'staging',
     },
   },
 

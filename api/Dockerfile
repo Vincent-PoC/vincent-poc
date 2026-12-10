@@ -20,13 +20,15 @@ RUN composer install --no-interaction --no-scripts --prefer-dist \
 # start: it only creates or updates the admin from ADMIN_EMAIL / ADMIN_PASSWORD.
 # CACHE_STORE=file and SESSION_DRIVER=array keep the rate limiter and sessions off
 # the database: every request would otherwise open a connection to Supabase.
-# Secrets (APP_KEY, DB_URL) and CORS_ALLOWED_ORIGINS come from the platform.
+# Secrets (APP_KEY, DB_URL, SENTRY_LARAVEL_DSN) and CORS_ALLOWED_ORIGINS come from the platform.
+# SENTRY_ENVIRONMENT: the Railway service is staging; a production deploy overrides it.
 FROM base AS production
 ENV PHP_OPCACHE_ENABLE=1 \
     AUTORUN_ENABLED=true \
     AUTORUN_LARAVEL_MIGRATION=true \
     AUTORUN_LARAVEL_MIGRATION_SEED=true \
     APP_ENV=production \
+    SENTRY_ENVIRONMENT=staging \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
     DB_CONNECTION=pgsql \

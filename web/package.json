@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.13.1",
+    "@sentry/vue": "^11.24.0",
     "echarts": "^6.1.0",
     "nuxt": "^4.7.1",
     "tailwindcss": "^4.3.5",
