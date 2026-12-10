@@ -3,6 +3,7 @@ import type { NavigationMenuItem } from '@nuxt/ui'
 
 const links: NavigationMenuItem[] = [
   { label: 'Overview', to: '/', icon: 'i-lucide-layout-dashboard' },
+  { label: 'Explorer', to: '/explorer', icon: 'i-lucide-table' },
 ]
 </script>
 
@@ -12,7 +13,7 @@ const links: NavigationMenuItem[] = [
       <UContainer class="flex h-14 items-center gap-6">
         <NuxtLink
           to="/"
-          class="font-semibold text-highlighted"
+          class="font-semibold text-highlighted whitespace-nowrap"
         >
           EVCS Licensees
         </NuxtLink>

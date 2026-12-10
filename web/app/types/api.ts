@@ -68,3 +68,53 @@ export interface TrendPoint {
   sites: number
   units: number
 }
+
+export type FlagCode
+  = | 'duplicate_licence'
+    | 'exact_duplicate'
+    | 'spec_unparsed'
+    | 'kw_mismatch'
+    | 'validity_format_fixed'
+    | 'date_invalid'
+    | 'licence_prefix_fixed'
+    | 'name_alias_applied'
+
+export interface Site {
+  id: number
+  source_row: number
+  licence_no: string
+  holder_name: string
+  address: string
+  state: string
+  district: string
+  charger_spec: string
+  units: number
+  units_ac: number
+  units_dc: number
+  capacity_kw: number
+  valid_from: string | null
+  valid_to: string | null
+  bays_total: number
+  bays_ac: number
+  bays_dc: number
+  flags: FlagCode[]
+}
+
+export interface PageMeta extends Meta {
+  current_page: number
+  per_page: number
+  total: number
+  last_page: number
+}
+
+export interface SitePage {
+  data: Site[]
+  meta: PageMeta
+}
+
+export interface SiteFilterOptions {
+  states: string[]
+  districts: { state: string, district: string }[]
+  holders: { holder_name: string, sites: number }[]
+  bands: { key: string, type: 'AC' | 'DC', label: string }[]
+}

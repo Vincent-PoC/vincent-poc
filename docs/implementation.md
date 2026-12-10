@@ -1,6 +1,6 @@
 # EVCS Dashboard 实施记录
 
-最后更新：2026-12-09
+最后更新：2026-12-10
 
 [proposal.md](proposal.md) 是 2026-12-08 定下的原始方案（v4），保持原样不改。本文件记录实际做了什么，以及开发中和原方案不同的决定。两份文件不一致时，以本文件为准。
 
@@ -13,7 +13,7 @@
 | 12-08 | Profiling + 骨架 | 完成 |
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
-| 12-14 – 12-16 | 前端页面 + E2E | 未开始 |
+| 12-14 – 12-16 | 前端页面 + E2E | 进行中：Overview、Explorer 已完成；地图、Data Quality、Admin 未做 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行；k6 load / spike、Sentry、UptimeRobot 未做 |
 | 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml`、`nightly.yml` 未建） |
 
@@ -74,11 +74,16 @@
 - API：https://vincent-poc-production.up.railway.app
 - 前端：https://evcs-dashboard.pages.dev
 
-staging 的数据库目前还是空的，Admin 账号设好后用上传接口导入。
+2026-12-09 已通过 Admin 上传接口把完整文件导入 staging（导入 #1，Health Score 92.5）。
+
+**前端**：
+
+- Overview：6 个关键数字和 4 张图，每张图都能切换成表格
+- Explorer：搜索、按州 / 区 / 运营商 / 功率档过滤、排序、分页，每行显示清洗标记，展开可看地址、规格和车位；过滤条件保存在网址中，可直接分享，地图下钻也用它；导出 CSV 时带上当前的过滤条件
 
 ## 还没做
 
-- 前端页面：Overview、Explorer、州级地图、Data Quality、Admin
+- 前端页面：州级地图、Data Quality、Admin
 - E2E 覆盖 proposal 的核心路径
 - k6 load / spike，`nightly.yml`
 - Sentry、UptimeRobot

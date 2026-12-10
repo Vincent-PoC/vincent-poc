@@ -36,3 +36,13 @@ export function titleCase(value: string): string {
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' })[ch]!)
 }
+
+/** Calendar date "2022-10-28" → "28 Oct 2022" (no time zone shift). */
+export function formatDay(date: string): string {
+  return new Date(`${date.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+/** 360 → "360 kW", 7.4 → "7.4 kW" */
+export function formatKw(value: number): string {
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value)} kW`
+}
