@@ -2,15 +2,18 @@ name: Release
 
 # Production deploy. Push a v* tag on a commit of main (git tag v1.0.0 && git push origin v1.0.0):
 # 1. check:   the tag's commit is on main and the pr.yml run of its PR passed.
-# 2. promote: environment `production`; moves branch `release` to the tag. Railway's production
-#             service and the Cloudflare Pages production project deploy from `release`.
+# 2. promote: environment `production`; moves branch `release` to the tag, which Railway's
+#             production service deploys. Builds the frontend for production and uploads it
+#             to the Cloudflare Pages project evcs-dashboard-prod with Wrangler (Cloudflare
+#             lets only one Git-connected project use a repo, and staging has it).
 #             While the repo is private the plan has no required reviewers, so pushing the tag
 #             is the approval; once public, add a required reviewer to the environment and this
 #             job waits for it.
 # 3. verify:  waits until production /api/ping reports the tag's commit, checks /health and the
 #             frontend, then runs the k6 smoke test against production.
 # Rollback: Actions → Release → Run workflow, with an older tag.
-# Needs the repository variables PRODUCTION_API_URL and PRODUCTION_WEB_URL (README).
+# Needs the repository variables PRODUCTION_API_URL, PRODUCTION_WEB_URL and
+# PRODUCTION_WEB_SENTRY_DSN, and the CLOUDFLARE_* secrets (README).
 
 on:
   push:
@@ -94,6 +97,40 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
         run: git push --force origin "$SHA:refs/heads/release"
 
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Build the frontend for production
+        working-directory: web
+        env:
+          NITRO_PRESET: static
+          NUXT_PUBLIC_API_BASE: ${{ vars.PRODUCTION_API_URL }}
+          NUXT_PUBLIC_SENTRY_DSN: ${{ vars.PRODUCTION_WEB_SENTRY_DSN }}
+          NUXT_PUBLIC_SENTRY_ENVIRONMENT: production
+        run: |
+          [ -n "$NUXT_PUBLIC_API_BASE" ] || { echo "::error::Set the PRODUCTION_API_URL repository variable"; exit 1; }
+          pnpm install --frozen-lockfile
+          pnpm generate
+
+      - name: Deploy the frontend to Cloudflare Pages
+        working-directory: web
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages project create evcs-dashboard-prod --production-branch release || true
+          npx --yes wrangler@4 pages deploy .output/public --project-name evcs-dashboard-prod --branch release --commit-dirty=true
+
   verify:
     name: Production is live (ping, health, frontend, k6 smoke)
     needs: [check, promote]
@@ -125,7 +162,7 @@ jobs:
           set -euo pipefail
           curl -fsS --max-time 30 "$API/health" | jq -c '.checkResults | map({name, status})'
           curl -fsS --max-time 30 "$WEB" | grep -q "apiBase:\"$API\"" \
-            || { echo "::error::$WEB does not point at $API (check NUXT_PUBLIC_API_BASE on Cloudflare)"; exit 1; }
+            || { echo "::error::$WEB does not point at $API (check PRODUCTION_API_URL)"; exit 1; }
 
       - uses: grafana/setup-k6-action@v1
 
