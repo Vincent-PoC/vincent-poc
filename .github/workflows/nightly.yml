@@ -11,7 +11,8 @@ name: Nightly
 #   no PR has run.
 # - Staging check: /health queries the database, which also keeps the
 #   Supabase free tier from pausing after 7 idle days; then k6 smoke.
-# About 15 runner minutes a night.
+# - Then publishes the results to the report site (publish-reports.yml).
+# About 16 runner minutes a night.
 
 on:
   schedule:
@@ -126,7 +127,7 @@ jobs:
         run: |
           gh release download --repo gitleaks/gitleaks --pattern 'gitleaks_*_linux_x64.tar.gz' --output gitleaks.tar.gz
           tar -xzf gitleaks.tar.gz gitleaks
-          ./gitleaks git --redact --verbose --exit-code 1 .
+          ./gitleaks git --redact --verbose --exit-code 1 --report-format json --report-path reports/gitleaks.json .
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -159,3 +160,15 @@ jobs:
         with:
           name: k6-staging-smoke
           path: reports/
+
+  # Publish tonight's results to the report site, whatever they were.
+  reports:
+    needs: [load, security, staging]
+    if: ${{ always() && github.event_name != 'pull_request' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/publish-reports.yml
+    with:
+      nightly_run_id: ${{ github.run_id }}
+    secrets: inherit

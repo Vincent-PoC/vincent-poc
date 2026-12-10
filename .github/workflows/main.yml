@@ -46,5 +46,13 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Test results of the merged PR, plus the latest nightly, to the report site.
+  reports:
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/publish-reports.yml
+    secrets: inherit
+
 # Staging deploys are done by Railway's GitHub integration (root directory /api,
 # "Wait for CI" on), not from here. staging-smoke.yml tests each deploy.
