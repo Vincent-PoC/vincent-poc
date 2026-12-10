@@ -22,8 +22,8 @@ const rows = computed(() => states.data.value?.data ?? [])
 const hasData = computed(() => states.data.value?.meta.import_id != null)
 const option = computed(() => stateMapChart(rows.value, metric.value, theme.value))
 
-// Ranked list beside the map: Wilayah Persekutuan (Kuala Lumpur and
-// Putrajaya) is too small to see on the map but has the most units.
+// Ranked list beside the map: Kuala Lumpur and Putrajaya are too small to
+// see on the map, and Kuala Lumpur has the most units.
 const ranked = computed(() => {
   const sorted = [...rows.value].sort((a, b) => b[metric.value] - a[metric.value])
   const max = sorted[0]?.[metric.value] || 1
@@ -137,7 +137,7 @@ const columns: TableColumn<StateTotals>[] = [
           <p data-testid="map-coverage-note">
             Sabah and Sarawak are not shown: their electricity supply is outside the Energy Commission's
             jurisdiction, so they are not in the data. Labuan has no licences in this export.
-            Wilayah Persekutuan covers Kuala Lumpur and Putrajaya.
+            Kuala Lumpur and Putrajaya are small on the map: see the ranking.
           </p>
         </template>
       </ChartCard>

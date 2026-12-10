@@ -41,11 +41,11 @@ describe('with an import', function () {
         $response = $this->getJson('/api/stats/states')->assertOk();
 
         expect($response->json('data.*.state'))->toBe([
-            'WILAYAH PERSEKUTUAN', 'JOHOR', 'PULAU PINANG', 'SELANGOR', 'MELAKA',
+            'KUALA LUMPUR', 'JOHOR', 'PULAU PINANG', 'SELANGOR', 'MELAKA',
             'NEGERI SEMBILAN', 'KEDAH', 'PAHANG', 'PERAK',
         ])
             ->and($response->json('data.0'))->toBe([
-                'state' => 'WILAYAH PERSEKUTUAN',
+                'state' => 'KUALA LUMPUR',
                 'sites' => 4,
                 'licences' => 4,
                 'units' => 11,
