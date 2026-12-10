@@ -1,8 +1,11 @@
 name: Nightly
 
 # Every night (02:00 Malaysia time), and on demand:
-# - k6 load (200 VUs) and spike (300 VUs) against the production image on the
-#   runner, with full-size synthetic data. Thresholds in tests/k6/.
+# - k6 load (80 VUs) and spike (120 VUs) against the production image on the
+#   runner, with full-size synthetic data. Thresholds in tests/k6/. The
+#   2-vCPU runner of a private repo, shared with k6 and Postgres, tops out at
+#   about 143 req/s; 200 VUs need about 240. The 200-VU run is done locally
+#   (README); raising this is future work (docs/implementation.md).
 # - Security scans of main as it is now: Trivy on the API image, composer
 #   audit, Gitleaks over the whole history. New CVEs show up here even when
 #   no PR has run.
@@ -63,10 +66,10 @@ jobs:
       - name: k6 load
         run: |
           mkdir -p reports
-          k6 run tests/k6/load.js
+          k6 run -e LOAD_VUS=80 tests/k6/load.js
       - name: k6 spike
         if: ${{ !cancelled() }}
-        run: k6 run tests/k6/spike.js
+        run: k6 run -e SPIKE_VUS=120 tests/k6/spike.js
 
       - name: Compose logs
         if: failure()

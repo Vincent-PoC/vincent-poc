@@ -173,7 +173,10 @@ docker compose up -d --wait api                                         # back t
 
 Each virtual user views a dashboard page (the API calls it makes, in parallel) and pauses 1–3 s:
 45 % Overview, 35 % Explorer (random search, state, band, sort and page), 10 % Map, 10 % Data Quality.
-`docker-compose.load.yml` runs the production image and lifts the rate limit, since all virtual
+`nightly.yml` runs them at 80 VUs (load) and 120 VUs (spike) with `-e LOAD_VUS` / `-e SPIKE_VUS`: the
+runner of a private repo has 2 vCPUs shared by k6, the API and Postgres, and tops out at about 143 req/s,
+while 200 VUs need about 240. The full 200 / 300-VU runs are done locally (results in
+`docs/implementation.md`). `docker-compose.load.yml` runs the production image and lifts the rate limit, since all virtual
 users share one IP. Summaries go to `reports/k6-{load,spike}-summary.{txt,json}`.
 
 API tests run against the `evcs_test` Postgres database, which the postgres container creates on first start.

@@ -5,8 +5,13 @@
 //
 // Run against the production image with full-size data (see docker-compose.load.yml):
 //   k6 run tests/k6/load.js
+// LOAD_VUS sets the peak (default 200). nightly.yml uses 80: the 2-vCPU runner
+// of a private repo tops out at about 143 req/s with k6 on the same machine.
+// See docs/implementation.md (future work).
 import { sleep } from 'k6'
 import { pageView, summary, THRESHOLDS } from './lib/pages.js'
+
+const PEAK = Number(__ENV.LOAD_VUS || 200)
 
 export const options = {
   scenarios: {
@@ -14,9 +19,9 @@ export const options = {
       executor: 'ramping-vus',
       startVUs: 0,
       stages: [
-        { duration: '30s', target: 50 },
-        { duration: '30s', target: 200 },
-        { duration: '2m', target: 200 },
+        { duration: '30s', target: Math.ceil(PEAK / 4) },
+        { duration: '30s', target: PEAK },
+        { duration: '2m', target: PEAK },
         { duration: '30s', target: 0 },
       ],
       gracefulRampDown: '10s',
