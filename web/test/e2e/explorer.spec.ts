@@ -32,9 +32,9 @@ test('filtering by state narrows the list and is kept in the URL', async ({ page
 
   await expect(page).toHaveURL(/[?&]state=/)
   await expect(page.getByTestId('result-range')).not.toHaveText(total!)
-  for (const row of await rows(page).all()) {
-    await expect(row.locator('td').nth(3)).toContainText(state)
-  }
+  // Retries until the filtered rows have replaced the old ones.
+  await expect(rows(page).first()).toBeVisible()
+  await expect(rows(page).filter({ hasNotText: state })).toHaveCount(0)
 
   // A shared link opens the same view.
   await page.reload()

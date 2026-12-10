@@ -114,6 +114,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/` Overview | key figures; units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, DC units, capacity or sites per state, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
+| `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.

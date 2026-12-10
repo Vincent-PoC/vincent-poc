@@ -1,0 +1,292 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import type { ApiResponse, DataQualitySummary, FlagCode, Issue, IssuePage } from '~/types/api'
+
+useHead({ title: 'Data Quality · EVCS Licensees' })
+
+const route = useRoute()
+const router = useRouter()
+const theme = useChartTheme()
+
+// The issue filter lives in the URL, so a rule's rows can be linked to.
+const filter = computed(() => readIssueQuery(route.query))
+
+function setFilter(code: FlagCode | '', page = 1) {
+  const query: Record<string, string> = {}
+  if (code) query.code = code
+  if (page > 1) query.page = String(page)
+  router.replace({ query })
+}
+
+const summary = useApi<ApiResponse<DataQualitySummary>>('data-quality', '/api/data-quality')
+const issues = useApi<IssuePage>('data-quality-issues', '/api/data-quality/issues', () => ({
+  ...(filter.value.code ? { code: filter.value.code } : {}),
+  page: filter.value.page,
+  per_page: 25,
+}))
+
+const dq = computed(() => summary.data.value?.data)
+const hasData = computed(() => summary.data.value?.meta.import_id != null)
+const totals = computed(() => dq.value ? ruleTotals(dq.value.rules, dq.value.rows_read, dq.value.rows_imported) : undefined)
+const groups = computed(() => ruleGroups(dq.value?.rules ?? []))
+
+const issueRange = computed(() => {
+  const m = issues.data.value?.meta
+  if (!m || m.total === 0) return ''
+  const from = (m.current_page - 1) * m.per_page + 1
+  const to = Math.min(m.current_page * m.per_page, m.total)
+  return `${formatInt(from)}–${formatInt(to)} of ${formatInt(m.total)} issues`
+})
+
+const issueRows = computed(() => issues.data.value?.data ?? [])
+const issueMeta = computed(() => issues.data.value?.meta)
+
+const codeItems = computed(() => (dq.value?.rules ?? []).map(r => ({
+  label: FLAGS[r.code]?.label ?? r.code,
+  value: r.code,
+  description: `${formatInt(r.rows)} rows`,
+})))
+
+const page = computed({
+  get: () => filter.value.page,
+  set: (value: number) => setFilter(filter.value.code, value),
+})
+
+const issueColumns: TableColumn<Issue>[] = [
+  { accessorKey: 'source_row', header: 'Excel row' },
+  { accessorKey: 'code', header: 'Rule' },
+  { accessorKey: 'message', header: 'What was found' },
+  { id: 'site', header: 'Site' },
+]
+
+function showRule(code: FlagCode) {
+  setFilter(code)
+  nextTick(() => document.getElementById('issues')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+}
+</script>
+
+<template>
+  <UContainer class="py-8 space-y-6">
+    <div>
+      <h1 class="text-2xl font-semibold text-highlighted">
+        Data Quality
+      </h1>
+      <p class="mt-1 text-muted">
+        What the import found in the licence export, what it fixed, and what is still flagged.
+      </p>
+    </div>
+
+    <UAlert
+      v-if="summary.error.value || issues.error.value"
+      color="error"
+      variant="subtle"
+      icon="i-lucide-circle-alert"
+      title="The data could not be loaded"
+      description="The API did not respond. It may be waking up from idle; reload the page in a few seconds."
+    />
+
+    <UAlert
+      v-else-if="summary.status.value === 'success' && !hasData"
+      color="neutral"
+      variant="subtle"
+      icon="i-lucide-database"
+      title="No data yet"
+      description="No licence export has been imported yet."
+    />
+
+    <template v-if="dq && totals && hasData">
+      <section
+        aria-label="Key figures"
+        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
+      >
+        <KpiTile
+          label="Data Health Score"
+          :value="dq.health_score === null ? '—' : `${dq.health_score.toFixed(1)}`"
+          detail="out of 100: share of source rows with no open issue"
+        />
+        <KpiTile
+          label="Rows read"
+          :value="formatInt(dq.rows_read)"
+          detail="in the Excel export"
+        />
+        <KpiTile
+          label="Rows imported"
+          :value="formatInt(dq.rows_imported)"
+          :detail="`${formatInt(totals.removed)} exact duplicates removed`"
+        />
+        <KpiTile
+          label="Open issues"
+          :value="formatInt(totals.flagged)"
+          detail="still flagged; they lower the score"
+        />
+        <KpiTile
+          label="Fixed on import"
+          :value="formatInt(totals.fixed)"
+          detail="repaired; they do not lower the score"
+        />
+      </section>
+
+      <UCard
+        as="section"
+        aria-labelledby="rules-heading"
+      >
+        <template #header>
+          <h2
+            id="rules-heading"
+            class="font-semibold text-highlighted"
+          >
+            Rows affected by each cleaning rule
+          </h2>
+          <p class="mt-1 text-sm text-muted">
+            A row can be counted by more than one rule. Select a rule to list its rows.
+          </p>
+        </template>
+
+        <div class="grid gap-8 lg:grid-cols-2">
+          <div
+            v-for="group in [
+              { key: 'flagged', title: 'Still flagged', icon: 'i-lucide-triangle-alert', rules: groups.flagged },
+              { key: 'fixed', title: 'Fixed during import', icon: 'i-lucide-wrench', rules: groups.fixed },
+            ]"
+            :key="group.key"
+          >
+            <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-highlighted">
+              <UIcon
+                :name="group.icon"
+                class="size-4"
+              />
+              {{ group.title }}
+            </h3>
+            <ul class="space-y-1">
+              <li
+                v-for="rule in group.rules"
+                :key="rule.code"
+                data-testid="rule"
+              >
+                <button
+                  type="button"
+                  class="w-full rounded-md px-2 py-2 text-left hover:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="filter.code === rule.code ? 'bg-elevated' : ''"
+                  :aria-pressed="filter.code === rule.code"
+                  @click="showRule(rule.code)"
+                >
+                  <span class="flex items-baseline justify-between gap-3 text-sm">
+                    <span class="font-medium text-default">{{ FLAGS[rule.code]?.label ?? rule.code }}</span>
+                    <span class="tabular-nums text-highlighted">{{ formatInt(rule.rows) }}</span>
+                  </span>
+                  <span
+                    class="mt-1 block h-1.5 rounded-full"
+                    :style="{ width: `${Math.max(rule.pct, 0.5)}%`, backgroundColor: theme.ac }"
+                    aria-hidden="true"
+                  />
+                  <span class="mt-1 block text-xs text-muted">{{ rule.description }}</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </UCard>
+
+      <UCard
+        id="issues"
+        as="section"
+        aria-labelledby="issues-heading"
+        :ui="{ body: 'p-0 sm:p-0', header: 'flex flex-wrap items-end justify-between gap-4' }"
+      >
+        <template #header>
+          <div>
+            <h2
+              id="issues-heading"
+              class="font-semibold text-highlighted"
+            >
+              Issue records
+            </h2>
+            <p class="mt-1 text-sm text-muted">
+              Every issue the import recorded, in Excel row order.
+            </p>
+          </div>
+          <USelectMenu
+            :model-value="filter.code || undefined"
+            :items="codeItems"
+            value-key="value"
+            :search-input="false"
+            placeholder="All rules"
+            aria-label="Rule"
+            clear
+            class="w-full sm:w-64"
+            @update:model-value="(v: FlagCode | null) => setFilter(v ?? '')"
+          />
+        </template>
+
+        <UTable
+          :data="issueRows"
+          :columns="issueColumns"
+          :loading="issues.status.value === 'pending'"
+          :ui="{ td: 'align-top' }"
+        >
+          <template #source_row-cell="{ row }">
+            <span class="tabular-nums">{{ row.original.source_row }}</span>
+          </template>
+          <template #code-cell="{ row }">
+            <UBadge
+              :color="FLAGS[row.original.code]?.fixed ? 'neutral' : 'warning'"
+              variant="subtle"
+              size="sm"
+              :icon="FLAGS[row.original.code]?.fixed ? 'i-lucide-wrench' : 'i-lucide-triangle-alert'"
+              class="whitespace-nowrap"
+            >
+              {{ FLAGS[row.original.code]?.label ?? row.original.code }}
+            </UBadge>
+          </template>
+          <template #message-cell="{ row }">
+            <span class="block min-w-64 max-w-xl whitespace-normal">{{ row.original.message }}</span>
+          </template>
+          <template #site-cell="{ row }">
+            <template v-if="row.original.site">
+              <ULink
+                :to="{ path: '/explorer', query: { q: row.original.site.licence_no } }"
+                class="font-mono text-xs underline whitespace-nowrap"
+              >
+                {{ row.original.site.licence_no }}
+              </ULink>
+              <span class="block text-xs text-muted min-w-48 max-w-72 whitespace-normal">
+                {{ row.original.site.holder_name }} · {{ titleCase(row.original.site.state) }}
+              </span>
+            </template>
+            <span
+              v-else
+              class="text-sm text-muted"
+            >Not imported</span>
+          </template>
+          <template #empty>
+            <p class="py-8 text-center text-muted">
+              No issues for this rule.
+            </p>
+          </template>
+        </UTable>
+
+        <template
+          v-if="issueMeta && issueMeta.total > 0"
+          #footer
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p
+              class="text-sm text-muted"
+              data-testid="issue-range"
+              aria-live="polite"
+            >
+              {{ issueRange }}
+            </p>
+            <UPagination
+              v-model:page="page"
+              :total="issueMeta.total"
+              :items-per-page="issueMeta.per_page"
+              :sibling-count="1"
+              show-edges
+            />
+          </div>
+        </template>
+      </UCard>
+    </template>
+  </UContainer>
+</template>

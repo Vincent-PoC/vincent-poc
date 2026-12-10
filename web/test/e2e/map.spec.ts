@@ -38,9 +38,7 @@ test('a state drills down to its sites in the Explorer', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'State' })).toContainText(state)
   const rows = page.locator('tbody tr:has(td:nth-child(3))')
   await expect(rows.first()).toBeVisible()
-  for (const row of await rows.all()) {
-    await expect(row.locator('td').nth(3)).toContainText(state)
-  }
+  await expect(rows.filter({ hasNotText: state })).toHaveCount(0)
 })
 
 test('the table view links each state to the Explorer', async ({ page }) => {
