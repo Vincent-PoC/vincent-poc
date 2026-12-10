@@ -148,6 +148,12 @@ jobs:
           cp .env.example .env
           sed -i "s|^APP_KEY=.*|APP_KEY=base64:$(openssl rand -base64 32)|" .env
           sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$(openssl rand -hex 12)|" .env
+          # A throwaway admin for the Admin E2E test, new for every run.
+          admin_password=$(openssl rand -hex 16)
+          echo "::add-mask::$admin_password"
+          sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$admin_password|" .env
+          echo "E2E_ADMIN_EMAIL=$(grep '^ADMIN_EMAIL=' .env | cut -d= -f2-)" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
           # The api container runs as www-data and writes logs/cache into the bind mount.
           chmod -R a+rwX api/storage api/bootstrap/cache
 

@@ -115,6 +115,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, DC units, capacity or sites per state, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
+| `/admin` Admin (linked from the footer) | sign in with the seeded admin account, upload an `.xlsx` export (imported in the request), import history. The token is kept in `sessionStorage` and is gone when the tab closes |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
@@ -132,6 +133,9 @@ download `ne_10m_admin_1_states_provinces.geojson` from the natural-earth-vector
 `python web/scripts/make-malaysia-map.py <that file>`.
 
 The E2E tests need data: run the import (above) on a fresh stack. CI imports the test fixture.
+The Admin E2E test signs in with `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` and is skipped when they
+are not set. CI writes a random `ADMIN_PASSWORD` into the stack's `.env` for every run and passes it on.
+The test uploads the fixture, so the stack holds the fixture data afterwards.
 
 ## Tests and checks
 

@@ -14,6 +14,14 @@ const importedAt = computed(() => data.value?.meta.imported_at)
         <span data-testid="data-as-of">Data as of {{ importedAt ? formatDate(importedAt) : "—" }} (last import).</span>
       </p>
       <p>Sabah and Sarawak are not included: their electricity supply is outside the Energy Commission's jurisdiction.</p>
+      <p>
+        <ULink
+          to="/admin"
+          class="underline"
+        >
+          Admin
+        </ULink>
+      </p>
     </UContainer>
   </footer>
 </template>

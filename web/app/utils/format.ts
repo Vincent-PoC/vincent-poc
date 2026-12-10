@@ -46,3 +46,8 @@ export function formatDay(date: string): string {
 export function formatKw(value: number): string {
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 }).format(value)} kW`
 }
+
+/** ISO timestamp → "10 Dec 2026, 14:05" in the reader's time zone. */
+export function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
