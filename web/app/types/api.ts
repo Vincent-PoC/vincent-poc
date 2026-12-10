@@ -118,3 +118,32 @@ export interface SiteFilterOptions {
   holders: { holder_name: string, sites: number }[]
   bands: { key: string, type: 'AC' | 'DC', label: string }[]
 }
+
+export interface RuleCount {
+  code: FlagCode
+  kind: 'fixed' | 'flagged'
+  rows: number
+  description: string
+}
+
+export interface DataQualitySummary {
+  health_score: number | null
+  rows_read: number
+  rows_imported: number
+  rules: RuleCount[]
+}
+
+export interface Issue {
+  id: number
+  source_row: number
+  code: FlagCode
+  message: string
+  context: Record<string, unknown> | null
+  /** null for exact duplicates, which were not imported */
+  site: { id: number, licence_no: string, holder_name: string, state: string } | null
+}
+
+export interface IssuePage {
+  data: Issue[]
+  meta: PageMeta
+}
