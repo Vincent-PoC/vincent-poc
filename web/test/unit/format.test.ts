@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
-import { escapeHtml, formatInt, formatMonth, formatMw, formatPct, titleCase } from '~/utils/format'
+import { escapeHtml, formatDay, formatInt, formatKw, formatMonth, formatMw, formatPct, titleCase } from '~/utils/format'
 
 describe('format', () => {
   it('formats numbers the way the dashboard shows them', () => {
@@ -9,6 +9,14 @@ describe('format', () => {
     expect(formatPct(19.5)).toBe('19.5%')
     expect(formatPct(17)).toBe('17.0%')
     expect(formatMw(208.26)).toBe('208.3 MW')
+  })
+
+  it('formats calendar dates and kW', () => {
+    expect(formatDay('2022-10-28')).toBe('28 Oct 2022')
+    expect(formatDay('2032-01-01T00:00:00.000000Z')).toBe('1 Jan 2032')
+    expect(formatKw(360)).toBe('360 kW')
+    expect(formatKw(7.4)).toBe('7.4 kW')
+    expect(formatKw(1234.56)).toBe('1,234.6 kW')
   })
 
   it('formats months', () => {
