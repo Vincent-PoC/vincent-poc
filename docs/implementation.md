@@ -13,7 +13,7 @@
 | 12-08 | Profiling + 骨架 | 完成 |
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
-| 12-14 – 12-16 | 前端页面 + E2E | 进行中：Overview、Explorer、州级地图、Data Quality 已完成；Admin 未做 |
+| 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行；k6 load / spike、Sentry、UptimeRobot 未做 |
 | 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml`、`nightly.yml` 未建） |
 
@@ -83,12 +83,11 @@
 - Overview：6 个关键数字和 4 张图，每张图都能切换成表格
 - 州级地图：按台数、DC 台数、装机容量或站点数着色（单一蓝色，深色模式下反转），旁边是排名列表；点州或州名进入已按该州过滤的 Explorer
 - Data Quality：Data Health Score 和读入 / 导入行数；每条清洗规则影响的行数，分「仍标记」和「导入时已修正」两组；问题记录列表，可按规则过滤（规则保存在网址中），每条链接到 Explorer 中对应的站点；完全重复的行标为「未导入」
+- Admin：登录（token 存在 sessionStorage，关闭标签页即失效）、上传 Excel 导入、导入历史；页面不放在导航栏，从页脚进入，并设为 noindex
 - Explorer：搜索、按州 / 区 / 运营商 / 功率档过滤、排序、分页，每行显示清洗标记，展开可看地址、规格和车位；过滤条件保存在网址中，可直接分享，地图下钻也用它；导出 CSV 时带上当前的过滤条件
 
 ## 还没做
 
-- 前端页面：Admin
-- E2E 覆盖 proposal 的核心路径
 - k6 load / spike，`nightly.yml`
 - Sentry、UptimeRobot
 - `release.yml` 和 production 环境

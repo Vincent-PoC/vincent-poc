@@ -147,3 +147,22 @@ export interface IssuePage {
   data: Issue[]
   meta: PageMeta
 }
+
+export interface AdminSession {
+  token: string
+  expires_at: string | null
+  user: { name: string, email: string }
+}
+
+export interface ImportRun {
+  id: number
+  filename: string
+  status: 'running' | 'completed' | 'failed'
+  rows_read: number
+  rows_imported: number
+  issue_counts: Partial<Record<FlagCode, number>> | null
+  health_score: number | null
+  error: string | null
+  started_at: string
+  finished_at: string | null
+}
