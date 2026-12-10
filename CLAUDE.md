@@ -45,7 +45,7 @@ docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --build --
 k6 run tests/k6/load.js && k6 run tests/k6/spike.js                 # then `docker compose up -d --wait api` to go back to dev
 ```
 
-Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` are set in Railway.
+Staging is deployed by Railway's GitHub integration from `main` (root `/api`, Singapore, Supabase Session pooler in Singapore). Production env defaults live in the `production` stage of `api/Dockerfile`. Only `APP_KEY`, `DB_URL`, `CORS_ALLOWED_ORIGINS`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `SENTRY_LARAVEL_DSN` are set in Railway. Sentry is off wherever its DSN is empty (local, CI); the web reads `NUXT_PUBLIC_SENTRY_DSN` at build time on Cloudflare Pages. UptimeRobot polls `/health` every 30 minutes (README).
 The frontend is at https://evcs-dashboard.pages.dev. Cloudflare Pages builds it from `main` (root `web`, `pnpm generate`, output `.output/public`). It needs `NITRO_PRESET=static`, or Nuxt switches to the cloudflare-pages preset. Settings are in the README.
 Test and scan reports are published to https://evcs-dashboard-reports.pages.dev by `publish-reports.yml` (after each merge to `main` and each nightly run; needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub secrets, builds without deploying when they are missing). Build it locally with `node scripts/build-report-site.mjs <pr-artifacts> <nightly-artifacts> <out>`.
 The repo is `Vincent-PoC/vincent-poc`.

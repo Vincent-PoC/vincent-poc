@@ -6,6 +6,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Sentry\Laravel\Integration;
 use Spatie\Health\Http\Controllers\HealthCheckJsonResultsController;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -26,6 +27,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Unhandled exceptions go to Sentry when SENTRY_LARAVEL_DSN is set; without it nothing is sent.
+        // Laravel's own don't-report list (404, 401, 422, 429...) still applies.
+        Integration::handles($exceptions);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

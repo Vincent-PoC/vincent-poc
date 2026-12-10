@@ -14,7 +14,7 @@
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
-| 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果发布到报告站；Sentry、UptimeRobot 未做 |
+| 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果发布到报告站；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
 | 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml` 未建） |
 
 ## 和 proposal 不同的决定
@@ -24,6 +24,8 @@
 | 原始 Excel 的保存 | 上传的原始 Excel 存到 Supabase Storage，方便追溯 | 不保存。导入完成后文件即丢弃 | 每次导入的批次、每条规则的行数和每条问题记录都已存进数据库，足以追溯；省掉 S3 依赖和 Storage 密钥 | 2026-12-09 |
 | GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告发布到 Cloudflare Pages 上的报告站（见下一行）；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
 | 测试报告中心 | 发布到 GitHub Pages | 发布到单独的 Cloudflare Pages 项目 `evcs-dashboard-reports`（https://evcs-dashboard-reports.pages.dev），看板页脚有链接。`publish-reports.yml` 在每次合并到 `main` 和每晚 nightly 之后运行：取被合并 PR 的 `pr.yml` 结果和最新一次 nightly 的结果，用 `scripts/build-report-site.mjs` 生成一页汇总（Pest / Vitest / Playwright 测试数、后端覆盖率、k6 各项 p95 和错误率、Trivy / composer audit / Gitleaks / staging `/health` 结果），并附完整的 Playwright 报告和扫描原文。覆盖率 HTML 不发布 | 免费组织的 private repo 不能用 GitHub Pages；放在 Cloudflare 上，不用等 repo 公开。覆盖率 HTML 含 API 源代码，repo 还是 private | 2026-12-10 |
+| Sentry | Sentry（Laravel + Nuxt），实时捕获前后端异常 | API 用 `sentry/sentry-laravel`（`Integration::handles`）；前端用 `@sentry/vue`，在 client plugin 里按 `NUXT_PUBLIC_SENTRY_DSN` 动态加载，不用 `@sentry/nuxt` 模块。只报未处理的错误：不开 tracing、profiling，不发个人数据。没有 DSN（本地、CI）时完全关闭。环境名为 `staging` | 前端是纯静态 SPA，`@sentry/nuxt` 的服务端部分和构建插件都用不上；tracing 会增加每个请求的开销，影响压测结果，proposal 也只要求异常告警 | 2026-12-10 |
+| UptimeRobot 间隔 | 未指定 | 每 30 分钟检查一次 `/health`，失败时发邮件 | 更短的间隔会让 Railway 一直不休眠，多用额度；30 分钟足以发现宕机 | 2026-12-10 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
 | 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
 | 区域 | 未指定 | Railway 和 Supabase 都放在新加坡 | 跨区域（Supabase 原在悉尼）时每次请求约 4 秒，同区域后 CI 中 p95 为 268 ms | 2026-12-09 |
@@ -104,7 +106,6 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 ## 还没做
 
-- Sentry、UptimeRobot
 - `release.yml` 和 production 环境
 
 ## Future work

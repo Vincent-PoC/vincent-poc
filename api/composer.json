@@ -12,6 +12,7 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^4.0",
+        "sentry/sentry-laravel": "^4.31",
         "spatie/laravel-health": "^1.42"
     },
     "require-dev": {
