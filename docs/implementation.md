@@ -13,7 +13,7 @@
 | 12-08 | Profiling + 骨架 | 完成 |
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
-| 12-14 – 12-16 | 前端页面 + E2E | 进行中：Overview、Explorer 已完成；地图、Data Quality、Admin 未做 |
+| 12-14 – 12-16 | 前端页面 + E2E | 进行中：Overview、Explorer、州级地图已完成；Data Quality、Admin 未做 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 部分完成：k6 smoke、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行；k6 load / spike、Sentry、UptimeRobot 未做 |
 | 12-18 | 功能冻结 + 发布 production | 未开始（`release.yml`、`nightly.yml` 未建） |
 
@@ -33,6 +33,7 @@
 | 公司名合并 | 别名映射表 | 公司名在 SQL 里自动合并：去掉标点、空格、大小写后相同的写法，统一为该公司最常用的写法；只处理真的有多种写法的公司。区名仍用别名映射表 | 映射表要逐家维护；自动合并对新导入的数据同样有效 | 2026-12-09 |
 | Data Health Score | 「汇总成」一个分数，未给公式 | 没有「未解决」问题的行占全部源数据行的比例。已修正的问题（`validity_format_fixed`、`licence_prefix_fixed`、`name_alias_applied`）不扣分，其余 5 类扣分 | 修好的问题不该拉低数据质量分 | 2026-12-09 |
 | Admin 导入 | 未指定同步或异步 | 上传后在同一个请求里完成导入（完整文件约 6 秒）；同一时间只允许一次导入，第二次返回 409 | Railway 上不跑常驻 worker（CLAUDE.md 的托管约束） | 2026-12-09 |
+| 州级地图 | 州级色块地图，标注不含 Sabah、Sarawak | 只画半岛 12 个州（吉隆坡和布城合并为 Wilayah Persekutuan，与数据一致），Sabah、Sarawak、Labuan 不画，在图下文字说明；地图旁加一个按数值排序的州列表，点州名同样下钻到 Explorer。边界取自 Natural Earth（公有领域），简化后 21 KB | 东马整块画成灰色会占去大半画面；吉隆坡在地图上太小，但台数最多，需要列表才看得到 | 2026-12-10 |
 | Admin 认证 | Sanctum，一个账号 | 同上，具体为：只用 bearer token，不用 cookie，8 小时过期；登录每分钟 5 次；账号由 `AdminSeeder` 在每次启动时按 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 创建或更新 | 前端和 API 不在同一域名，token 比跨站 cookie 简单 | 2026-12-09 |
 
 ## 数据清洗：实测结果
@@ -79,11 +80,12 @@
 **前端**：
 
 - Overview：6 个关键数字和 4 张图，每张图都能切换成表格
+- 州级地图：按台数、DC 台数、装机容量或站点数着色（单一蓝色，深色模式下反转），旁边是排名列表；点州或州名进入已按该州过滤的 Explorer
 - Explorer：搜索、按州 / 区 / 运营商 / 功率档过滤、排序、分页，每行显示清洗标记，展开可看地址、规格和车位；过滤条件保存在网址中，可直接分享，地图下钻也用它；导出 CSV 时带上当前的过滤条件
 
 ## 还没做
 
-- 前端页面：州级地图、Data Quality、Admin
+- 前端页面：Data Quality、Admin
 - E2E 覆盖 proposal 的核心路径
 - k6 load / spike，`nightly.yml`
 - Sentry、UptimeRobot

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { operatorsChart, powerBandsChart, statesChart, trendChart } from '~/utils/charts'
+import { MAP_NAME, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
 import type { OperatorRow, PowerBand, StateTotals } from '~/types/api'
 
 type Series = { name?: string, data: (number | null)[], itemStyle: { color: string }, barMaxWidth?: number }
@@ -68,5 +68,43 @@ describe('trendChart', () => {
 
     expect((option.xAxis as { data: string[] }).data).toEqual(['Jan 2024', 'Feb 2024'])
     expect(series(option)[0]!.data).toEqual([2, 0])
+  })
+})
+
+describe('stateMapChart', () => {
+  type MapSeries = { map: string, data: { name: string, value: number }[] }
+  type VisualMap = { min: number, max: number, inRange: { color: string[] }, text: string[] }
+
+  it('colours each state by the chosen metric, matched on the data names', () => {
+    const option = stateMapChart(states, 'units_dc', LIGHT)
+    const s = (option.series as MapSeries[])[0]!
+
+    expect(s.map).toBe(MAP_NAME)
+    expect(s.data).toEqual([{ name: 'WILAYAH PERSEKUTUAN', value: 4 }, { name: 'JOHOR', value: 0 }])
+    expect((option.visualMap as VisualMap).max).toBe(4)
+    expect((option.visualMap as VisualMap).min).toBe(0)
+  })
+
+  it('formats the legend for the metric', () => {
+    expect((stateMapChart(states, 'installed_mw', LIGHT).visualMap as VisualMap).text).toEqual(['0.4 MW', '0.0 MW'])
+  })
+
+  it('uses one sequential hue, flipped in dark mode', () => {
+    const light = (stateMapChart(states, 'units', LIGHT).visualMap as VisualMap).inRange.color
+    const dark = (stateMapChart(states, 'units', DARK).visualMap as VisualMap).inRange.color
+    expect(light).toEqual(LIGHT.sequential)
+    expect(dark).toEqual(DARK.sequential)
+    expect(dark[dark.length - 1]).toBe(light[0])
+  })
+
+  it('escapes names in the tooltip and handles states without data', () => {
+    const format = (stateMapChart(states, 'units', LIGHT).tooltip as { formatter: Formatter }).formatter
+    expect(format({ name: 'JOHOR' })).toContain('<strong>Johor</strong>')
+    expect(format({ name: '<b>X</b>' })).toContain('&lt;b&gt;')
+    expect(format({ name: '<b>X</b>' })).toContain('No licences in the data')
+  })
+
+  it('does not divide by zero with no data', () => {
+    expect((stateMapChart([], 'units', LIGHT).visualMap as VisualMap).max).toBe(1)
   })
 })
