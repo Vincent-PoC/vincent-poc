@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    // CI posts run summaries to POST /api/ops/reports with this bearer token
+    // (GitHub secret OPS_INGEST_TOKEN, and the same value in Railway). Empty: off.
+    'ops' => [
+        'ingest_token' => env('OPS_INGEST_TOKEN', ''),
+    ],
+
 ];

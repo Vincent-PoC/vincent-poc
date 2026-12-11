@@ -5,8 +5,10 @@ use App\Http\Controllers\Admin\ImportStoreController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\MeController;
+use App\Http\Controllers\Admin\OpsSummaryController;
 use App\Http\Controllers\DataQuality\DataQualityIssuesController;
 use App\Http\Controllers\DataQuality\DataQualitySummaryController;
+use App\Http\Controllers\Ops\OpsReportStoreController;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\Sites\SiteExportController;
 use App\Http\Controllers\Sites\SiteFiltersController;
@@ -53,5 +55,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/me', MeController::class)->name('me');
         Route::get('/imports', ImportIndexController::class)->name('imports.index');
         Route::post('/imports', ImportStoreController::class)->name('imports.store');
+        Route::get('/ops', OpsSummaryController::class)->name('ops');
     });
 });
+
+// CI reports run summaries for the CloudOps dashboard, with the OPS_INGEST_TOKEN
+// bearer token (not an admin session).
+Route::post('/ops/reports', OpsReportStoreController::class)->middleware('throttle:30,1')->name('ops.reports.store');
