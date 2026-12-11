@@ -51,10 +51,12 @@ export function k6(summary) {
   const m = summary.metrics
   const p95 = key => round(m[key]?.values?.['p(95)'])
   const thresholds = Object.values(m).flatMap(metric => Object.values(metric.thresholds ?? {}))
+  // The smoke test measures after a warm-up: report its measured phase.
+  const measured = m['http_req_duration{phase:measure}'] ? '{phase:measure}' : ''
   const result = {
     passed: thresholds.length > 0 && thresholds.every(t => t.ok),
-    p95_ms: p95('http_req_duration'),
-    error_rate: m.http_req_failed?.values?.rate ?? null,
+    p95_ms: p95(`http_req_duration${measured}`),
+    error_rate: m[`http_req_failed${measured}`]?.values?.rate ?? m.http_req_failed?.values?.rate ?? null,
     requests: m.http_reqs?.values?.count ?? null,
     max_vus: m.vus_max?.values?.max ?? m.vus_max?.values?.value ?? null,
   }
