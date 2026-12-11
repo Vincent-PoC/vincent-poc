@@ -12,9 +12,16 @@ export interface ChartTheme {
   axis: string
   ac: string
   dc: string
-  /** Sequential blue ramp for the map, low → high. Flipped in dark mode so "near zero" recedes into the surface. */
-  sequential: string[]
+  /**
+   * One-hue sequential ramps for the map, low → high, one per metric. Flipped in
+   * dark mode so "near zero" recedes into the surface. Each passes the dataviz
+   * validator's one-hue, monotone-lightness and step-gap checks in its mode; the
+   * low end is meant to fade into the surface (sequential, not ordinal).
+   */
+  ramps: Record<RampHue, string[]>
 }
+
+export type RampHue = 'violet' | 'blue' | 'orange' | 'green' | 'aqua'
 
 export const LIGHT: ChartTheme = {
   surface: '#ffffff',
@@ -24,7 +31,13 @@ export const LIGHT: ChartTheme = {
   axis: '#c2c2c2',
   ac: '#257de0',
   dc: '#f47230',
-  sequential: ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'],
+  ramps: {
+    violet: ['#e4dffb', '#b9acf3', '#8b75ea', '#6a4ce2', '#3f2a99'],
+    blue: ['#cce3fd', '#84b9f3', '#338ced', '#1b64be', '#0e3d7e'],
+    orange: ['#fde3d4', '#f9b38c', '#f47230', '#c4521b', '#7f3110'],
+    green: ['#d3f0d8', '#8fd69c', '#3fae52', '#008a17', '#00520e'],
+    aqua: ['#ccf1e9', '#7fdcc8', '#00b894', '#00876c', '#005443'],
+  },
 }
 
 export const DARK: ChartTheme = {
@@ -35,5 +48,11 @@ export const DARK: ChartTheme = {
   axis: '#474747',
   ac: '#338ced',
   dc: '#e76624',
-  sequential: ['#0e3d7e', '#1757ac', '#257de0', '#6aabf1', '#cce3fd'],
+  ramps: {
+    violet: ['#2c1d6b', '#4a33a8', '#6a4ce2', '#9887ef', '#d9d2fa'],
+    blue: ['#0e3d7e', '#1757ac', '#257de0', '#6aabf1', '#cce3fd'],
+    orange: ['#5c2408', '#a3431a', '#e76624', '#f59a6a', '#fcd9c4'],
+    green: ['#063d0f', '#06701a', '#0aac23', '#6fd282', '#cdf0d4'],
+    aqua: ['#003d32', '#006e5a', '#00a888', '#5fd4bb', '#c7f0e6'],
+  },
 }

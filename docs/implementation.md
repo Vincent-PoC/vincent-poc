@@ -28,6 +28,7 @@
 | UptimeRobot 间隔 | 未指定 | 每 30 分钟检查一次 `/health`，失败时发邮件 | 更短的间隔会让 Railway 一直不休眠，多用额度；30 分钟足以发现宕机 | 2026-12-10 |
 | production 发布 | `release.yml`：打 `v*` tag → 人工批准（GitHub Environment）→ 部署 production | production 是另一套 Railway 服务和 Supabase 项目，API 从 `release` 分支部署；前端由 `release.yml` 构建，用 Wrangler 上传到 Cloudflare Pages 项目 `evcs-dashboard-prod`（2026-12-10 修订：Cloudflare 一个 repo 只能连一个 Git 集成的 Pages 项目，已被 staging 占用）。`release.yml` 检查 tag 在 `main` 上、对应 PR 的 CI 通过 → environment `production` → 把 `release` 分支移到这个 tag → 等 production `/api/ping` 返回该 commit（`RAILWAY_GIT_COMMIT_SHA`），再查 `/health`、前端，跑 k6 smoke。回滚：手动运行 `release.yml`，填旧的 tag。repo 公开前，「人工批准」就是由本人打 tag；公开后给 environment 加 required reviewer | 免费组织的 private repo 不能给 environment 设 required reviewer。从分支部署沿用 Railway 和 Cloudflare 的 GitHub 集成，不需要部署 token。实测 API 空闲时约 58 MB 内存，两个服务每月约 1–2 美元，在 Railway 免费版每月 5 美元额度内 | 2026-12-10 |
 | Admin 入口 | 未指定 | 顶部右侧、深色模式按钮旁边的 **Log in** 按钮；登录后变为 **Log out**，导航栏多出 **Import**（原 Admin 页）。页脚不再放 Admin 和测试报告链接。Header 左侧加原创 logo（充电插头加闪电），同时用作网站图标 | 用户反馈：入口要明显，登录状态要看得出来 | 2026-12-11 |
+| 地图配色与缩放 | 州级色块地图 | 每个指标各用一种颜色的单色渐变：台数紫、AC 蓝、DC 橙（与 Overview 的 AC / DC 一致）、装机容量绿、站点数青；排名条用同一颜色。每组颜色都通过 dataviz 校验器的单一色相、亮度单调和级差检查（浅色、深色各一组）；最浅一级接近背景是有意的（连续量，不是分级）。地图可以滚轮 / 双指缩放、拖动，「Reset view」复原 | 用户反馈：切换指标时颜色要能区分；吉隆坡、布城放大后更容易点 | 2026-12-11 |
 | 卡片放大与表格滚动 | 未指定 | 每张图表卡片右上角：图表 / 表格切换，旁边是放大按钮；放大后在近全屏的弹窗里显示同一张图或表格（工具栏如地图的指标切换也在里面），Esc 或关闭按钮回到原处。Explorer 和问题记录的表格限高 70vh，在表格内滚动，表头固定 | 弹窗不改变页面布局，关闭后仍在原位置；手机上也看得清。用户原本考虑把放大的卡片移到最上面，讨论后选了弹窗 | 2026-12-11 |
 | 卡片图标 | 未指定 | 图表和表格卡片不加图标 | 标题已说明内容，图标只是装饰，会让画面变杂 | 2026-12-11 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
@@ -95,7 +96,7 @@
 **前端**：
 
 - Overview：6 个关键数字和 4 张图，每张图都能切换成表格
-- 州级地图：按台数、DC 台数、装机容量或站点数着色（单一蓝色，深色模式下反转），旁边是排名列表；点州或州名进入已按该州过滤的 Explorer
+- 州级地图：按台数、AC 台数、DC 台数、装机容量或站点数着色（每个指标一种颜色，深色模式下反转），可以缩放和拖动（有「Reset view」），旁边是排名列表；点州或州名进入已按该州过滤的 Explorer
 - Data Quality：Data Health Score 和读入 / 导入行数；每条清洗规则影响的行数，分「仍标记」和「导入时已修正」两组；问题记录列表，可按规则过滤（规则保存在网址中），每条链接到 Explorer 中对应的站点；完全重复的行标为「未导入」
 - Admin：登录（token 存在 sessionStorage，关闭标签页即失效）、上传 Excel 导入、导入历史；页面不放在导航栏，从页脚进入，并设为 noindex
 - Explorer：搜索、按州 / 区 / 运营商 / 功率档过滤、排序、分页，每行显示清洗标记，展开可看地址、规格和车位；过滤条件保存在网址中，可直接分享，地图下钻也用它；导出 CSV 时带上当前的过滤条件

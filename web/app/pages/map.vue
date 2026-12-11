@@ -18,6 +18,8 @@ const outline = useAsyncData('map-outline', async () => {
 })
 
 const metric = ref<MapMetric>('units')
+// Bumped by "Reset view" to undo zoom and pan.
+const resetKey = ref(0)
 const rows = computed(() => states.data.value?.data ?? [])
 const hasData = computed(() => states.data.value?.meta.import_id != null)
 const option = computed(() => stateMapChart(rows.value, metric.value, theme.value))
@@ -62,6 +64,7 @@ const columns: TableColumn<StateTotals>[] = [
     cell: ({ row }) => h(ULink, { to: explorerLink(row.original.state), class: 'underline' }, () => titleCase(row.original.state)),
   },
   { accessorKey: 'units', header: 'Units', cell: ({ row }) => formatInt(row.original.units) },
+  { accessorKey: 'units_ac', header: 'AC units', cell: ({ row }) => formatInt(row.original.units_ac) },
   { accessorKey: 'units_dc', header: 'DC units', cell: ({ row }) => formatInt(row.original.units_dc) },
   { accessorKey: 'dc_share_pct', header: 'DC share', cell: ({ row }) => formatPct(row.original.dc_share_pct) },
   { accessorKey: 'installed_mw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_mw) },
@@ -108,24 +111,37 @@ const columns: TableColumn<StateTotals>[] = [
         :description="`Peninsular Malaysia. ${scaleHint}`"
         :option="option"
         :height="mapHeight"
+        :reset-key="resetKey"
         @select="drillDown"
       >
         <template #toolbar>
-          <UFieldGroup
-            size="sm"
-            aria-label="Colour the map by"
-          >
-            <UButton
-              v-for="(m, key) in MAP_METRICS"
-              :key="key"
-              :variant="metric === key ? 'solid' : 'outline'"
-              color="neutral"
-              :aria-pressed="metric === key"
-              @click="metric = key"
+          <div class="flex flex-wrap items-center gap-3">
+            <UFieldGroup
+              size="sm"
+              aria-label="Colour the map by"
             >
-              {{ m.short }}
+              <UButton
+                v-for="(m, key) in MAP_METRICS"
+                :key="key"
+                :variant="metric === key ? 'solid' : 'outline'"
+                color="neutral"
+                :aria-pressed="metric === key"
+                @click="metric = key"
+              >
+                {{ m.short }}
+              </UButton>
+            </UFieldGroup>
+            <UButton
+              size="sm"
+              color="neutral"
+              variant="ghost"
+              icon="i-lucide-rotate-ccw"
+              @click="resetKey++"
+            >
+              Reset view
             </UButton>
-          </UFieldGroup>
+            <span class="text-xs text-muted">Scroll or pinch to zoom, drag to move.</span>
+          </div>
         </template>
         <template #table>
           <UTable
@@ -137,7 +153,7 @@ const columns: TableColumn<StateTotals>[] = [
           <p data-testid="map-coverage-note">
             Sabah and Sarawak are not shown: their electricity supply is outside the Energy Commission's
             jurisdiction, so they are not in the data. Labuan has no licences in this export.
-            Kuala Lumpur and Putrajaya are small on the map: see the ranking.
+            Kuala Lumpur and Putrajaya are small: zoom in, or see the ranking.
           </p>
         </template>
       </ChartCard>
@@ -174,7 +190,7 @@ const columns: TableColumn<StateTotals>[] = [
             </div>
             <div
               class="mt-1 h-1.5 rounded-full"
-              :style="{ width: `${Math.max(item.pct, 0.5)}%`, backgroundColor: theme.ac }"
+              :style="{ width: `${Math.max(item.pct, 0.5)}%`, backgroundColor: mapAccent(metric, theme) }"
               aria-hidden="true"
             />
           </li>

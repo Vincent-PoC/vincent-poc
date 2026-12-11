@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { MAP_NAME, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
+import { MAP_METRICS, MAP_NAME, mapAccent, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
+import type { MapMetric } from '~/utils/charts'
 import type { OperatorRow, PowerBand, StateTotals } from '~/types/api'
 
 type Series = { name?: string, data: (number | null)[], itemStyle: { color: string }, barMaxWidth?: number }
@@ -89,12 +90,23 @@ describe('stateMapChart', () => {
     expect((stateMapChart(states, 'installed_mw', LIGHT).visualMap as VisualMap).text).toEqual(['0.4 MW', '0.0 MW'])
   })
 
-  it('uses one sequential hue, flipped in dark mode', () => {
-    const light = (stateMapChart(states, 'units', LIGHT).visualMap as VisualMap).inRange.color
-    const dark = (stateMapChart(states, 'units', DARK).visualMap as VisualMap).inRange.color
-    expect(light).toEqual(LIGHT.sequential)
-    expect(dark).toEqual(DARK.sequential)
-    expect(dark[dark.length - 1]).toBe(light[0])
+  it('gives each metric its own sequential hue, flipped in dark mode', () => {
+    const ramp = (metric: MapMetric, theme: typeof LIGHT) => (stateMapChart(states, metric, theme).visualMap as VisualMap).inRange.color
+    expect(ramp('units_ac', LIGHT)).toEqual(LIGHT.ramps.blue)
+    expect(ramp('units_dc', LIGHT)).toEqual(LIGHT.ramps.orange)
+    expect(ramp('units', DARK)).toEqual(DARK.ramps.violet)
+    const hues = (Object.keys(MAP_METRICS) as MapMetric[]).map(m => ramp(m, LIGHT)[3])
+    expect(new Set(hues).size).toBe(hues.length)
+    // Dark mode: low values sit near the dark surface, high values are light.
+    expect(DARK.ramps.blue[DARK.ramps.blue.length - 1]).toBe(LIGHT.ramps.blue[0])
+  })
+
+  it('maps AC units and lets the map zoom and pan', () => {
+    const option = stateMapChart(states, 'units_ac', LIGHT)
+    const s = (option.series as (MapSeries & { roam: boolean })[])[0]!
+    expect(s.roam).toBe(true)
+    expect(s.data.map(d => d.value)).toEqual(states.map(r => r.units_ac))
+    expect(mapAccent('units_dc', LIGHT)).toBe(LIGHT.ramps.orange[3])
   })
 
   it('escapes names in the tooltip and handles states without data', () => {

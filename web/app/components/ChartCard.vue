@@ -7,7 +7,9 @@ const props = withDefaults(defineProps<{
   description?: string
   option: EChartsOption
   height?: number
-}>(), { description: undefined, height: 320 })
+  /** Change it to redraw the chart from its option, e.g. to undo map zoom and pan. */
+  resetKey?: number
+}>(), { description: undefined, height: 320, resetKey: 0 })
 
 // A click on a chart mark (the Map uses it to drill down).
 const emit = defineEmits<{ select: [params: { name: string }] }>()
@@ -84,6 +86,7 @@ const expandedStyle = { height: 'calc(100vh - 14rem)' }
 
     <VChart
       v-if="view === 'chart'"
+      :key="resetKey"
       :option="option"
       :style="style"
       :aria-label="title"
@@ -132,6 +135,7 @@ const expandedStyle = { height: 'calc(100vh - 14rem)' }
         </div>
         <VChart
           v-if="view === 'chart'"
+          :key="resetKey"
           :option="option"
           :style="expandedStyle"
           :aria-label="title"
