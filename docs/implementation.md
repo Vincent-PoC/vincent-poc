@@ -27,6 +27,8 @@
 | Sentry | Sentry（Laravel + Nuxt），实时捕获前后端异常 | API 用 `sentry/sentry-laravel`（`Integration::handles`）；前端用 `@sentry/vue`，在 client plugin 里按 `NUXT_PUBLIC_SENTRY_DSN` 动态加载，不用 `@sentry/nuxt` 模块。只报未处理的错误：不开 tracing、profiling，不发个人数据。没有 DSN（本地、CI）时完全关闭。环境名为 `staging` | 前端是纯静态 SPA，`@sentry/nuxt` 的服务端部分和构建插件都用不上；tracing 会增加每个请求的开销，影响压测结果，proposal 也只要求异常告警 | 2026-12-10 |
 | UptimeRobot 间隔 | 未指定 | 每 30 分钟检查一次 `/health`，失败时发邮件 | 更短的间隔会让 Railway 一直不休眠，多用额度；30 分钟足以发现宕机 | 2026-12-10 |
 | production 发布 | `release.yml`：打 `v*` tag → 人工批准（GitHub Environment）→ 部署 production | production 是另一套 Railway 服务和 Supabase 项目，API 从 `release` 分支部署；前端由 `release.yml` 构建，用 Wrangler 上传到 Cloudflare Pages 项目 `evcs-dashboard-prod`（2026-12-10 修订：Cloudflare 一个 repo 只能连一个 Git 集成的 Pages 项目，已被 staging 占用）。`release.yml` 检查 tag 在 `main` 上、对应 PR 的 CI 通过 → environment `production` → 把 `release` 分支移到这个 tag → 等 production `/api/ping` 返回该 commit（`RAILWAY_GIT_COMMIT_SHA`），再查 `/health`、前端，跑 k6 smoke。回滚：手动运行 `release.yml`，填旧的 tag。repo 公开前，「人工批准」就是由本人打 tag；公开后给 environment 加 required reviewer | 免费组织的 private repo 不能给 environment 设 required reviewer。从分支部署沿用 Railway 和 Cloudflare 的 GitHub 集成，不需要部署 token。实测 API 空闲时约 58 MB 内存，两个服务每月约 1–2 美元，在 Railway 免费版每月 5 美元额度内 | 2026-12-10 |
+| Admin 入口 | 未指定 | 顶部右侧、深色模式按钮旁边的 **Log in** 按钮；登录后变为 **Log out**，导航栏多出 **Import**（原 Admin 页）。页脚不再放 Admin 和测试报告链接。Header 左侧加原创 logo（充电插头加闪电），同时用作网站图标 | 用户反馈：入口要明显，登录状态要看得出来 | 2026-12-11 |
+| 卡片图标 | 未指定 | 图表和表格卡片不加图标 | 标题已说明内容，图标只是装饰，会让画面变杂 | 2026-12-11 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
 | 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
 | 区域 | 未指定 | Railway 和 Supabase 都放在新加坡 | 跨区域（Supabase 原在悉尼）时每次请求约 4 秒，同区域后 CI 中 p95 为 268 ms | 2026-12-09 |
@@ -122,6 +124,8 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 ## Future work
 
 不在这次的交付范围内，之后再做：
+
+- **用户自己排版**：让访客拖动、调整每个卡片的位置和大小，并记住布局。需要拖放库（如 gridstack）、按屏幕宽度保存布局和额外的测试；公开看板的访客大多只看一次，价值不高。2026-12-11 决定不做。
 
 - **压测规模回到 200 VU**：nightly 目前在 2 vCPU 的 runner 上用 80 / 120 VU。repo 公开后 runner 变为 4 vCPU，可以先试着调高 `LOAD_VUS` / `SPIKE_VUS`；或者改用更大的 runner，或把 k6 放到另一台机器上，不和 API 抢 CPU。
 - **nginx 微缓存**：在 API 镜像的 nginx 上缓存公开 GET 响应（如 60 秒），命中时不进 PHP。runner 上大概率能过 200 VU，线上也更抗压；代价是多一份 nginx 配置，导入后最多 60 秒仍是旧数据。目前线上流量用不到。

@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 
-const links: NavigationMenuItem[] = [
+const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'Overview', to: '/', icon: 'i-lucide-layout-dashboard' },
   { label: 'Explorer', to: '/explorer', icon: 'i-lucide-table' },
   { label: 'Map', to: '/map', icon: 'i-lucide-map' },
   { label: 'Data Quality', to: '/data-quality', icon: 'i-lucide-shield-check' },
 ]
+// Shown only to the logged-in admin.
+const ADMIN_LINKS: NavigationMenuItem[] = [
+  { label: 'Import', to: '/admin', icon: 'i-lucide-upload' },
+]
+
+const { session, logout } = useAdmin()
+const links = computed(() => (session.value ? [...PUBLIC_LINKS, ...ADMIN_LINKS] : PUBLIC_LINKS))
+
+async function logOut() {
+  await logout()
+  await navigateTo('/')
+}
 
 // On narrow screens the nav scrolls sideways: keep the current page's tab in view.
 const route = useRoute()
@@ -23,16 +35,40 @@ watch(() => route.path, showActiveTab)
       <UContainer class="flex h-14 items-center gap-2 sm:gap-6">
         <NuxtLink
           to="/"
-          class="hidden sm:block font-semibold text-highlighted whitespace-nowrap"
+          class="flex shrink-0 items-center gap-2 font-semibold text-highlighted whitespace-nowrap"
+          aria-label="EVCS Licensees, home"
         >
-          EVCS Licensees
+          <AppLogo class="size-7" />
+          <span class="hidden sm:inline">EVCS Licensees</span>
         </NuxtLink>
         <UNavigationMenu
           :items="links"
           class="flex-1 min-w-0 overflow-x-auto"
           :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
         />
-        <UColorModeButton />
+        <div class="flex shrink-0 items-center gap-1">
+          <UColorModeButton />
+          <UButton
+            v-if="session"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-log-out"
+            aria-label="Log out"
+            @click="logOut"
+          >
+            <span class="hidden sm:inline">Log out</span>
+          </UButton>
+          <UButton
+            v-else
+            to="/admin"
+            color="neutral"
+            variant="outline"
+            icon="i-lucide-log-in"
+            aria-label="Log in"
+          >
+            <span class="hidden sm:inline">Log in</span>
+          </UButton>
+        </div>
       </UContainer>
     </header>
 

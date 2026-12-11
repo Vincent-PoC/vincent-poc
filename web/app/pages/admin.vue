@@ -2,9 +2,9 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { ImportRun } from '~/types/api'
 
-useHead({ title: 'Admin · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
+useHead({ title: 'Import · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, login, logout, request } = useAdmin()
+const { session, login, request } = useAdmin()
 
 // Sign in
 const email = ref('')
@@ -105,10 +105,12 @@ const columns: TableColumn<ImportRun>[] = [
   <UContainer class="py-8 space-y-6">
     <div>
       <h1 class="text-2xl font-semibold text-highlighted">
-        Admin
+        {{ session ? 'Import' : 'Log in' }}
       </h1>
       <p class="mt-1 text-muted">
-        Upload a new licence export from the Energy Commission. It replaces the data on every page.
+        {{ session
+          ? 'Upload a new licence export from the Energy Commission. It replaces the data on every page.'
+          : 'For the dashboard admin only.' }}
       </p>
     </div>
 
@@ -123,7 +125,7 @@ const columns: TableColumn<ImportRun>[] = [
           id="sign-in-heading"
           class="font-semibold text-highlighted"
         >
-          Sign in
+          Log in
         </h2>
       </template>
       <form
@@ -167,28 +169,21 @@ const columns: TableColumn<ImportRun>[] = [
           :loading="signingIn"
           block
         >
-          Sign in
+          Log in
         </UButton>
       </form>
     </UCard>
 
     <template v-else>
-      <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-        <p data-testid="signed-in">
-          Signed in as <span class="text-highlighted">{{ session.user.email }}</span>
-          <template v-if="session.expires_at">
-            until {{ formatDateTime(session.expires_at) }}
-          </template>
-        </p>
-        <UButton
-          color="neutral"
-          variant="outline"
-          icon="i-lucide-log-out"
-          @click="logout"
-        >
-          Sign out
-        </UButton>
-      </div>
+      <p
+        data-testid="signed-in"
+        class="text-sm text-muted"
+      >
+        Logged in as <span class="text-highlighted">{{ session.user.email }}</span>
+        <template v-if="session.expires_at">
+          until {{ formatDateTime(session.expires_at) }}
+        </template>
+      </p>
 
       <UCard
         as="section"
