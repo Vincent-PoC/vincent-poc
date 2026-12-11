@@ -25,6 +25,23 @@ test('the metric buttons recolour the map', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'DC (fast) units by state' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'DC units' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('DC (fast) units, highest first')).toBeVisible()
+
+  await page.getByRole('button', { name: 'AC units' }).click()
+  await expect(page.getByRole('heading', { name: 'AC units by state' })).toBeVisible()
+})
+
+test('the map zooms and Reset view puts it back', async ({ page }) => {
+  const errors: string[] = []
+  page.on('console', msg => msg.type() === 'error' && errors.push(msg.text()))
+  await page.goto('/map')
+
+  const map = page.getByRole('img', { name: 'Charging units by state' })
+  await expect(map).toBeVisible()
+  await map.hover()
+  await page.mouse.wheel(0, -600)
+  await page.getByRole('button', { name: 'Reset view' }).click()
+  await expect(map).toBeVisible()
+  expect(errors).toEqual([])
 })
 
 test('a state drills down to its sites in the Explorer', async ({ page }) => {

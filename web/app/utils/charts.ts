@@ -1,5 +1,5 @@
 import type { EChartsOption } from 'echarts'
-import type { ChartTheme } from '~/utils/chartTheme'
+import type { ChartTheme, RampHue } from '~/utils/chartTheme'
 import type { OperatorRow, PowerBand, StateTotals, TrendPoint } from '~/types/api'
 import { escapeHtml, formatInt, formatMonth, formatMw, formatPct, titleCase } from '~/utils/format'
 
@@ -176,18 +176,25 @@ export function trendChart(points: TrendPoint[], theme: ChartTheme): EChartsOpti
 
 export const MAP_NAME = 'peninsular-malaysia'
 
-export type MapMetric = 'units' | 'units_dc' | 'installed_mw' | 'sites'
+export type MapMetric = 'units' | 'units_ac' | 'units_dc' | 'installed_mw' | 'sites'
 
-export const MAP_METRICS: Record<MapMetric, { label: string, short: string, format: (v: number) => string }> = {
-  units: { label: 'Charging units', short: 'Units', format: formatInt },
-  units_dc: { label: 'DC (fast) units', short: 'DC units', format: formatInt },
-  installed_mw: { label: 'Installed capacity', short: 'Capacity', format: formatMw },
-  sites: { label: 'Sites', short: 'Sites', format: formatInt },
+/** Each metric has its own hue: AC blue and DC orange as on the Overview, the rest distinct. */
+export const MAP_METRICS: Record<MapMetric, { label: string, short: string, format: (v: number) => string, ramp: RampHue }> = {
+  units: { label: 'Charging units', short: 'Units', format: formatInt, ramp: 'violet' },
+  units_ac: { label: 'AC units', short: 'AC units', format: formatInt, ramp: 'blue' },
+  units_dc: { label: 'DC (fast) units', short: 'DC units', format: formatInt, ramp: 'orange' },
+  installed_mw: { label: 'Installed capacity', short: 'Capacity', format: formatMw, ramp: 'green' },
+  sites: { label: 'Sites', short: 'Sites', format: formatInt, ramp: 'aqua' },
+}
+
+/** The ramp colour used for bars beside the map (the ranking): a strong mid step. */
+export function mapAccent(metric: MapMetric, theme: ChartTheme): string {
+  return theme.ramps[MAP_METRICS[metric].ramp][3]!
 }
 
 /**
- * Choropleth of Peninsular Malaysia, one sequential hue, darker = more (lighter
- * = more in dark mode). States are drawn with surface-coloured borders; the
+ * Choropleth of Peninsular Malaysia, one sequential hue per metric, darker = more
+ * (lighter = more in dark mode). Zoom with the wheel or a pinch, drag to move. States are drawn with surface-coloured borders; the
  * hover state only thickens the border so the fill keeps its meaning.
  */
 export function stateMapChart(rows: StateTotals[], metric: MapMetric, theme: ChartTheme): EChartsOption {
@@ -218,7 +225,7 @@ export function stateMapChart(rows: StateTotals[], metric: MapMetric, theme: Cha
       itemWidth: 12,
       itemHeight: 120,
       calculable: false,
-      inRange: { color: theme.sequential },
+      inRange: { color: theme.ramps[MAP_METRICS[metric].ramp] },
       text: [format(max), format(0)],
       formatter: (value: unknown) => format(Number(value)),
       textStyle: { color: theme.muted, fontSize: 12 },
@@ -227,7 +234,8 @@ export function stateMapChart(rows: StateTotals[], metric: MapMetric, theme: Cha
       name: label,
       type: 'map',
       map: MAP_NAME,
-      roam: false,
+      roam: true,
+      scaleLimit: { min: 1, max: 12 },
       layoutCenter: ['55%', '50%'],
       layoutSize: '95%',
       aspectScale: 1,
