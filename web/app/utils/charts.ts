@@ -1,6 +1,6 @@
 import type { EChartsOption } from 'echarts'
 import type { ChartTheme, RampHue } from '~/utils/chartTheme'
-import type { OperatorRow, PowerBand, StateTotals, TrendPoint } from '~/types/api'
+import type { OperatorRow, Operators, PowerBand, StateTotals, TrendPoint } from '~/types/api'
 import { escapeHtml, formatInt, formatMonth, formatMw, formatPct, titleCase } from '~/utils/format'
 
 // ECharts options for the Overview charts. Pure functions of data + theme, so
@@ -106,6 +106,78 @@ export function operatorsChart(rows: OperatorRow[], theme: ChartTheme): EChartsO
       label: { show: true, position: 'right', color: theme.text, formatter: p => formatInt(p.value as number) },
       data: rows.map(r => r.units),
     }],
+  }
+}
+
+export interface ShareRow {
+  name: string
+  units: number
+  share_pct: number
+  /** Licence holders behind the row: 1 for a named holder, the rest for "Other". */
+  holders: number
+}
+
+/** Top-n licence holders by units plus one "Other" row, as shares of all units. */
+export function concentrationRows(data: Operators | undefined, n = 5): ShareRow[] {
+  if (!data || data.total <= 0) return []
+  const top = data.top.slice(0, n)
+  const share = (units: number) => Math.round((units / data.total) * 1000) / 10
+  const rows: ShareRow[] = top.map(r => ({ name: r.holder_name, units: r.units, share_pct: share(r.units), holders: 1 }))
+  const otherUnits = data.total - top.reduce((sum, r) => sum + r.units, 0)
+  const otherHolders = data.top.length - top.length + data.others.holders
+  if (otherUnits > 0) rows.push({ name: 'Other', units: otherUnits, share_pct: share(otherUnits), holders: otherHolders })
+  return rows
+}
+
+/**
+ * Market concentration: one horizontal bar of all units, split into the top
+ * holders and "Other" (part-to-whole, so a segmented bar rather than a pie).
+ * Each segment is labelled with its share when wide enough; the legend names
+ * every segment with its share, so identity never rests on colour alone.
+ */
+export function concentrationChart(rows: ShareRow[], theme: ChartTheme): EChartsOption {
+  const color = (i: number) => (rows[i]!.name === 'Other' ? theme.other : theme.categorical[i] ?? theme.other)
+  const last = rows.length - 1
+  const radius = (i: number): number[] => [i === 0 ? 4 : 0, i === last ? 4 : 0, i === last ? 4 : 0, i === 0 ? 4 : 0]
+  const byName = new Map(rows.map(r => [r.name, r]))
+
+  return {
+    grid: { top: 8, left: 0, right: 0, height: 40 },
+    legend: {
+      ...legend(theme),
+      top: 76,
+      orient: 'vertical',
+      selectedMode: false,
+      formatter: (name: string) => `${name}  ${formatPct(byName.get(name)?.share_pct ?? 0)}`,
+    },
+    tooltip: {
+      ...tooltip(theme),
+      trigger: 'item',
+      formatter: (p) => {
+        const r = rows[(p as { seriesIndex: number }).seriesIndex]!
+        const who = r.name === 'Other' ? `Other (${formatInt(r.holders)} licence holders)` : escapeHtml(r.name)
+        return `<strong>${formatInt(r.units)}</strong> units (${formatPct(r.share_pct)})<br>${who}`
+      },
+    },
+    xAxis: { type: 'value', show: false, max: rows.reduce((sum, r) => sum + r.units, 0) },
+    yAxis: { type: 'category', show: false, data: ['units'] },
+    series: rows.map((r, i) => ({
+      name: r.name,
+      type: 'bar' as const,
+      stack: 'share',
+      barWidth: 40,
+      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
+      // Share under segments of 10 % or more (wide enough even on a phone), in
+      // text colour, never on the fill. The legend lists every share.
+      label: {
+        show: r.share_pct >= 10,
+        position: 'bottom' as const,
+        color: theme.text,
+        fontSize: 12,
+        formatter: () => formatPct(r.share_pct),
+      },
+      data: [r.units],
+    })),
   }
 }
 

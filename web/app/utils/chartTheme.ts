@@ -19,6 +19,13 @@ export interface ChartTheme {
    * low end is meant to fade into the surface (sequential, not ordinal).
    */
   ramps: Record<RampHue, string[]>
+  /**
+   * Categorical slots 1–5 in fixed order (one per named licence holder) and a
+   * neutral for "Other". Validated in each mode; the neutral is meant to read
+   * as grey. Slots under 3:1 on the surface carry direct labels and a table.
+   */
+  categorical: string[]
+  other: string
 }
 
 export type RampHue = 'violet' | 'blue' | 'orange' | 'green' | 'aqua'
@@ -38,6 +45,8 @@ export const LIGHT: ChartTheme = {
     green: ['#d3f0d8', '#8fd69c', '#3fae52', '#008a17', '#00520e'],
     aqua: ['#ccf1e9', '#7fdcc8', '#00b894', '#00876c', '#005443'],
   },
+  categorical: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'],
+  other: '#6b6b6b',
 }
 
 export const DARK: ChartTheme = {
@@ -55,4 +64,6 @@ export const DARK: ChartTheme = {
     green: ['#063d0f', '#06701a', '#0aac23', '#6fd282', '#cdf0d4'],
     aqua: ['#003d32', '#006e5a', '#00a888', '#5fd4bb', '#c7f0e6'],
   },
+  categorical: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'],
+  other: '#5c5c5c',
 }

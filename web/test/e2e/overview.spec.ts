@@ -16,7 +16,7 @@ test('overview shows the key figures, four charts and the data notes', async ({ 
   await expect(kpis).toHaveCount(6)
   await expect(kpis.first()).toContainText(/Charging units\s*[\d,]+/)
 
-  for (const title of ['Where are the chargers?', 'Who is building them?', 'How fast are they?', 'New licences per month']) {
+  for (const title of ['How concentrated is the market?', 'Where are the chargers?', 'Who is building them?', 'How fast are they?', 'New licences per month']) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
     await expect(page.getByRole('img', { name: title })).toBeVisible()
   }
@@ -59,4 +59,16 @@ test('a chart opens in a large dialog and closes back to the page', async ({ pag
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
+})
+
+test('market concentration shows the top 5 holders and Other', async ({ page }) => {
+  await page.goto('/')
+
+  const card = page.getByRole('region', { name: 'How concentrated is the market?' })
+  await expect(card.getByText(/The top 5 licence holders run [\d.]+% of all charging units/)).toBeVisible()
+  await card.getByRole('button', { name: 'Table' }).click()
+
+  const rows = card.getByRole('table').locator('tbody tr')
+  await expect(rows.last()).toContainText(/Other \(\d+ holders\)/)
+  expect(await rows.count()).toBeLessThanOrEqual(6)
 })
