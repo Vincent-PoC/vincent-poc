@@ -15,7 +15,7 @@
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果发布到报告站；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
-| 12-18 | 功能冻结 + 发布 production | `release.yml` 已写好；production 环境（Railway 服务、Supabase）建立中，前端由第一次发布自动建立 |
+| 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据 |
 
 ## 和 proposal 不同的决定
 
@@ -83,6 +83,9 @@
 
 - API：https://vincent-poc-production.up.railway.app
 - 前端：https://evcs-dashboard.pages.dev
+- production API：https://steadfast-creativity-production-5d1c91d0.up.railway.app
+- production 前端：https://evcs-dashboard-prod.pages.dev
+- 报告站：https://evcs-dashboard-reports.pages.dev
 
 2026-12-09 已通过 Admin 上传接口把完整文件导入 staging（导入 #1，Health Score 92.5）。
 
@@ -110,10 +113,11 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | 版本 | 日期 | 结果 |
 | --- | --- | --- |
 | `v1.0.0` | 2026-12-11 | 失败，未部署：`release.yml` 的检查步骤缺少 `actions: read` 权限，查 PR 的 CI 结果时返回 HTTP 403。已修复（PR #24）。同一天 `composer audit` 发现 `laravel/framework` 13.45 的 6 个中等级别安全公告，已升级到 13.46（PR #25）。tag 不重用，下一次发布为 `v1.0.1` |
+| `v1.0.1` | 2026-12-11 | 成功：检查、部署（`release` → `a71a231`，前端上传到 `evcs-dashboard-prod`）、验证（`/api/ping` 返回该 commit、`/health`、前端指向 production API、k6 smoke）全部通过。随后在 production Admin 页导入完整文件：导入 #1，2,531 行读入、2,513 行导入，Health Score 92.5，13 个州，CORS 正常 |
 
 ## 还没做
 
-- 第一次 production 发布（Railway 服务和 Supabase 已建好，`/health` 正常）
+- 暂无必须交付的项目；剩下的是 Future work 和 repo 公开后要开的设置
 
 ## Future work
 
