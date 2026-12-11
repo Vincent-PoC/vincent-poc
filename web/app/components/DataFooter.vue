@@ -14,21 +14,6 @@ const importedAt = computed(() => data.value?.meta.imported_at)
         <span data-testid="data-as-of">Data as of {{ importedAt ? formatDate(importedAt) : "—" }} (last import).</span>
       </p>
       <p>Sabah and Sarawak are not included: their electricity supply is outside the Energy Commission's jurisdiction.</p>
-      <p class="space-x-3">
-        <ULink
-          to="https://evcs-dashboard-reports.pages.dev"
-          target="_blank"
-          class="underline"
-        >
-          Test reports
-        </ULink>
-        <ULink
-          to="/admin"
-          class="underline"
-        >
-          Admin
-        </ULink>
-      </p>
     </UContainer>
   </footer>
 </template>

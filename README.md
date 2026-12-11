@@ -115,7 +115,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, DC units, capacity or sites per state, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
-| `/admin` Admin (linked from the footer) | sign in with the seeded admin account, upload an `.xlsx` export (imported in the request), import history. The token is kept in `sessionStorage` and is gone when the tab closes |
+| `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export (imported in the request), import history. The token is kept in `sessionStorage` and is gone when the tab closes |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
@@ -233,7 +233,7 @@ One-time setup:
    (`https://evcs-dashboard-prod.pages.dev`), both without a trailing slash, and
    `PRODUCTION_WEB_SENTRY_DSN` (the `evcs-web` DSN; it ends up in the browser anyway).
    Then set the Railway `CORS_ALLOWED_ORIGINS` to `https://evcs-dashboard-prod.pages.dev`.
-5. After the first release, upload the Excel on the production Admin page.
+5. After the first release, log in on production and upload the Excel on the Import page.
 
 `/api/ping` returns `commit`, the git commit of the running deploy (Railway sets
 `RAILWAY_GIT_COMMIT_SHA`); `release.yml` waits for it to match the tag.
@@ -315,7 +315,7 @@ keep Railway from ever sleeping and use more of its credit.
 
 ### Report site (Cloudflare Pages)
 
-Test and scan reports: <https://evcs-dashboard-reports.pages.dev>, linked from the dashboard footer.
+Test and scan reports: <https://evcs-dashboard-reports.pages.dev> (no longer linked from the dashboard; it is being replaced by an admin-only page).
 `publish-reports.yml` takes the `pr.yml` run of the PR merged into `main` and the latest
 nightly run, builds one summary page with `scripts/build-report-site.mjs` (test counts,
 API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks / staging health)
