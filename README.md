@@ -196,8 +196,11 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 
 ### Production
 
-Production is a separate copy of staging, deployed from the branch `release`, which
-only `release.yml` moves. To release, tag a commit of `main`:
+Production is a separate copy of staging. The API is deployed by Railway from the branch
+`release`, which only `release.yml` moves; the frontend is built by `release.yml` and
+uploaded to the Cloudflare Pages project `evcs-dashboard-prod` with Wrangler (Cloudflare
+allows one Git-connected Pages project per repo, and staging uses it). To release, tag a
+commit of `main`:
 
 ```bash
 git checkout main && git pull
@@ -218,11 +221,14 @@ One-time setup:
    Variables: a new `APP_KEY`, the production `DB_URL`, `CORS_ALLOWED_ORIGINS` (the
    production Pages domain), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SENTRY_LARAVEL_DSN`, and
    `SENTRY_ENVIRONMENT=production`.
-3. **Cloudflare Pages**: a second project from the same repo, production branch **`release`**,
-   same build settings as staging, with `NUXT_PUBLIC_API_BASE` set to the production API,
-   `NUXT_PUBLIC_SENTRY_DSN` and `NUXT_PUBLIC_SENTRY_ENVIRONMENT=production`.
+3. **Cloudflare Pages**: nothing to create. The first release creates `evcs-dashboard-prod`
+   (https://evcs-dashboard-prod.pages.dev) with the `CLOUDFLARE_*` secrets already set for
+   the report site.
 4. **GitHub**: repository variables (Settings → Secrets and variables → Actions → Variables)
-   `PRODUCTION_API_URL` and `PRODUCTION_WEB_URL`, without a trailing slash.
+   `PRODUCTION_API_URL` (the Railway domain), `PRODUCTION_WEB_URL`
+   (`https://evcs-dashboard-prod.pages.dev`), both without a trailing slash, and
+   `PRODUCTION_WEB_SENTRY_DSN` (the `evcs-web` DSN; it ends up in the browser anyway).
+   Then set the Railway `CORS_ALLOWED_ORIGINS` to `https://evcs-dashboard-prod.pages.dev`.
 5. After the first release, upload the Excel on the production Admin page.
 
 `/api/ping` returns `commit`, the git commit of the running deploy (Railway sets
