@@ -46,12 +46,14 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Test results of the merged PR, plus the latest nightly, to the report site.
-  reports:
+  # Test results of the merged PR to the CloudOps page (/admin/ops).
+  ops-report:
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/publish-reports.yml
+    uses: ./.github/workflows/ops-report.yml
+    with:
+      source: main
     secrets: inherit
 
 # Staging deploys are done by Railway's GitHub integration (root directory /api,

@@ -166,3 +166,57 @@ export interface ImportRun {
   started_at: string
   finished_at: string | null
 }
+
+// CloudOps (GET /api/admin/ops): summaries CI posts after merges and nightly runs.
+export type OpsStatus = 'pass' | 'fail' | 'skip'
+
+export interface OpsSuite {
+  tests: number
+  failed: number
+  skipped?: number | null
+  seconds?: number | null
+}
+
+export interface OpsK6 {
+  passed: boolean
+  p95_ms: number | null
+  error_rate: number | null
+  requests: number | null
+  max_vus: number | null
+  spike_p95_ms?: number | null
+  recovery_p95_ms?: number | null
+}
+
+export interface OpsSummary {
+  run: { id: number, url: string, commit: string, at: string, conclusion?: string | null }
+  tests?: { pest?: OpsSuite | null, vitest?: OpsSuite | null, playwright?: OpsSuite | null, coverage_pct?: number | null } | null
+  k6?: { smoke?: OpsK6 | null, load?: OpsK6 | null, spike?: OpsK6 | null, staging_smoke?: OpsK6 | null } | null
+  checks?: Partial<Record<'trivy_pr' | 'gitleaks_pr' | 'trivy' | 'composer_audit' | 'gitleaks' | 'staging_health' | 'production_health', OpsStatus | null>> | null
+  gitleaks_findings?: number | null
+}
+
+export interface OpsReport {
+  source: 'main' | 'nightly'
+  run_id: number
+  run_url: string
+  commit: string
+  run_at: string
+  received_at: string
+  summary: OpsSummary
+}
+
+export interface OpsTrendPoint {
+  run_at: string
+  commit: string
+  run_url: string
+  load_p95_ms: number | null
+  load_error_rate: number | null
+  spike_p95_ms: number | null
+  spike_error_rate: number | null
+}
+
+export interface OpsData {
+  main: OpsReport | null
+  nightly: OpsReport | null
+  trend: OpsTrendPoint[]
+}

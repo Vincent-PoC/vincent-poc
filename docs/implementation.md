@@ -14,7 +14,7 @@
 | 12-09 | CI + Staging 上线 | 完成：API 在 Railway，前端在 Cloudflare Pages，数据库在 Supabase |
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
-| 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果发布到报告站；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
+| 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果送到 admin 的 CloudOps 页 `/admin/ops`；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
 | 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据 |
 
 ## 和 proposal 不同的决定
@@ -22,8 +22,8 @@
 | 项目 | proposal 原文 | 实际做法 | 原因 | 日期 |
 | --- | --- | --- | --- | --- |
 | 原始 Excel 的保存 | 上传的原始 Excel 存到 Supabase Storage，方便追溯 | 不保存。导入完成后文件即丢弃 | 每次导入的批次、每条规则的行数和每条问题记录都已存进数据库，足以追溯；省掉 S3 依赖和 Storage 密钥 | 2026-12-09 |
-| GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告发布到 Cloudflare Pages 上的报告站（见下一行）；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
-| 测试报告中心 | 发布到 GitHub Pages | 发布到单独的 Cloudflare Pages 项目 `evcs-dashboard-reports`（https://evcs-dashboard-reports.pages.dev），看板页脚有链接。`publish-reports.yml` 在每次合并到 `main` 和每晚 nightly 之后运行：取被合并 PR 的 `pr.yml` 结果和最新一次 nightly 的结果，用 `scripts/build-report-site.mjs` 生成一页汇总（Pest / Vitest / Playwright 测试数、后端覆盖率、k6 各项 p95 和错误率、Trivy / composer audit / Gitleaks / staging `/health` 结果），并附完整的 Playwright 报告和扫描原文。覆盖率 HTML 不发布 | 免费组织的 private repo 不能用 GitHub Pages；放在 Cloudflare 上，不用等 repo 公开。覆盖率 HTML 含 API 源代码，repo 还是 private | 2026-12-10 |
+| GitHub repo | 设为 public；`main` 开 branch protection；报告发布到 GitHub Pages；扫描结果以 SARIF 进 GitHub Security | repo 在 `Vincent-PoC` 组织下，暂时 private，必要时再公开。公开前：不直接 push `main`，PR 且 CI 全绿后由本人合并；报告先发布到 Cloudflare Pages 上的报告站，2026-12-11 起改为 admin 才能看的 CloudOps 页（见下两行）；扫描结果留在 CI 日志。公开后再开 branch protection（规则已存于 `.github/branch-protection.json`）和 SARIF | 免费组织的 private repo 不能用 branch protection；private 每月 2,000 分钟 Actions 额度，workflow 保持精简 | 2026-12-09 |
+| 测试报告中心（2026-12-11 起由「CloudOps 看板」取代） | 发布到 GitHub Pages | 发布到单独的 Cloudflare Pages 项目 `evcs-dashboard-reports`（https://evcs-dashboard-reports.pages.dev），看板页脚有链接。`publish-reports.yml` 在每次合并到 `main` 和每晚 nightly 之后运行：取被合并 PR 的 `pr.yml` 结果和最新一次 nightly 的结果，用 `scripts/build-report-site.mjs` 生成一页汇总（Pest / Vitest / Playwright 测试数、后端覆盖率、k6 各项 p95 和错误率、Trivy / composer audit / Gitleaks / staging `/health` 结果），并附完整的 Playwright 报告和扫描原文。覆盖率 HTML 不发布 | 免费组织的 private repo 不能用 GitHub Pages；放在 Cloudflare 上，不用等 repo 公开。覆盖率 HTML 含 API 源代码，repo 还是 private | 2026-12-10 |
 | Sentry | Sentry（Laravel + Nuxt），实时捕获前后端异常 | API 用 `sentry/sentry-laravel`（`Integration::handles`）；前端用 `@sentry/vue`，在 client plugin 里按 `NUXT_PUBLIC_SENTRY_DSN` 动态加载，不用 `@sentry/nuxt` 模块。只报未处理的错误：不开 tracing、profiling，不发个人数据。没有 DSN（本地、CI）时完全关闭。环境名为 `staging` | 前端是纯静态 SPA，`@sentry/nuxt` 的服务端部分和构建插件都用不上；tracing 会增加每个请求的开销，影响压测结果，proposal 也只要求异常告警 | 2026-12-10 |
 | UptimeRobot 间隔 | 未指定 | 每 30 分钟检查一次 `/health`，失败时发邮件 | 更短的间隔会让 Railway 一直不休眠，多用额度；30 分钟足以发现宕机 | 2026-12-10 |
 | production 发布 | `release.yml`：打 `v*` tag → 人工批准（GitHub Environment）→ 部署 production | production 是另一套 Railway 服务和 Supabase 项目，API 从 `release` 分支部署；前端由 `release.yml` 构建，用 Wrangler 上传到 Cloudflare Pages 项目 `evcs-dashboard-prod`（2026-12-10 修订：Cloudflare 一个 repo 只能连一个 Git 集成的 Pages 项目，已被 staging 占用）。`release.yml` 检查 tag 在 `main` 上、对应 PR 的 CI 通过 → environment `production` → 把 `release` 分支移到这个 tag → 等 production `/api/ping` 返回该 commit（`RAILWAY_GIT_COMMIT_SHA`），再查 `/health`、前端，跑 k6 smoke。回滚：手动运行 `release.yml`，填旧的 tag。repo 公开前，「人工批准」就是由本人打 tag；公开后给 environment 加 required reviewer | 免费组织的 private repo 不能给 environment 设 required reviewer。从分支部署沿用 Railway 和 Cloudflare 的 GitHub 集成，不需要部署 token。实测 API 空闲时约 58 MB 内存，两个服务每月约 1–2 美元，在 Railway 免费版每月 5 美元额度内 | 2026-12-10 |
@@ -31,7 +31,7 @@
 | 地图配色与缩放 | 州级色块地图 | 每个指标各用一种颜色的单色渐变：台数紫、AC 蓝、DC 橙（与 Overview 的 AC / DC 一致）、装机容量绿、站点数青；排名条用同一颜色。每组颜色都通过 dataviz 校验器的单一色相、亮度单调和级差检查（浅色、深色各一组）；最浅一级接近背景是有意的（连续量，不是分级）。地图可以滚轮 / 双指缩放、拖动，「Reset view」复原 | 用户反馈：切换指标时颜色要能区分；吉隆坡、布城放大后更容易点 | 2026-12-11 |
 | 卡片放大与表格滚动 | 未指定 | 每张图表卡片右上角：图表 / 表格切换，旁边是放大按钮；放大后在近全屏的弹窗里显示同一张图或表格（工具栏如地图的指标切换也在里面），Esc 或关闭按钮回到原处。Explorer 和问题记录的表格限高 70vh，在表格内滚动，表头固定 | 弹窗不改变页面布局，关闭后仍在原位置；手机上也看得清。用户原本考虑把放大的卡片移到最上面，讨论后选了弹窗 | 2026-12-11 |
 | 市场集中度图 | 未指定 | Overview 加一张「How concentrated is the market?」：一条横向分段长条，前 5 大持牌人 + 「Other」，各占全部充电桩台数的比例（目前前 5 大合计 51.8%）。前 5 段用分类色槽 1–5（固定顺序），Other 用灰色；10% 以上的段在下方标百分比，图例列出每一段的名称和百分比，另有表格视图。数据来自现有 `/api/stats/operators`，API 不变 | 用户要饼图。按 dataviz 规则，部分占整体用分段长条比饼图准确（长度比角度好比较），所以讨论后选了分段长条；先只做持牌人 | 2026-12-11 |
-| CloudOps 看板（测试与安全只给 admin 看） | 测试报告中心**可公开访问**（Definition of Done） | 测试、性能、安全扫描和健康检查的结果改放在看板里的 admin 页 `/admin/ops`，要登录才看得到；公开的报告站 `evcs-dashboard-reports` 停用。CI 在每次合并到 `main` 和每晚 nightly 之后，把摘要（测试数、覆盖率、k6 p95 / 错误率、Trivy / composer audit / Gitleaks、staging / production `/health`）`POST` 到 `/api/ops/reports`，用专用的 `OPS_INGEST_TOKEN` bearer token（GitHub secret，同值设在 Railway staging 和 production），不用 admin 账号；没设 token 时这个接口关闭（503）。存在 `ops_reports` 表，同一次 run 重送会覆盖，保留 90 天；admin 用 `GET /api/admin/ops` 读最新一次 main、最新一次 nightly 和最近 30 晚的 k6 趋势。完整的 Playwright 报告只留在 GitHub Actions artifact。第一步（API）先做，页面和 CI 改动在下一个 PR | 用户要一个只有 CloudOps 能看的安全 / 运维状态看板：扫描结果、commit 和压测数字属于内部信息，不该公开。偏离 proposal 的「可公开访问」，经用户确认 | 2026-12-11 |
+| CloudOps 看板（测试与安全只给 admin 看） | 测试报告中心**可公开访问**（Definition of Done） | 测试、性能、安全扫描和健康检查的结果改放在看板里的 admin 页 `/admin/ops`，要登录才看得到；公开的报告站 `evcs-dashboard-reports` 停用。CI 在每次合并到 `main` 和每晚 nightly 之后，把摘要（测试数、覆盖率、k6 p95 / 错误率、Trivy / composer audit / Gitleaks、staging / production `/health`）`POST` 到 `/api/ops/reports`，用专用的 `OPS_INGEST_TOKEN` bearer token（GitHub secret，同值设在 Railway staging 和 production），不用 admin 账号；没设 token 时这个接口关闭（503）。存在 `ops_reports` 表，同一次 run 重送会覆盖，保留 90 天；admin 用 `GET /api/admin/ops` 读最新一次 main、最新一次 nightly 和最近 30 晚的 k6 趋势。完整的 Playwright 报告只留在 GitHub Actions artifact。`ops-report.yml`（取代 `publish-reports.yml`）用 `scripts/ops-summary.mjs` 生成摘要，送到 staging 和 production 两边；nightly 另外检查 production `/health`，也让 production 的 Supabase 不会因 7 天没活动而暂停。页面 `/admin/ops`：5 个状态格（测试、覆盖率、load p95、安全扫描、健康），每晚 k6 p95 趋势图（附 500 ms 目标线），测试 / k6 / 扫描与健康三张表；状态都用图标加文字 | 用户要一个只有 CloudOps 能看的安全 / 运维状态看板：扫描结果、commit 和压测数字属于内部信息，不该公开。偏离 proposal 的「可公开访问」，经用户确认 | 2026-12-11 |
 | 卡片图标 | 未指定 | 图表和表格卡片不加图标 | 标题已说明内容，图标只是装饰，会让画面变杂 | 2026-12-11 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
 | 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
@@ -91,7 +91,7 @@
 - 前端：https://evcs-dashboard.pages.dev
 - production API：https://steadfast-creativity-production-5d1c91d0.up.railway.app
 - production 前端：https://evcs-dashboard-prod.pages.dev
-- 报告站：https://evcs-dashboard-reports.pages.dev
+- CloudOps：登录后的 `/admin/ops`（公开报告站 2026-12-11 停用）
 
 2026-12-09 已通过 Admin 上传接口把完整文件导入 staging（导入 #1，Health Score 92.5）。
 
