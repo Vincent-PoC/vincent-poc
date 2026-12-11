@@ -207,6 +207,10 @@ git checkout main && git pull
 git tag v1.0.0 && git push origin v1.0.0
 ```
 
+Tag the merge commit of a PR whose CI passed: `release.yml` refuses a commit whose PR
+had a failing `pr.yml` run. Tags are never reused; if a release fails, fix it and tag the
+next version.
+
 To roll back, run **Actions → Release → Run workflow** with an older tag.
 While the repo is private the GitHub plan has no required reviewers, so pushing the tag
 is the approval. Once it is public, add yourself as a required reviewer of the
