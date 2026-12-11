@@ -105,9 +105,15 @@
 
 GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，因此 nightly 改用 80 / 120 VU（见上表）。
 
+## 发布记录
+
+| 版本 | 日期 | 结果 |
+| --- | --- | --- |
+| `v1.0.0` | 2026-12-11 | 失败，未部署：`release.yml` 的检查步骤缺少 `actions: read` 权限，查 PR 的 CI 结果时返回 HTTP 403。已修复（PR #24）。同一天 `composer audit` 发现 `laravel/framework` 13.45 的 6 个中等级别安全公告，已升级到 13.46（PR #25）。tag 不重用，下一次发布为 `v1.0.1` |
+
 ## 还没做
 
-- 建 production 环境（步骤见 README「Production」），打第一个 tag 发布
+- 第一次 production 发布（Railway 服务和 Supabase 已建好，`/health` 正常）
 
 ## Future work
 
