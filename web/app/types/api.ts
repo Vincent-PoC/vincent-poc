@@ -220,3 +220,21 @@ export interface OpsData {
   nightly: OpsReport | null
   trend: OpsTrendPoint[]
 }
+
+// Chart builder (GET /api/stats/breakdown).
+export type BreakdownDimension = 'state' | 'district' | 'holder' | 'band' | 'month'
+export type BreakdownMeasure = 'units' | 'units_ac' | 'units_dc' | 'installed_mw' | 'sites' | 'licences'
+
+export interface BreakdownRow {
+  key: string
+  label: string
+  value: number
+}
+
+export interface Breakdown {
+  by: BreakdownDimension
+  measure: BreakdownMeasure
+  rows: BreakdownRow[]
+  other: { groups: number, value: number } | null
+  total: number
+}
