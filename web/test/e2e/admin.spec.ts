@@ -17,7 +17,7 @@ test('admin logs in from the header, imports the export, sees the history and lo
   const nav = page.getByRole('navigation')
   await expect(nav.getByRole('link', { name: 'Import' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Log in' }).click()
-  await expect(page.getByRole('heading', { name: 'Log in', level: 2 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
 
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password').fill('not-the-password')

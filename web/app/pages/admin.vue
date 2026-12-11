@@ -102,31 +102,29 @@ const columns: TableColumn<ImportRun>[] = [
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        {{ session ? 'Import' : 'Log in' }}
-      </h1>
-      <p class="mt-1 text-muted">
-        {{ session
-          ? 'Upload a new licence export from the Energy Commission. It replaces the data on every page.'
-          : 'For the dashboard admin only.' }}
-      </p>
-    </div>
-
+  <UContainer
+    v-if="!session"
+    class="flex min-h-[70vh] items-center justify-center py-8"
+  >
+    <!-- Logged out: the log-in card alone, centred on the page. -->
     <UCard
-      v-if="!session"
-      class="max-w-md"
+      class="w-full max-w-sm"
       as="section"
       aria-labelledby="sign-in-heading"
     >
       <template #header>
-        <h2
-          id="sign-in-heading"
-          class="font-semibold text-highlighted"
-        >
-          Log in
-        </h2>
+        <div class="text-center">
+          <AppLogo class="mx-auto size-10" />
+          <h1
+            id="sign-in-heading"
+            class="mt-3 text-xl font-semibold text-highlighted"
+          >
+            Log in
+          </h1>
+          <p class="mt-1 text-sm text-muted">
+            For the dashboard admin only.
+          </p>
+        </div>
       </template>
       <form
         class="space-y-4"
@@ -173,136 +171,148 @@ const columns: TableColumn<ImportRun>[] = [
         </UButton>
       </form>
     </UCard>
+  </UContainer>
 
-    <template v-else>
-      <p
-        data-testid="signed-in"
-        class="text-sm text-muted"
-      >
-        Logged in as <span class="text-highlighted">{{ session.user.email }}</span>
-        <template v-if="session.expires_at">
-          until {{ formatDateTime(session.expires_at) }}
-        </template>
+  <UContainer
+    v-else
+    class="py-8 space-y-6"
+  >
+    <div>
+      <h1 class="text-2xl font-semibold text-highlighted">
+        Import
+      </h1>
+      <p class="mt-1 text-muted">
+        Upload a new licence export from the Energy Commission. It replaces the data on every page.
       </p>
+    </div>
 
-      <UCard
-        as="section"
-        aria-labelledby="upload-heading"
+    <p
+      data-testid="signed-in"
+      class="text-sm text-muted"
+    >
+      Logged in as <span class="text-highlighted">{{ session.user.email }}</span>
+      <template v-if="session.expires_at">
+        until {{ formatDateTime(session.expires_at) }}
+      </template>
+    </p>
+
+    <UCard
+      as="section"
+      aria-labelledby="upload-heading"
+    >
+      <template #header>
+        <h2
+          id="upload-heading"
+          class="font-semibold text-highlighted"
+        >
+          Import a licence export
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          The .xlsx export of the EVCS licence register, at most 20 MB. The import takes about 10 seconds.
+          If the file is not valid, nothing changes.
+        </p>
+      </template>
+
+      <form
+        class="space-y-4"
+        @submit.prevent="upload"
       >
-        <template #header>
-          <h2
-            id="upload-heading"
-            class="font-semibold text-highlighted"
+        <UFileUpload
+          v-model="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          label="Drop the Excel file here"
+          description="or click to choose it"
+          icon="i-lucide-file-spreadsheet"
+          layout="list"
+          :disabled="uploading"
+          class="w-full"
+          aria-label="Excel file"
+        />
+        <UButton
+          type="submit"
+          icon="i-lucide-upload"
+          :loading="uploading"
+          :disabled="!file"
+        >
+          {{ uploading ? 'Importing…' : 'Import' }}
+        </UButton>
+      </form>
+
+      <UAlert
+        v-if="uploadError"
+        class="mt-4"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        title="The import failed"
+        :description="uploadError"
+        role="alert"
+      />
+      <UAlert
+        v-if="uploaded"
+        class="mt-4"
+        color="success"
+        variant="subtle"
+        icon="i-lucide-circle-check"
+        title="Import completed"
+        role="status"
+        data-testid="import-result"
+        :description="`${formatInt(uploaded.rows_read)} rows read, ${formatInt(uploaded.rows_imported)} imported, Data Health Score ${uploaded.health_score?.toFixed(1) ?? '—'}. Visitors' browsers may keep the previous figures for up to 5 minutes.`"
+      />
+    </UCard>
+
+    <UCard
+      as="section"
+      aria-labelledby="history-heading"
+      :ui="{ body: 'p-0 sm:p-0' }"
+    >
+      <template #header>
+        <h2
+          id="history-heading"
+          class="font-semibold text-highlighted"
+        >
+          Import history
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          The last 50 imports, newest first. The pages show the newest completed one.
+        </p>
+      </template>
+      <UAlert
+        v-if="historyError"
+        class="m-4"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        :title="historyError"
+      />
+      <UTable
+        :data="history"
+        :columns="columns"
+        :loading="loadingHistory"
+        :ui="{ td: 'align-top' }"
+      >
+        <template #filename-cell="{ row }">
+          <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
+          <span
+            v-if="row.original.error"
+            class="block max-w-80 whitespace-normal text-xs text-error"
+          >{{ row.original.error }}</span>
+        </template>
+        <template #status-cell="{ row }">
+          <UBadge
+            :color="STATUS[row.original.status].color"
+            :icon="STATUS[row.original.status].icon"
+            variant="subtle"
           >
-            Import a licence export
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            The .xlsx export of the EVCS licence register, at most 20 MB. The import takes about 10 seconds.
-            If the file is not valid, nothing changes.
+            {{ STATUS[row.original.status].label }}
+          </UBadge>
+        </template>
+        <template #empty>
+          <p class="py-8 text-center text-muted">
+            No imports yet.
           </p>
         </template>
-
-        <form
-          class="space-y-4"
-          @submit.prevent="upload"
-        >
-          <UFileUpload
-            v-model="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            label="Drop the Excel file here"
-            description="or click to choose it"
-            icon="i-lucide-file-spreadsheet"
-            layout="list"
-            :disabled="uploading"
-            class="w-full"
-            aria-label="Excel file"
-          />
-          <UButton
-            type="submit"
-            icon="i-lucide-upload"
-            :loading="uploading"
-            :disabled="!file"
-          >
-            {{ uploading ? 'Importing…' : 'Import' }}
-          </UButton>
-        </form>
-
-        <UAlert
-          v-if="uploadError"
-          class="mt-4"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          title="The import failed"
-          :description="uploadError"
-          role="alert"
-        />
-        <UAlert
-          v-if="uploaded"
-          class="mt-4"
-          color="success"
-          variant="subtle"
-          icon="i-lucide-circle-check"
-          title="Import completed"
-          role="status"
-          data-testid="import-result"
-          :description="`${formatInt(uploaded.rows_read)} rows read, ${formatInt(uploaded.rows_imported)} imported, Data Health Score ${uploaded.health_score?.toFixed(1) ?? '—'}. Visitors' browsers may keep the previous figures for up to 5 minutes.`"
-        />
-      </UCard>
-
-      <UCard
-        as="section"
-        aria-labelledby="history-heading"
-        :ui="{ body: 'p-0 sm:p-0' }"
-      >
-        <template #header>
-          <h2
-            id="history-heading"
-            class="font-semibold text-highlighted"
-          >
-            Import history
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            The last 50 imports, newest first. The pages show the newest completed one.
-          </p>
-        </template>
-        <UAlert
-          v-if="historyError"
-          class="m-4"
-          color="error"
-          variant="subtle"
-          icon="i-lucide-circle-alert"
-          :title="historyError"
-        />
-        <UTable
-          :data="history"
-          :columns="columns"
-          :loading="loadingHistory"
-          :ui="{ td: 'align-top' }"
-        >
-          <template #filename-cell="{ row }">
-            <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
-            <span
-              v-if="row.original.error"
-              class="block max-w-80 whitespace-normal text-xs text-error"
-            >{{ row.original.error }}</span>
-          </template>
-          <template #status-cell="{ row }">
-            <UBadge
-              :color="STATUS[row.original.status].color"
-              :icon="STATUS[row.original.status].icon"
-              variant="subtle"
-            >
-              {{ STATUS[row.original.status].label }}
-            </UBadge>
-          </template>
-          <template #empty>
-            <p class="py-8 text-center text-muted">
-              No imports yet.
-            </p>
-          </template>
-        </UTable>
-      </UCard>
-    </template>
+      </UTable>
+    </UCard>
   </UContainer>
 </template>
