@@ -17,6 +17,11 @@ const emit = defineEmits<{ select: [params: { name: string }] }>()
 const view = ref<'chart' | 'table'>('chart')
 const style = computed(() => ({ height: `${props.height}px` }))
 const headingId = useId()
+
+// Expand: the same chart or table in a near-fullscreen dialog. The page layout
+// stays as it is, so closing it (Esc or the close button) returns to the same place.
+const expanded = ref(false)
+const expandedStyle = { height: 'calc(100vh - 14rem)' }
 </script>
 
 <template>
@@ -40,24 +45,34 @@ const headingId = useId()
           {{ description }}
         </p>
       </div>
-      <UFieldGroup size="xs">
+      <div class="flex shrink-0 items-center gap-2">
+        <UFieldGroup size="xs">
+          <UButton
+            :variant="view === 'chart' ? 'solid' : 'outline'"
+            color="neutral"
+            :aria-pressed="view === 'chart'"
+            @click="view = 'chart'"
+          >
+            Chart
+          </UButton>
+          <UButton
+            :variant="view === 'table' ? 'solid' : 'outline'"
+            color="neutral"
+            :aria-pressed="view === 'table'"
+            @click="view = 'table'"
+          >
+            Table
+          </UButton>
+        </UFieldGroup>
         <UButton
-          :variant="view === 'chart' ? 'solid' : 'outline'"
+          size="xs"
           color="neutral"
-          :aria-pressed="view === 'chart'"
-          @click="view = 'chart'"
-        >
-          Chart
-        </UButton>
-        <UButton
-          :variant="view === 'table' ? 'solid' : 'outline'"
-          color="neutral"
-          :aria-pressed="view === 'table'"
-          @click="view = 'table'"
-        >
-          Table
-        </UButton>
-      </UFieldGroup>
+          variant="ghost"
+          icon="i-lucide-maximize-2"
+          :aria-label="`Expand ${title}`"
+          @click="expanded = true"
+        />
+      </div>
     </template>
 
     <div
@@ -83,6 +98,56 @@ const headingId = useId()
     >
       <slot name="table" />
     </div>
+
+    <UModal
+      v-model:open="expanded"
+      :title="title"
+      :description="description"
+      fullscreen
+    >
+      <template #body>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <slot name="toolbar" />
+          <UFieldGroup
+            size="xs"
+            class="ms-auto"
+          >
+            <UButton
+              :variant="view === 'chart' ? 'solid' : 'outline'"
+              color="neutral"
+              :aria-pressed="view === 'chart'"
+              @click="view = 'chart'"
+            >
+              Chart
+            </UButton>
+            <UButton
+              :variant="view === 'table' ? 'solid' : 'outline'"
+              color="neutral"
+              :aria-pressed="view === 'table'"
+              @click="view = 'table'"
+            >
+              Table
+            </UButton>
+          </UFieldGroup>
+        </div>
+        <VChart
+          v-if="view === 'chart'"
+          :option="option"
+          :style="expandedStyle"
+          :aria-label="title"
+          role="img"
+          autoresize
+          @click="(params: { name: string }) => emit('select', params)"
+        />
+        <div
+          v-else
+          class="overflow-auto"
+          :style="{ maxHeight: expandedStyle.height }"
+        >
+          <slot name="table" />
+        </div>
+      </template>
+    </UModal>
 
     <template
       v-if="$slots.footer"

@@ -39,3 +39,24 @@ test('every chart can be read as a table', async ({ page }) => {
   await expect(card.getByRole('button', { name: 'Table' })).toHaveAttribute('aria-pressed', 'true')
   await expect(card.getByRole('img')).toHaveCount(0)
 })
+
+test('a chart opens in a large dialog and closes back to the page', async ({ page }) => {
+  await page.goto('/')
+
+  const title = 'Who is building them?'
+  await page.getByRole('button', { name: `Expand ${title}` }).click()
+
+  const dialog = page.getByRole('dialog', { name: title })
+  await expect(dialog).toBeVisible()
+  await expect(dialog.getByRole('img', { name: title })).toBeVisible()
+  const box = await dialog.getByRole('img', { name: title }).boundingBox()
+  expect(box!.height).toBeGreaterThan(400)
+
+  // The table view works inside the dialog too.
+  await dialog.getByRole('button', { name: 'Table' }).click()
+  await expect(dialog.getByRole('table')).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+})

@@ -234,7 +234,9 @@ watch(filters, () => {
           :data="rows"
           :columns="columns"
           :loading="loading"
-          :ui="{ td: 'align-top', tr: 'data-[expanded=true]:bg-elevated/50' }"
+          sticky="header"
+          class="max-h-[70vh]"
+          :ui="{ thead: 'bg-default', td: 'align-top', tr: 'data-[expanded=true]:bg-elevated/50' }"
         >
           <template #expand-cell="{ row }">
             <UButton
