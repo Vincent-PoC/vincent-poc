@@ -9,9 +9,10 @@ name: Nightly
 # - Security scans of main as it is now: Trivy on the API image, composer
 #   audit, Gitleaks over the whole history. New CVEs show up here even when
 #   no PR has run.
-# - Staging check: /health queries the database, which also keeps the
-#   Supabase free tier from pausing after 7 idle days; then k6 smoke.
-# - Then publishes the results to the report site (publish-reports.yml).
+# - Staging and production checks: /health queries the database, which also
+#   keeps each Supabase free-tier project from pausing after 7 idle days;
+#   then k6 smoke on staging.
+# - Then sends the results to the CloudOps page (ops-report.yml).
 # About 16 runner minutes a night.
 
 on:
@@ -155,20 +156,31 @@ jobs:
         run: |
           mkdir -p reports
           k6 run -e API_BASE_URL="$STAGING_API_URL" tests/k6/smoke.js
+      - name: Production /health (also keeps its Supabase active)
+        if: ${{ !cancelled() && vars.PRODUCTION_API_URL != '' }}
+        env:
+          PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+        run: |
+          for _ in $(seq 1 30); do
+            if curl -fsS "$PRODUCTION_API_URL/health"; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::$PRODUCTION_API_URL/health did not return 200 within 5 minutes"
+          exit 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: k6-staging-smoke
           path: reports/
 
-  # Publish tonight's results to the report site, whatever they were.
-  reports:
+  # Send tonight's results to the CloudOps page, whatever they were.
+  ops-report:
     needs: [load, security, staging]
     if: ${{ always() && github.event_name != 'pull_request' }}
     permissions:
       contents: read
       actions: read
-    uses: ./.github/workflows/publish-reports.yml
+    uses: ./.github/workflows/ops-report.yml
     with:
-      nightly_run_id: ${{ github.run_id }}
+      source: nightly
     secrets: inherit

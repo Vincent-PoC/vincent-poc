@@ -154,6 +154,11 @@ jobs:
           sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$admin_password|" .env
           echo "E2E_ADMIN_EMAIL=$(grep '^ADMIN_EMAIL=' .env | cut -d= -f2-)" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=$admin_password" >> "$GITHUB_ENV"
+          # A throwaway CloudOps ingest token for the Ops E2E test.
+          ops_token=$(openssl rand -hex 32)
+          echo "::add-mask::$ops_token"
+          sed -i "s|^OPS_INGEST_TOKEN=.*|OPS_INGEST_TOKEN=$ops_token|" .env
+          echo "E2E_OPS_TOKEN=$ops_token" >> "$GITHUB_ENV"
           # The api container runs as www-data and writes logs/cache into the bind mount.
           chmod -R a+rwX api/storage api/bootstrap/cache
 

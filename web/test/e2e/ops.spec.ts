@@ -1,0 +1,55 @@
+import { expect, test } from '@playwright/test'
+
+// CloudOps page. Needs the seeded admin (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD)
+// and the stack's ingest token (E2E_OPS_TOKEN = OPS_INGEST_TOKEN); CI sets
+// throwaway values per run. Skipped when they are not set.
+
+const email = process.env.E2E_ADMIN_EMAIL
+const password = process.env.E2E_ADMIN_PASSWORD
+const token = process.env.E2E_OPS_TOKEN
+const api = process.env.E2E_API_URL ?? 'http://localhost:8080'
+
+const run = (id: number) => ({ id, url: `https://github.com/Vincent-PoC/vincent-poc/actions/runs/${id}`, commit: 'abc1234', at: new Date().toISOString() })
+
+test('the admin sees the latest CI reports on the Ops page', async ({ page, request }) => {
+  test.skip(!email || !password || !token, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD / E2E_OPS_TOKEN not set')
+
+  const post = (data: object) => request.post(`${api}/api/ops/reports`, { data, headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } })
+  expect((await post({
+    source: 'main',
+    run: run(900001),
+    tests: { pest: { tests: 172, failed: 0 }, vitest: { tests: 41, failed: 0 }, playwright: { tests: 16, failed: 0 }, coverage_pct: 99.1 },
+    k6: { smoke: { passed: true, p95_ms: 40, error_rate: 0, requests: 58, max_vus: 2 } },
+    checks: { trivy_pr: 'pass', gitleaks_pr: 'pass' },
+  })).ok()).toBeTruthy()
+  expect((await post({
+    source: 'nightly',
+    run: run(900002),
+    k6: { load: { passed: true, p95_ms: 69, error_rate: 0, requests: 20000, max_vus: 80 } },
+    checks: { trivy: 'pass', composer_audit: 'fail', gitleaks: 'pass', staging_health: 'pass', production_health: 'pass' },
+  })).ok()).toBeTruthy()
+
+  // Not signed in: the page sends you to the log-in form.
+  await page.goto('/admin/ops')
+  await expect(page.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
+  await page.getByLabel('Email').fill(email!)
+  await page.getByLabel('Password').fill(password!)
+  await page.getByRole('button', { name: 'Log in' }).click()
+
+  await page.getByRole('navigation').getByRole('link', { name: 'Ops' }).click()
+  await expect(page.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
+  await expect(page.getByTestId('ops-runs')).toContainText('run #900002')
+
+  const tiles = page.getByTestId('ops-tile')
+  await expect(tiles).toHaveCount(5)
+  await expect(tiles.filter({ hasText: 'Tests' })).toContainText('229')
+  await expect(tiles.filter({ hasText: 'API coverage' })).toContainText('99.1 %')
+  // One failed scan fails the security tile, shown in words as well as colour.
+  await expect(tiles.filter({ hasText: 'Security scans' }).getByTestId('ops-status')).toHaveText('Failed')
+
+  await expect(page.getByRole('row', { name: /composer audit/ })).toContainText('Failed')
+  await expect(page.getByRole('img', { name: 'Nightly k6 p95' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Ops' })).toHaveCount(0)
+})

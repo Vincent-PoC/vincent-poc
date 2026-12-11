@@ -119,6 +119,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export (imported in the request), import history. The token is kept in `sessionStorage` and is gone when the tab closes |
+| `/admin/ops` Ops (admin only, **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
@@ -189,11 +190,11 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | Workflow | Trigger | What it does |
 | --- | --- | --- |
 | `pr.yml` | pull request | Pint, Larastan, `composer audit`; Pest on Postgres (coverage ≥ 75 %); ESLint, `vue-tsc`, Vitest; production image + Trivy; compose stack + Playwright + k6 smoke; Gitleaks |
-| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`); publish the report site |
+| `main.yml` | push to `main` | Build production image → GHCR (`sha-<commit>`, `main`); send the merged PR's test results to the Ops page |
 | Railway | push to `main`, after CI | Builds `api/Dockerfile` and deploys staging |
 | `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
-| `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging `/health` (keeps Supabase active) + k6 smoke; then publish the report site |
-| `publish-reports.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the report site from the latest artifacts and deploy it to Cloudflare Pages |
+| `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging and production `/health` (keeps both Supabase projects active) + k6 smoke on staging; then send the results to the Ops page |
+| `ops-report.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the run summary from its artifacts (`scripts/ops-summary.mjs`) and post it to `/api/ops/reports` on staging and production |
 | `release.yml` | push of a `v*` tag; manual with a tag (rollback) | Check the tag is on `main` and its PR passed → environment `production` → move branch `release` to the tag → wait for production `/api/ping` to report the commit, check `/health` and the frontend, k6 smoke |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
@@ -229,8 +230,7 @@ One-time setup:
    production Pages domain), `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `SENTRY_LARAVEL_DSN`, and
    `SENTRY_ENVIRONMENT=production`.
 3. **Cloudflare Pages**: nothing to create. The first release creates `evcs-dashboard-prod`
-   (https://evcs-dashboard-prod.pages.dev) with the `CLOUDFLARE_*` secrets already set for
-   the report site.
+   (https://evcs-dashboard-prod.pages.dev) with the `CLOUDFLARE_*` secrets (see CloudOps below).
 4. **GitHub**: repository variables (Settings → Secrets and variables → Actions → Variables)
    `PRODUCTION_API_URL` (the Railway domain), `PRODUCTION_WEB_URL`
    (`https://evcs-dashboard-prod.pages.dev`), both without a trailing slash, and
@@ -316,29 +316,28 @@ is `staging` (`SENTRY_ENVIRONMENT` in the Dockerfile), the web's too
 `/health` returns 503 when the database or disk check fails. A shorter interval would
 keep Railway from ever sleeping and use more of its credit.
 
-### Report site (Cloudflare Pages)
+### CloudOps page and CI secrets
 
-Test and scan reports: <https://evcs-dashboard-reports.pages.dev> (no longer linked from the dashboard; it is being replaced by an admin-only page).
-`publish-reports.yml` takes the `pr.yml` run of the PR merged into `main` and the latest
-nightly run, builds one summary page with `scripts/build-report-site.mjs` (test counts,
-API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks / staging health)
-and deploys it with Wrangler to the Pages project `evcs-dashboard-reports`, which it
-creates on the first run. The full Playwright report and the raw scan output are linked
-from the page. Coverage HTML is left out because it contains the API source.
+Test, performance and security results are on the admin-only page `/admin/ops`
+(the public report site `evcs-dashboard-reports` was retired on 2026-12-11).
+`ops-report.yml` runs after every merge to `main` (the `pr.yml` results of the merged PR)
+and every nightly run (load, spike, scans, health), builds a JSON summary with
+`scripts/ops-summary.mjs` and posts it to `POST /api/ops/reports` on staging and on
+production. Full Playwright reports and raw scan output stay as GitHub Actions artifacts.
 
-It needs two GitHub secrets (Settings → Secrets and variables → Actions):
+Secrets (Settings → Secrets and variables → Actions):
 
 | Secret | Value |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare → My Profile → API Tokens → Create token → Custom token, permission **Account · Cloudflare Pages · Edit** |
+| `OPS_INGEST_TOKEN` | A random token, e.g. `openssl rand -hex 32`. Set the **same value** as the Railway variable `OPS_INGEST_TOKEN` on the staging and the production service. Without it nothing is sent and the Ops page stays empty |
+| `CLOUDFLARE_API_TOKEN` | For `release.yml` (production frontend). Cloudflare → My Profile → API Tokens → Create token → Custom token, permission **Account · Cloudflare Pages · Edit** |
 | `CLOUDFLARE_ACCOUNT_ID` | The Account ID on the Cloudflare dashboard (Workers & Pages overview, right-hand side) |
 
-Without them the workflow builds the site (artifact `report-site`) and skips the deploy.
-To build it locally from downloaded artifacts:
+To build a summary locally from downloaded artifacts:
 
 ```bash
-gh run download <pr-run-id> -D in/pr; gh run view <pr-run-id> --json databaseId,url,headSha,createdAt,conclusion,jobs > in/pr/run.json
-node scripts/build-report-site.mjs in/pr in/nightly site    # in/nightly may be empty
+gh run download <pr-run-id> -D in; gh run view <pr-run-id> --json databaseId,url,headSha,createdAt,conclusion,jobs > in/run.json
+node scripts/ops-summary.mjs main in <run-id> <run-url> <commit>    # or: nightly <dir>
 ```
 
 ### Repository visibility

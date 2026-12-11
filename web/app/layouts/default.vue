@@ -9,7 +9,8 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
 ]
 // Shown only to the logged-in admin.
 const ADMIN_LINKS: NavigationMenuItem[] = [
-  { label: 'Import', to: '/admin', icon: 'i-lucide-upload' },
+  { label: 'Import', to: '/admin', icon: 'i-lucide-upload', exact: true },
+  { label: 'Ops', to: '/admin/ops', icon: 'i-lucide-activity' },
 ]
 
 const { session, logout } = useAdmin()
