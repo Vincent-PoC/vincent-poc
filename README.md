@@ -80,6 +80,7 @@ Before the first import they return zeros and empty lists.
 | `GET /api/stats/operators?by=units\|kw&limit=10` | top licence holders plus "others" |
 | `GET /api/stats/power-bands` | units in 8 power bands, plus units of rows whose spec could not be parsed |
 | `GET /api/stats/trend` | new licences per month by validity start date |
+| `GET /api/stats/breakdown?by=&measure=&state=&band=&limit=` | chart builder: `measure` (`units`, `units_ac`, `units_dc`, `installed_mw`, `sites`, `licences`) grouped `by` `state`, `district`, `holder`, `band` or `month`, optionally for one state and/or sites with a charger in one band. District and holder: the top `limit` (3–30, default 15) and the rest in `other`. Bands allow unit measures only (422 otherwise) and leave out `spec_unparsed` rows; months leave out rows without a valid start date and fill empty months |
 | `GET /api/sites?q=&state=&district=&holder=&band=&sort=&dir=&page=&per_page=` | Explorer: sites with their cleaning flags, paginated (25 per page, max 100). `q` matches every word in licence no., holder, address or district |
 | `GET /api/sites/filters` | filter options: states, districts per state, holders with site counts, power bands |
 | `GET /api/sites/export?…` | the same filters as a CSV download (UTF-8 with BOM, flags joined by `;`, formula cells prefixed with `'`) |
@@ -118,6 +119,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
+| `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; bars (line for months), table view, expand and CSV download. The choices are in the URL (`?by=holder&measure=sites&limit=10`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export (imported in the request), import history. The token is kept in `sessionStorage` and is gone when the tab closes |
 | `/admin/ops` Ops (admin only, **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 

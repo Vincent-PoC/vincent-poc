@@ -13,6 +13,7 @@ use App\Http\Controllers\PingController;
 use App\Http\Controllers\Sites\SiteExportController;
 use App\Http\Controllers\Sites\SiteFiltersController;
 use App\Http\Controllers\Sites\SiteIndexController;
+use App\Http\Controllers\Stats\BreakdownController;
 use App\Http\Controllers\Stats\OperatorsController;
 use App\Http\Controllers\Stats\OverviewController;
 use App\Http\Controllers\Stats\PowerBandsController;
@@ -33,6 +34,7 @@ Route::prefix('stats')
         Route::get('/operators', OperatorsController::class)->name('operators');
         Route::get('/power-bands', PowerBandsController::class)->name('power-bands');
         Route::get('/trend', TrendController::class)->name('trend');
+        Route::get('/breakdown', BreakdownController::class)->name('breakdown');
     });
 
 // Explorer and Data Quality: same caching as the stats. The CSV export is

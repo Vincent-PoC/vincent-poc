@@ -6,6 +6,7 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'Explorer', to: '/explorer', icon: 'i-lucide-table' },
   { label: 'Map', to: '/map', icon: 'i-lucide-map' },
   { label: 'Data Quality', to: '/data-quality', icon: 'i-lucide-shield-check' },
+  { label: 'Charts', to: '/charts', icon: 'i-lucide-chart-column' },
 ]
 // Shown only to the logged-in admin.
 const ADMIN_LINKS: NavigationMenuItem[] = [
