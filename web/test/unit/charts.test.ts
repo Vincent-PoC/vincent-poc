@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { MAP_METRICS, MAP_NAME, mapAccent, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
+import { MAP_METRICS, MAP_NAME, concentrationChart, concentrationRows, mapAccent, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
 import type { MapMetric } from '~/utils/charts'
-import type { OperatorRow, PowerBand, StateTotals } from '~/types/api'
+import type { OperatorRow, Operators, PowerBand, StateTotals } from '~/types/api'
 
 type Series = { name?: string, data: (number | null)[], itemStyle: { color: string }, barMaxWidth?: number }
 type Formatter = (p: unknown) => string
@@ -47,6 +47,47 @@ describe('operatorsChart', () => {
 
     expect(formatter({ dataIndex: 0 })).toContain('&lt;b&gt;EVIL&lt;/b&gt; SDN BHD')
     expect(formatter({ dataIndex: 0 })).not.toContain('<b>')
+  })
+})
+
+describe('concentration', () => {
+  const row = (name: string, units: number): OperatorRow => ({ holder_name: name, sites: 1, units, installed_kw: 0, share_pct: 0 })
+  const data: Operators = {
+    by: 'units',
+    total: 100,
+    top: [row('A', 30), row('<b>B</b>', 20), row('C', 10), row('D', 8), row('E', 6), row('F', 5), row('G', 4)],
+    others: { holders: 40, sites: 10, units: 17, installed_kw: 0, share_pct: 17 },
+  }
+
+  it('keeps the top 5 holders and folds the rest into Other', () => {
+    const rows = concentrationRows(data)
+
+    expect(rows.map(r => r.name)).toEqual(['A', '<b>B</b>', 'C', 'D', 'E', 'Other'])
+    expect(rows.map(r => r.share_pct)).toEqual([30, 20, 10, 8, 6, 26])
+    expect(rows.at(-1)!.holders).toBe(42) // 2 from the top-10 list + the 40 beyond it
+    expect(rows.reduce((sum, r) => sum + r.units, 0)).toBe(100)
+  })
+
+  it('returns no rows without data', () => {
+    expect(concentrationRows(undefined)).toEqual([])
+    expect(concentrationRows({ ...data, total: 0 })).toEqual([])
+  })
+
+  it('stacks one segment per row, holders in categorical order and Other in grey', () => {
+    for (const theme of [LIGHT, DARK]) {
+      const s = series(concentrationChart(concentrationRows(data), theme))
+
+      expect(s.map(x => x.name)).toEqual(['A', '<b>B</b>', 'C', 'D', 'E', 'Other'])
+      expect(s.slice(0, 5).map(x => x.itemStyle.color)).toEqual(theme.categorical)
+      expect(s[5]!.itemStyle.color).toBe(theme.other)
+    }
+  })
+
+  it('names Other with its holder count and escapes names in the tooltip', () => {
+    const formatter = (concentrationChart(concentrationRows(data), LIGHT).tooltip as { formatter: Formatter }).formatter
+
+    expect(formatter({ seriesIndex: 1 })).toContain('&lt;b&gt;B&lt;/b&gt;')
+    expect(formatter({ seriesIndex: 5 })).toContain('Other (42 licence holders)')
   })
 })
 

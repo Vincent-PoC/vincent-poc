@@ -111,7 +111,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 
 | Page | Shows |
 | --- | --- |
-| `/` Overview | key figures; units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
+| `/` Overview | key figures; market concentration (top 5 licence holders' share of units); units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
 | `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
+import type { ShareRow } from '~/utils/charts'
 import type { ApiResponse, OperatorRow, Operators, Overview, PowerBand, PowerBands, StateTotals, TrendPoint } from '~/types/api'
 
 useHead({ title: 'Overview · EVCS Licensees' })
@@ -23,6 +24,9 @@ const trendPoints = computed(() => trend.data.value?.data ?? [])
 
 const statesOption = computed(() => statesChart(stateRows.value, theme.value))
 const operatorsOption = computed(() => operatorsChart(operatorData.value?.top ?? [], theme.value))
+const shareRows = computed(() => concentrationRows(operatorData.value))
+const topShare = computed(() => shareRows.value.filter(r => r.name !== 'Other').reduce((sum, r) => sum + r.share_pct, 0))
+const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value))
 const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
 const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
 
@@ -44,6 +48,12 @@ const operatorColumns: TableColumn<OperatorRow>[] = [
   { accessorKey: 'share_pct', header: 'Share', cell: ({ row }) => formatPct(row.original.share_pct) },
   { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => num(row.original.sites) },
   { accessorKey: 'installed_kw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_kw / 1000) },
+]
+
+const shareColumns: TableColumn<ShareRow>[] = [
+  { accessorKey: 'name', header: 'Licence holder', cell: ({ row }) => (row.original.name === 'Other' ? `Other (${num(row.original.holders)} holders)` : row.original.name) },
+  { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+  { accessorKey: 'share_pct', header: 'Share', cell: ({ row }) => formatPct(row.original.share_pct) },
 ]
 
 const bandColumns: TableColumn<PowerBand>[] = [
@@ -122,6 +132,26 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           :detail="`in ${kpis.states} states and territories`"
         />
       </section>
+
+      <ChartCard
+        title="How concentrated is the market?"
+        description="Share of all charging units: the top 5 licence holders and everyone else"
+        :option="concentrationOption"
+        :height="220"
+      >
+        <template #table>
+          <UTable
+            :data="shareRows"
+            :columns="shareColumns"
+          />
+        </template>
+        <template
+          v-if="shareRows.length"
+          #footer
+        >
+          The top 5 licence holders run {{ formatPct(topShare) }} of all charging units.
+        </template>
+      </ChartCard>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <ChartCard
