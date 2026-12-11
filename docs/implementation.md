@@ -31,6 +31,7 @@
 | 地图配色与缩放 | 州级色块地图 | 每个指标各用一种颜色的单色渐变：台数紫、AC 蓝、DC 橙（与 Overview 的 AC / DC 一致）、装机容量绿、站点数青；排名条用同一颜色。每组颜色都通过 dataviz 校验器的单一色相、亮度单调和级差检查（浅色、深色各一组）；最浅一级接近背景是有意的（连续量，不是分级）。地图可以滚轮 / 双指缩放、拖动，「Reset view」复原 | 用户反馈：切换指标时颜色要能区分；吉隆坡、布城放大后更容易点 | 2026-12-11 |
 | 卡片放大与表格滚动 | 未指定 | 每张图表卡片右上角：图表 / 表格切换，旁边是放大按钮；放大后在近全屏的弹窗里显示同一张图或表格（工具栏如地图的指标切换也在里面），Esc 或关闭按钮回到原处。Explorer 和问题记录的表格限高 70vh，在表格内滚动，表头固定 | 弹窗不改变页面布局，关闭后仍在原位置；手机上也看得清。用户原本考虑把放大的卡片移到最上面，讨论后选了弹窗 | 2026-12-11 |
 | 市场集中度图 | 未指定 | Overview 加一张「How concentrated is the market?」：一条横向分段长条，前 5 大持牌人 + 「Other」，各占全部充电桩台数的比例（目前前 5 大合计 51.8%）。前 5 段用分类色槽 1–5（固定顺序），Other 用灰色；10% 以上的段在下方标百分比，图例列出每一段的名称和百分比，另有表格视图。数据来自现有 `/api/stats/operators`，API 不变 | 用户要饼图。按 dataviz 规则，部分占整体用分段长条比饼图准确（长度比角度好比较），所以讨论后选了分段长条；先只做持牌人 | 2026-12-11 |
+| CloudOps 看板（测试与安全只给 admin 看） | 测试报告中心**可公开访问**（Definition of Done） | 测试、性能、安全扫描和健康检查的结果改放在看板里的 admin 页 `/admin/ops`，要登录才看得到；公开的报告站 `evcs-dashboard-reports` 停用。CI 在每次合并到 `main` 和每晚 nightly 之后，把摘要（测试数、覆盖率、k6 p95 / 错误率、Trivy / composer audit / Gitleaks、staging / production `/health`）`POST` 到 `/api/ops/reports`，用专用的 `OPS_INGEST_TOKEN` bearer token（GitHub secret，同值设在 Railway staging 和 production），不用 admin 账号；没设 token 时这个接口关闭（503）。存在 `ops_reports` 表，同一次 run 重送会覆盖，保留 90 天；admin 用 `GET /api/admin/ops` 读最新一次 main、最新一次 nightly 和最近 30 晚的 k6 趋势。完整的 Playwright 报告只留在 GitHub Actions artifact。第一步（API）先做，页面和 CI 改动在下一个 PR | 用户要一个只有 CloudOps 能看的安全 / 运维状态看板：扫描结果、commit 和压测数字属于内部信息，不该公开。偏离 proposal 的「可公开访问」，经用户确认 | 2026-12-11 |
 | 卡片图标 | 未指定 | 图表和表格卡片不加图标 | 标题已说明内容，图标只是装饰，会让画面变杂 | 2026-12-11 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
 | 镜像仓库 | GHCR，镜像 public | GHCR，repo 公开前镜像也是 private | 跟随 repo 的可见性 | 2026-12-09 |
@@ -128,11 +129,13 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 不在这次的交付范围内，之后再做：
 
+- **Admin 管理执照数据（新增、修改、停用等）**：用户 2026-12-11 提出。现在每次上传 Excel 都替换全部数据，直接改当前数据会在下次导入时消失。常见做法是另存一张「手动调整」表（新增的行、对某执照号的修改、停用标记），每次导入 Excel 后重新套用：手动行同样跑全部清洗规则、算进 Health Score，在 Explorer 标为「Manual」；新的 Excel 里出现同一执照号时以官方为准，并在导入结果里提示 admin；每一条记录谁、何时、为什么改（审计）。约 1 天。在那之前，数据以 ST 的导出为准，改数据就改 Excel 再上传。
+- **CloudOps 看板显示 Sentry 错误数**：需要 Sentry 的 API token（只读）存在 Railway，由 API 定时或按需读取各项目最近 24 小时 / 7 天的错误数。目前错误要到 Sentry 网站看。
 - **用户自己排版**：让访客拖动、调整每个卡片的位置和大小，并记住布局。需要拖放库（如 gridstack）、按屏幕宽度保存布局和额外的测试；公开看板的访客大多只看一次，价值不高。2026-12-11 决定不做。
 
 - **压测规模回到 200 VU**：nightly 目前在 2 vCPU 的 runner 上用 80 / 120 VU。repo 公开后 runner 变为 4 vCPU，可以先试着调高 `LOAD_VUS` / `SPIKE_VUS`；或者改用更大的 runner，或把 k6 放到另一台机器上，不和 API 抢 CPU。
 - **nginx 微缓存**：在 API 镜像的 nginx 上缓存公开 GET 响应（如 60 秒），命中时不进 PHP。runner 上大概率能过 200 VU，线上也更抗压；代价是多一份 nginx 配置，导入后最多 60 秒仍是旧数据。目前线上流量用不到。
 - **测试与安全看板，可调压测人数**：目前没有看板。k6 和安全扫描的结果只存成 Actions artifact，要改压测人数（VU）只能改 `nightly.yml` 里的 `LOAD_VUS` / `SPIKE_VUS`。可以分三步做：
   1. 给 `nightly.yml` 的手动触发（`workflow_dispatch`）加 `load_vus`、`spike_vus` 输入，在 GitHub Actions 页面点「Run workflow」时填人数。改动约 10 行。
-  2. 报告站已做（见上表「测试报告中心」），但每次只显示最新一次的结果。可以在看板里加一个 `/reports` 页：nightly 跑完后把 k6 的 p95、错误率和扫描结果等摘要送到 API（需要一个给 CI 用的凭证），存进数据库，用和其他页面一致的图表画出每晚的趋势。工作量明显更大：新的 API、数据表、凭证和测试；只有摘要，完整报告仍在报告站。repo 公开后，扫描结果另以 SARIF 进 GitHub Security。
+  2. ~~在看板里做趋势页~~：2026-12-11 开始做，即上表「CloudOps 看板」（admin 才能看）。repo 公开后，扫描结果另以 SARIF 进 GitHub Security。
   3. 如果要在看板里直接设人数并触发压测，需要一个带登录的页面调用 GitHub API（需要 token），可以放进 Admin 页。工作量和权限都更大，到时再评估。

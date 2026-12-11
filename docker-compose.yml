@@ -38,6 +38,7 @@ services:
       API_RATE_LIMIT: ${API_RATE_LIMIT:-600}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      OPS_INGEST_TOKEN: ${OPS_INGEST_TOKEN:-}
       LOG_CHANNEL: stderr
       # Run migrations on start, but never cache config/routes in dev (tests need the live env).
       AUTORUN_ENABLED: "true"
