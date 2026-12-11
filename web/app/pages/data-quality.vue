@@ -222,7 +222,9 @@ function showRule(code: FlagCode) {
           :data="issueRows"
           :columns="issueColumns"
           :loading="issues.status.value === 'pending'"
-          :ui="{ td: 'align-top' }"
+          sticky="header"
+          class="max-h-[70vh]"
+          :ui="{ thead: 'bg-default', td: 'align-top' }"
         >
           <template #source_row-cell="{ row }">
             <span class="tabular-nums">{{ row.original.source_row }}</span>
