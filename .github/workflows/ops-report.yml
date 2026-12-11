@@ -69,6 +69,8 @@ jobs:
             run=""
             [ "$EVENT" = pull_request ] || run="$RUN_ID"
             [ -n "$run" ] || run=$(gh run list --workflow nightly.yml --branch main --status completed --limit 20 --json databaseId,event -q '[.[] | select(.event != "pull_request")][0].databaseId // empty')
+            # No nightly on main yet: test the script on the latest PR-triggered nightly.
+            [ -n "$run" ] || [ "$EVENT" != pull_request ] || run=$(gh run list --workflow nightly.yml --status completed --limit 1 --json databaseId -q '.[0].databaseId // empty')
             echo "nightly run: ${run:-none}"
             fetch "$run" in k6-load-reports security-reports k6-staging-smoke
           fi
