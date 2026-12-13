@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Audit\Audit;
+use App\Audit\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -27,12 +29,15 @@ class LoginController extends Controller
         $user = User::where('email', $credentials['email'])->first();
 
         if ($user === null || ! Hash::check($credentials['password'], $user->password)) {
+            Audit::record(AuditAction::LoginFailed, actor: $credentials['email']);
+
             throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
         }
 
         $minutes = (int) config('sanctum.expiration');
         $expiresAt = $minutes > 0 ? now()->addMinutes($minutes) : null;
         $token = $user->createToken('admin', ['*'], $expiresAt);
+        Audit::record(AuditAction::LoginSucceeded, $user);
 
         return response()->json([
             'data' => [

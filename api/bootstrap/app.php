@@ -22,6 +22,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(SecurityHeaders::class);
+        // Railway's edge proxy is the only way in: trust the connecting proxy so
+        // the client IP (audit log, login rate limit) is the one the edge appends
+        // to X-Forwarded-For, not the proxy's own. Spoofed entries to its left
+        // are ignored.
+        $middleware->trustProxies(at: '*');
         $middleware->throttleApi();
         // No login page to redirect to: a guest always gets 401 JSON.
         $middleware->redirectGuestsTo(fn () => null);

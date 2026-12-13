@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Audit\Audit;
+use App\Audit\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -18,6 +20,7 @@ class LogoutController extends Controller
         $user = $request->user();
         // Bearer tokens only (sanctum.guard is empty), so this is a stored token.
         $user->currentAccessToken()->delete();
+        Audit::record(AuditAction::Logout, $user);
 
         return response()->noContent();
     }

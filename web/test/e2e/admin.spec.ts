@@ -61,6 +61,23 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(newest).toContainText('Rolled back')
   await expect(history.locator('tbody tr', { hasText: 'Live' })).toHaveCount(1)
 
+  // The audit log shows what just happened, newest first, failed log-in included.
+  await nav.getByRole('link', { name: 'Audit log' }).click()
+  const audit = page.getByTestId('audit-table')
+  await expect(audit.locator('tbody tr').first()).toContainText('Rolled back')
+  await expect(audit).toContainText('Import made live')
+  await expect(audit).toContainText('Uploaded for review')
+  await expect(audit).toContainText('evcs-fixture-next.xlsx')
+  await expect(audit).toContainText('Failed log-in')
+  await page.getByRole('combobox', { name: 'Action' }).click()
+  await page.getByRole('option', { name: 'Failed log-in' }).click()
+  await expect(page).toHaveURL(/action=login\.failed/)
+  await expect(audit.locator('tbody tr').first()).toContainText(email!)
+  await expect(audit).not.toContainText('Rolled back')
+  // Back to the Import page (a click on the nav can land while the select's menu is closing).
+  await page.goto('/admin')
+  await expect(page.getByTestId('signed-in')).toBeVisible()
+
   // The token survives a reload of the tab (sessionStorage), then Log out ends it.
   await page.reload()
   await expect(page.getByTestId('signed-in')).toBeVisible()

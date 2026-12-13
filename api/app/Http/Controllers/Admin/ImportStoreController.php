@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Audit\Audit;
+use App\Audit\AuditAction;
 use App\Http\Controllers\Controller;
 use App\Import\InvalidSourceFile;
 use App\Import\LicenceImporter;
@@ -38,7 +40,10 @@ class ImportStoreController extends Controller
         $path = (string) $file->getRealPath();
         $live = LicenceImporter::live();
         if ($live?->file_hash !== null && hash_equals($live->file_hash, (string) hash_file('sha256', $path))) {
-            throw ValidationException::withMessages(['file' => "This file is identical to the live import (#{$live->id})"]);
+            $message = "This file is identical to the live import (#{$live->id})";
+            Audit::record(AuditAction::ImportRejected, $request->user(), details: ['filename' => $filename, 'reason' => $message]);
+
+            throw ValidationException::withMessages(['file' => $message]);
         }
 
         $lock = Cache::lock(ImportLock::KEY, 600);
@@ -48,13 +53,16 @@ class ImportStoreController extends Controller
 
         try {
             $batch = $importer->stage($path, $filename);
-        } catch (InvalidSourceFile $e) {
-            throw ValidationException::withMessages(['file' => $e->getMessage()]);
-        } catch (UnreadableWorkbook) {
-            throw ValidationException::withMessages(['file' => 'The file is not a readable Excel workbook']);
+        } catch (InvalidSourceFile|UnreadableWorkbook $e) {
+            $message = $e instanceof InvalidSourceFile ? $e->getMessage() : 'The file is not a readable Excel workbook';
+            Audit::record(AuditAction::ImportRejected, $request->user(), details: ['filename' => $filename, 'reason' => $message]);
+
+            throw ValidationException::withMessages(['file' => $message]);
         } finally {
             $lock->release();
         }
+
+        Audit::record(AuditAction::ImportStaged, $request->user(), target: Audit::import($batch), details: Audit::importDetails($batch));
 
         return response()->json(['data' => ImportBatch::present($batch) + ['comparison' => $batch->comparison]], 201);
     }

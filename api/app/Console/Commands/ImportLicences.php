@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Audit\Audit;
+use App\Audit\AuditAction;
 use App\Cleaning\IssueCode;
 use App\Import\LicenceImporter;
 use Illuminate\Console\Command;
@@ -30,6 +32,7 @@ class ImportLicences extends Command
             return self::FAILURE;
         }
 
+        Audit::record(AuditAction::ImportCommand, actor: 'command line', target: Audit::import($batch), details: Audit::importDetails($batch));
         $this->info("Import #{$batch->id}: {$batch->rows_read} rows read, {$batch->rows_imported} sites stored");
 
         foreach ($batch->comparison['warnings'] ?? [] as $warning) {

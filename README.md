@@ -111,6 +111,7 @@ them there is no admin. Login returns a Sanctum bearer token, valid for 8 hours
 | `POST /api/admin/imports/{id}/confirm` | makes a pending import live (keeps the one it replaces); 409 unless pending |
 | `POST /api/admin/imports/{id}/discard` | drops a pending import; 409 unless pending |
 | `POST /api/admin/imports/rollback` | makes the previous import live again; 409 when there is none or an import is pending |
+| `GET /api/admin/audit-logs?action=&page=&per_page=` | the audit log, newest first: log-ins (failed ones too), log-outs and every import action, with who, what, when, IP and browser; `meta.actions` lists the action codes |
 | `GET /api/admin/ops` | CloudOps: the latest `main` and nightly CI reports, and the last 30 nightly k6 results (`trend`, oldest first) |
 
 Without a valid token these return 401. The uploaded file itself is not kept.
@@ -131,6 +132,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
 | `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; bars (line for months), table view, expand and CSV download. The choices are in the URL (`?by=holder&measure=sites&limit=10`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export, review how it compares with the live data, then import or discard it; import history with the live import marked, and roll back to the previous import. The token is kept in `sessionStorage` and is gone when the tab closes |
+| `/admin/audit` Audit log (admin only) | who logged in (or failed to), logged out, uploaded, confirmed, discarded or rolled back an import, when and from which IP; filter by action. Entries cannot be changed and are kept for a year |
 | `/admin/ops` Ops (admin only, **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 
 Every chart has a **Table** view with the same numbers. Chart colours (AC blue, DC orange) come from

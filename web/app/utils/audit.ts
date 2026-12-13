@@ -1,0 +1,36 @@
+import type { AuditActionCode, AuditEntry } from '~/types/api'
+import { formatInt } from '~/utils/format'
+
+/** Each action with a word and an icon (never colour alone). */
+export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: string, color: 'success' | 'warning' | 'error' | 'neutral' | 'primary' }> = {
+  'login.succeeded': { label: 'Logged in', icon: 'i-lucide-log-in', color: 'neutral' },
+  'login.failed': { label: 'Failed log-in', icon: 'i-lucide-shield-alert', color: 'error' },
+  'logout': { label: 'Logged out', icon: 'i-lucide-log-out', color: 'neutral' },
+  'import.staged': { label: 'Uploaded for review', icon: 'i-lucide-upload', color: 'warning' },
+  'import.rejected': { label: 'Upload refused', icon: 'i-lucide-file-x', color: 'error' },
+  'import.confirmed': { label: 'Import made live', icon: 'i-lucide-circle-check', color: 'success' },
+  'import.discarded': { label: 'Upload discarded', icon: 'i-lucide-trash-2', color: 'neutral' },
+  'import.rolled_back': { label: 'Rolled back', icon: 'i-lucide-undo-2', color: 'warning' },
+  'import.command': { label: 'Imported (command line)', icon: 'i-lucide-terminal', color: 'primary' },
+}
+
+/** The details of an entry as one line, e.g. "next.xlsx · 15 rows read · 14 imported · score 40.0 · 2 warnings". */
+export function describeDetails(entry: AuditEntry): string {
+  const d = entry.details
+  if (!d) return ''
+  const parts: string[] = []
+  if (d.filename) parts.push(String(d.filename))
+  if (typeof d.rows_read === 'number') parts.push(`${formatInt(d.rows_read)} rows read`)
+  if (typeof d.rows_imported === 'number') parts.push(`${formatInt(d.rows_imported)} imported`)
+  if (typeof d.health_score === 'number') parts.push(`score ${d.health_score.toFixed(1)}`)
+  if (typeof d.warnings === 'number') parts.push(d.warnings === 1 ? '1 warning' : `${d.warnings} warnings`)
+  if (typeof d.from_import === 'number' && typeof d.to_import === 'number') parts.push(`import #${d.from_import} → #${d.to_import}`)
+  if (d.reason) parts.push(String(d.reason))
+  return parts.join(' · ')
+}
+
+/** "Chrome 159 on Windows"-style hints are unreliable; show the raw string shortened. */
+export function shortAgent(agent: string | null, max = 40): string {
+  if (!agent) return ''
+  return agent.length > max ? `${agent.slice(0, max - 1)}…` : agent
+}
