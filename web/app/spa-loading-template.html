@@ -1,0 +1,30 @@
+<!-- Shown by Nuxt until the app has loaded (static SPA: the page is blank without it).
+     Plain HTML and CSS only; the colour-mode script has already set html.dark. -->
+<div class="evcs-boot" role="status">
+  <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
+    <rect width="32" height="32" rx="8" fill="#008236" />
+    <path d="M12 6v5M20 6v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round" />
+    <path d="M9 11h14v4a7 7 0 0 1-14 0z" fill="#fff" />
+    <path d="M16.8 13.2l-3 4.4h2.6l-1.2 3.6 3.4-4.8h-2.6z" fill="#008236" />
+    <path d="M16 22v4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" />
+  </svg>
+  <p>EVCS Licensees</p>
+  <p class="evcs-boot-note">Loading the dashboard…</p>
+</div>
+<style>
+  .evcs-boot {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    background: #f8fafc;
+    color: #0f172b;
+  }
+  .evcs-boot p { margin: 0; font-weight: 600; }
+  .evcs-boot .evcs-boot-note { font-weight: 400; font-size: 0.875rem; color: #45556c; }
+  html.dark .evcs-boot { background: #0f172b; color: #f8fafc; }
+  html.dark .evcs-boot .evcs-boot-note { color: #cad5e2; }
+</style>

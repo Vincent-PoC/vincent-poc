@@ -105,7 +105,12 @@ const columns: TableColumn<AuditEntry>[] = [
         icon="i-lucide-circle-alert"
         :title="error"
       />
-      <div class="max-h-[70vh] overflow-auto">
+      <div
+        class="max-h-[70vh] overflow-auto"
+        tabindex="0"
+        role="region"
+        aria-label="Audit log entries"
+      >
         <UTable
           :data="data?.data ?? []"
           :columns="columns"
@@ -150,6 +155,7 @@ const columns: TableColumn<AuditEntry>[] = [
       >
         <UPagination
           v-model:page="page"
+          aria-label="Audit log pages"
           :total="data.meta.total"
           :items-per-page="data.meta.per_page"
         />

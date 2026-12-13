@@ -106,7 +106,7 @@ function sortHeader(label: string, field: SortField): TableColumn<Site>['header'
 }
 
 const columns: TableColumn<Site>[] = [
-  { id: 'expand' },
+  { id: 'expand', header: () => h('span', { class: 'sr-only' }, 'Details') },
   { accessorKey: 'licence_no', header: sortHeader('Licence no.', 'licence_no') },
   { accessorKey: 'holder_name', header: sortHeader('Licence holder', 'holder_name') },
   { accessorKey: 'state', header: sortHeader('Location', 'state') },
@@ -376,6 +376,7 @@ watch(filters, () => {
             </p>
             <UPagination
               v-model:page="page"
+              aria-label="Site pages"
               :total="meta.total"
               :items-per-page="meta.per_page"
               :sibling-count="1"

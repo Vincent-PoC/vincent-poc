@@ -45,6 +45,7 @@ watch(() => route.path, showActiveTab)
           <span class="hidden sm:inline">EVCS Licensees</span>
         </NuxtLink>
         <UNavigationMenu
+          aria-label="Main"
           :items="links"
           class="flex-1 min-w-0 overflow-x-auto"
           :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
@@ -75,7 +76,7 @@ watch(() => route.path, showActiveTab)
       </UContainer>
     </header>
 
-    <main class="flex-1">
+    <main class="flex-1 min-h-[calc(100dvh-3.5rem)]">
       <slot />
     </main>
 

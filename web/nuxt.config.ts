@@ -9,6 +9,11 @@ export default defineNuxtConfig({
 
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'EVCS Licensees',
+      meta: [
+        { name: 'description', content: 'Malaysia\'s EV charging licensees: where the chargers are, who builds them and how fast they are, from the Energy Commission\'s EVCS licence register.' },
+      ],
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
