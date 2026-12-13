@@ -235,6 +235,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
       <ChartCard
         title="Nightly k6 p95"
         description="95th percentile response time of the nightly load and spike tests, with the 500 ms target"
+        :image-caption="`EVCS Licensees CloudOps, nightly k6 results as CI reported them. Downloaded ${formatDate(new Date().toISOString())}.`"
         :option="trendOption"
       >
         <template #table>

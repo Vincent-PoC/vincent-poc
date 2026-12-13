@@ -45,3 +45,45 @@ test('power bands only offer unit measures', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Measure' }).click()
   await expect(page.getByRole('option', { name: 'Installed MW' })).toHaveAttribute('data-disabled', '')
 })
+
+test('the chart type follows the data and is kept in the link', async ({ page }) => {
+  await page.goto('/charts?by=holder&limit=5')
+  const kind = page.getByRole('combobox', { name: 'Chart type' })
+  await expect(kind).toContainText('Bars')
+
+  // Top 5 holders plus Other: six parts, so a share of the total is offered.
+  await kind.click()
+  await expect(page.getByRole('option', { name: /^Line/ })).toHaveAttribute('data-disabled', '')
+  await page.getByRole('option', { name: /^Share of total/ }).click()
+  await expect(page).toHaveURL(/chart=share/)
+  await expect(kind).toContainText('Share of total')
+
+  // A grouping a share cannot show goes back to the default type.
+  await page.getByRole('combobox', { name: 'Group by' }).click()
+  await page.getByRole('option', { name: 'Licence start month' }).click()
+  await expect(page).not.toHaveURL(/chart=/)
+  await expect(kind).toContainText('Line')
+  await kind.click()
+  await page.getByRole('option', { name: /^Cumulative line/ }).click()
+  await expect(page).toHaveURL(/chart=cumulative/)
+  await expect(page.getByRole('img', { name: /by licence start month/ })).toBeVisible()
+})
+
+test('a chart downloads as a PNG image', async ({ page }) => {
+  await page.goto('/charts')
+  const card = page.getByRole('region', { name: 'Charging units by state' })
+  await expect(card.getByRole('img', { name: 'Charging units by state' })).toBeVisible()
+
+  const download = page.waitForEvent('download')
+  await card.getByRole('button', { name: 'Download Charging units by state as PNG' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^evcs-charging-units-by-state-\d{4}-\d{2}-\d{2}\.png$/)
+  const path = await file.path()
+  const { readFileSync } = await import('node:fs')
+  // PNG signature.
+  expect(readFileSync(path).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
+
+  // Not in the table view: there is no chart to draw.
+  await card.getByRole('button', { name: 'Table' }).click()
+  await expect(card.getByRole('button', { name: 'Download Charging units by state as PNG' })).toBeDisabled()
+})

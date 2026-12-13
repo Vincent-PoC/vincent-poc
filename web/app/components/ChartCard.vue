@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { EChartsOption } from 'echarts'
 import VChart from 'vue-echarts'
+import type { ApiResponse, Overview } from '~/types/api'
 
 const props = withDefaults(defineProps<{
   title: string
@@ -9,7 +10,9 @@ const props = withDefaults(defineProps<{
   height?: number
   /** Change it to redraw the chart from its option, e.g. to undo map zoom and pan. */
   resetKey?: number
-}>(), { description: undefined, height: 320, resetKey: 0 })
+  /** Line under the chart in the downloaded PNG; by default the data source and date. */
+  imageCaption?: string
+}>(), { description: undefined, height: 320, resetKey: 0, imageCaption: undefined })
 
 // A click on a chart mark (the Map uses it to drill down).
 const emit = defineEmits<{ select: [params: { name: string }] }>()
@@ -24,6 +27,34 @@ const headingId = useId()
 // stays as it is, so closing it (Esc or the close button) returns to the same place.
 const expanded = ref(false)
 const expandedStyle = { height: 'calc(100vh - 14rem)' }
+
+// Download as PNG: the chart as drawn, with its title, description and the
+// source line, on the card's background (light or dark, as on screen).
+const chart = ref<InstanceType<typeof VChart> | null>(null)
+const theme = useChartTheme()
+// Shares the cached overview request (the footer makes it too) for the data date.
+const overview = props.imageCaption ? null : useApi<ApiResponse<Overview>>('overview', '/api/stats/overview')
+const caption = computed(() => {
+  if (props.imageCaption) return props.imageCaption
+  const at = overview?.data.value?.meta.imported_at
+  return `Source: Suruhanjaya Tenaga (Energy Commission), EVCS licence register. Data as of ${at ? formatDate(at) : '—'}. Sabah and Sarawak are not included.`
+})
+const downloading = ref(false)
+
+async function downloadPng() {
+  const instance = chart.value
+  if (!instance) return
+  downloading.value = true
+  try {
+    const colours = { surface: theme.value.surface, text: theme.value.text, muted: theme.value.muted }
+    const url = instance.getDataURL({ type: 'png', pixelRatio: 2, backgroundColor: colours.surface })
+    const image = await composeChartImage(url, instance.getWidth(), instance.getHeight(), { title: props.title, description: props.description, caption: caption.value }, colours)
+    downloadUrl(image, chartFileName(props.title))
+  }
+  finally {
+    downloading.value = false
+  }
+}
 </script>
 
 <template>
@@ -66,6 +97,18 @@ const expandedStyle = { height: 'calc(100vh - 14rem)' }
             Table
           </UButton>
         </UFieldGroup>
+        <UTooltip :text="view === 'chart' ? 'Download as PNG' : 'Switch to the chart to download it'">
+          <UButton
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            icon="i-lucide-image-down"
+            :aria-label="`Download ${title} as PNG`"
+            :disabled="view !== 'chart'"
+            :loading="downloading"
+            @click="downloadPng"
+          />
+        </UTooltip>
         <UButton
           size="xs"
           color="neutral"
@@ -86,6 +129,7 @@ const expandedStyle = { height: 'calc(100vh - 14rem)' }
 
     <VChart
       v-if="view === 'chart'"
+      ref="chart"
       :key="resetKey"
       :option="option"
       :style="style"

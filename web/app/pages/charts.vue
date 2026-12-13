@@ -17,6 +17,8 @@ function update(change: Partial<BuilderState>) {
   const next = { ...state.value, ...change }
   // Power bands come from the parsed spec: only unit measures make sense.
   if (next.by === 'band' && !MEASURES.find(m => m.value === next.measure)!.byBand) next.measure = 'units'
+  // A chart type that cannot suit the new grouping goes back to the default.
+  if (next.chart && kindUnavailable(next.chart, next.by, next.measure, null)) next.chart = ''
   router.replace({ query: builderToQuery(next) })
 }
 
@@ -30,8 +32,17 @@ const breakdown = useApi<ApiResponse<Breakdown>>(
 const data = computed(() => breakdown.data.value?.data)
 const hasData = computed(() => breakdown.data.value?.meta.import_id != null)
 const rows = computed(() => builderRows(data.value))
-const option = computed(() => builderChart(data.value, theme.value))
-const height = computed(() => builderHeight(data.value))
+// The chosen chart type, if it suits these rows; otherwise the default.
+const kind = computed(() => effectiveKind(state.value, data.value ? rows.value.length : null))
+const option = computed(() => builderChart(data.value, theme.value, kind.value))
+const height = computed(() => builderHeight(data.value, kind.value))
+const kindItems = computed(() => CHART_KINDS.map((k) => {
+  const why = kindUnavailable(k.value, state.value.by, state.value.measure, data.value ? rows.value.length : null)
+  return { label: k.label, value: k.value, disabled: why !== null, description: why ?? undefined }
+}))
+const kindNote = computed(() => (state.value.chart && state.value.chart !== kind.value
+  ? `${CHART_KINDS.find(k => k.value === state.value.chart)!.label} does not suit these options (${kindUnavailable(state.value.chart, state.value.by, state.value.measure, rows.value.length)?.toLowerCase()}), so the chart shows ${CHART_KINDS.find(k => k.value === kind.value)!.label.toLowerCase()}.`
+  : ''))
 
 const dimensionItems = DIMENSIONS.map(d => ({ label: d.label, value: d.value }))
 const measureItems = computed(() => MEASURES.map(m => ({ label: m.label, value: m.value, disabled: state.value.by === 'band' && !m.byBand })))
@@ -140,6 +151,21 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
         class="w-full sm:w-28"
         @update:model-value="(v) => update({ limit: Number(v) })"
       />
+      <USelect
+        :model-value="kind"
+        :items="kindItems"
+        aria-label="Chart type"
+        class="w-full sm:w-48"
+        data-testid="chart-kind"
+        @update:model-value="(v) => update({ chart: v as BuilderState['chart'] })"
+      >
+        <template #leading>
+          <span class="text-xs text-muted">As</span>
+        </template>
+        <template #item-description="{ item }">
+          <span class="text-xs text-muted">{{ item.description }}</span>
+        </template>
+      </USelect>
       <UButton
         v-if="changed"
         color="neutral"
@@ -202,6 +228,12 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
         />
       </template>
       <template #footer>
+        <p
+          v-if="kindNote"
+          data-testid="kind-note"
+        >
+          {{ kindNote }}
+        </p>
         <p>
           Total: {{ formatValue(data!.total, state.measure) }}
           <template v-if="data!.other">
