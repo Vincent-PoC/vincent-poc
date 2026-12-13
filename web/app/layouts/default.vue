@@ -12,6 +12,7 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
 const ADMIN_LINKS: NavigationMenuItem[] = [
   { label: 'Import', to: '/admin', icon: 'i-lucide-upload', exact: true },
   { label: 'Ops', to: '/admin/ops', icon: 'i-lucide-activity' },
+  { label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' },
 ]
 
 const { session, logout } = useAdmin()

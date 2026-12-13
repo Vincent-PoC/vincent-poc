@@ -281,3 +281,23 @@ export interface Breakdown {
   other: { groups: number, value: number } | null
   total: number
 }
+
+// Audit log (GET /api/admin/audit-logs)
+export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
+  | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command'
+
+export interface AuditEntry {
+  id: number
+  occurred_at: string
+  action: AuditActionCode
+  actor: string | null
+  target: string | null
+  details: Record<string, string | number | null> | null
+  ip: string | null
+  user_agent: string | null
+}
+
+export interface AuditPage {
+  data: AuditEntry[]
+  meta: { page: number, per_page: number, total: number, last_page: number, actions: AuditActionCode[] }
+}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogIndexController;
 use App\Http\Controllers\Admin\ImportConfirmController;
 use App\Http\Controllers\Admin\ImportDiscardController;
 use App\Http\Controllers\Admin\ImportIndexController;
@@ -66,6 +67,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
         Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
         Route::get('/ops', OpsSummaryController::class)->name('ops');
+        Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
     });
 });
 
