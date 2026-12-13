@@ -5,7 +5,9 @@ import type { Breakdown, BreakdownDimension, BreakdownMeasure } from '~/types/ap
 import { escapeHtml, formatInt, formatMonth, formatMw, formatPct, titleCase } from '~/utils/format'
 
 // Chart builder: the choices, their URL form, and the chart for a breakdown.
-// The chart type follows the dimension: a line over months, bars otherwise.
+// The visitor picks the chart type among those that suit the data (a line
+// only over months, a share only for a few parts of a whole); by default it
+// is a line over months and bars otherwise. No pie and no second axis.
 
 export const DIMENSIONS: { value: BreakdownDimension, label: string, ranked: boolean }[] = [
   { value: 'state', label: 'State', ranked: false },
@@ -26,15 +28,63 @@ export const MEASURES: { value: BreakdownMeasure, label: string, byBand: boolean
 
 export const LIMITS = [5, 10, 15, 20, 30] as const
 
+export type ChartKind = 'bar' | 'column' | 'line' | 'cumulative' | 'share'
+
+export const CHART_KINDS: { value: ChartKind, label: string }[] = [
+  { value: 'bar', label: 'Bars' },
+  { value: 'column', label: 'Columns' },
+  { value: 'line', label: 'Line' },
+  { value: 'cumulative', label: 'Cumulative line' },
+  { value: 'share', label: 'Share of total' },
+]
+
+/** A share chart has at most this many parts ("Other" included). */
+export const SHARE_MAX_PARTS = 6
+
+export function defaultKind(by: BreakdownDimension): ChartKind {
+  return by === 'month' ? 'line' : 'bar'
+}
+
+/**
+ * Why a chart type does not suit the data, or null when it does. rows is the
+ * number of parts shown (with "Other"); unknown until the data loads.
+ */
+export function kindUnavailable(kind: ChartKind, by: BreakdownDimension, measure: BreakdownMeasure, rows: number | null): string | null {
+  const months = by === 'month'
+  switch (kind) {
+    case 'bar':
+      return months ? 'Months read left to right: use columns or a line' : null
+    case 'column':
+      return null
+    case 'line':
+    case 'cumulative':
+      return months ? null : 'A line joins points in time: only for licence start month'
+    case 'share':
+      if (months) return 'Months are a series in time, not parts of a whole'
+      if (measure === 'licences') return 'A licence can count in more than one group, so the parts do not add up'
+      if (rows !== null && rows > SHARE_MAX_PARTS) {
+        return isRanked(by) ? `At most ${SHARE_MAX_PARTS} parts: show the top 5` : `At most ${SHARE_MAX_PARTS} parts: this grouping has ${rows}`
+      }
+      return null
+  }
+}
+
+/** The chosen type if it suits the data, else the default for the grouping. */
+export function effectiveKind(s: BuilderState, rows: number | null): ChartKind {
+  return s.chart && !kindUnavailable(s.chart, s.by, s.measure, rows) ? s.chart : defaultKind(s.by)
+}
+
 export interface BuilderState {
   by: BreakdownDimension
   measure: BreakdownMeasure
   state: string
   band: string
   limit: number
+  /** '' = the default for the grouping. */
+  chart: ChartKind | ''
 }
 
-export const DEFAULT_STATE: BuilderState = { by: 'state', measure: 'units', state: '', band: '', limit: 15 }
+export const DEFAULT_STATE: BuilderState = { by: 'state', measure: 'units', state: '', band: '', limit: 15, chart: '' }
 
 const one = (v: LocationQuery[string] | undefined): string => (Array.isArray(v) ? v[0] : v) ?? ''
 
@@ -50,6 +100,7 @@ export function readBuilder(query: LocationQuery): BuilderState {
     state: String(one(query.state)),
     band: String(one(query.band)),
     limit: (LIMITS as readonly number[]).includes(limit) ? limit : DEFAULT_STATE.limit,
+    chart: CHART_KINDS.find(k => k.value === one(query.chart))?.value ?? '',
   }
 }
 
@@ -60,6 +111,7 @@ export function builderToQuery(s: BuilderState): Record<string, string> {
   if (s.state) q.state = s.state
   if (s.band) q.band = s.band
   if (s.limit !== DEFAULT_STATE.limit && isRanked(s.by)) q.limit = String(s.limit)
+  if (s.chart && s.chart !== defaultKind(s.by)) q.chart = s.chart
   return q
 }
 
@@ -126,15 +178,19 @@ export function builderRows(data: Breakdown | undefined): BuilderRow[] {
   return rows
 }
 
-/** Chart height that gives every bar room: about 28 px a row. */
-export function builderHeight(data: Breakdown | undefined): number {
-  if (!data || data.by === 'month') return 360
+/** Chart height: about 28 px a row for horizontal bars. */
+export function builderHeight(data: Breakdown | undefined, kind?: ChartKind): number {
+  if (!data) return 360
+  kind ??= defaultKind(data.by)
+  if (kind === 'share') return 96 + builderRows(data).length * 24
+  if (kind !== 'bar') return 360
   return Math.max(240, builderRows(data).length * 28 + 48)
 }
 
-export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EChartsOption {
+export function builderChart(data: Breakdown | undefined, theme: ChartTheme, kind?: ChartKind): EChartsOption {
   const rows = builderRows(data)
   if (!data) return {}
+  kind ??= defaultKind(data.by)
   const color = measureColor(data.measure, theme)
   const fmt = (v: number) => formatValue(v, data.measure)
   const tooltip = {
@@ -144,7 +200,13 @@ export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EC
     confine: true,
   }
 
-  if (data.by === 'month') {
+  if (kind === 'share') return shareChart(rows, data, theme)
+
+  if (kind === 'line' || kind === 'cumulative') {
+    const cumulative = kind === 'cumulative'
+    let running = 0
+    const values = rows.map(r => (cumulative ? (running += r.value) : r.value))
+    const what = `${measureLabel(data.measure).toLowerCase()}${cumulative ? ' in total by then' : ''}`
     return {
       grid: { top: 16, left: 8, right: 32, bottom: 8, containLabel: true },
       tooltip: {
@@ -152,8 +214,8 @@ export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EC
         trigger: 'axis',
         axisPointer: { type: 'line', lineStyle: { color: theme.axis, width: 1 } },
         formatter: (params) => {
-          const r = rows[(Array.isArray(params) ? params[0]! : params).dataIndex]!
-          return `<strong>${fmt(r.value)}</strong> ${escapeHtml(measureLabel(data.measure).toLowerCase())}<br>${escapeHtml(r.label)}`
+          const i = (Array.isArray(params) ? params[0]! : params).dataIndex
+          return `<strong>${fmt(values[i]!)}</strong> ${escapeHtml(what)}<br>${escapeHtml(rows[i]!.label)}`
         },
       },
       xAxis: {
@@ -173,7 +235,7 @@ export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EC
       series: [{
         name: measureLabel(data.measure),
         type: 'line',
-        data: rows.map(r => r.value),
+        data: values,
         showSymbol: false,
         symbolSize: 8,
         lineStyle: { width: 2, color, cap: 'round', join: 'round' },
@@ -191,16 +253,46 @@ export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EC
     return color
   }
 
+  const itemTooltip = {
+    ...tooltip,
+    trigger: 'item' as const,
+    formatter: (p: unknown) => {
+      const r = rows[(p as { dataIndex: number }).dataIndex]!
+      return `<strong>${fmt(r.value)}</strong> (${formatPct(r.share_pct)})<br>${escapeHtml(r.label)}`
+    },
+  }
+  const barData = rows.map((r, i) => ({ value: r.value, itemStyle: { color: barColor(i), borderRadius: kind === 'column' ? [4, 4, 0, 0] : [0, 4, 4, 0] } }))
+
+  if (kind === 'column') {
+    return {
+      grid: { top: 24, left: 8, right: 16, bottom: 8, containLabel: true },
+      tooltip: itemTooltip,
+      xAxis: {
+        type: 'category',
+        data: rows.map(r => r.label),
+        axisLabel: { color: theme.muted, fontSize: 12, hideOverlap: true, rotate: rows.length > 8 ? 45 : 0, width: 120, overflow: 'truncate' },
+        axisLine: { lineStyle: { color: theme.axis } },
+        axisTick: { show: false },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: theme.muted, fontSize: 12, hideOverlap: true, formatter: (v: number) => (data.measure === 'installed_mw' ? `${v}` : formatInt(v)) },
+        splitLine: { lineStyle: { color: theme.grid, width: 1, type: 'solid' } },
+      },
+      series: [{
+        name: measureLabel(data.measure),
+        type: 'bar',
+        barMaxWidth: 32,
+        data: barData,
+        // Values on top only when there are few columns: never a number on every point.
+        label: { show: rows.length <= 15, position: 'top', color: theme.text, fontSize: 12, formatter: p => fmt(p.value as number) },
+      }],
+    }
+  }
+
   return {
     grid: { top: 8, left: 8, right: 64, bottom: 8, containLabel: true },
-    tooltip: {
-      ...tooltip,
-      trigger: 'item',
-      formatter: (p) => {
-        const r = rows[(p as { dataIndex: number }).dataIndex]!
-        return `<strong>${fmt(r.value)}</strong> (${formatPct(r.share_pct)})<br>${escapeHtml(r.label)}`
-      },
-    },
+    tooltip: itemTooltip,
     xAxis: { type: 'value', show: false },
     yAxis: {
       type: 'category',
@@ -214,9 +306,57 @@ export function builderChart(data: Breakdown | undefined, theme: ChartTheme): EC
       name: measureLabel(data.measure),
       type: 'bar',
       barMaxWidth: 24,
-      data: rows.map((r, i) => ({ value: r.value, itemStyle: { color: barColor(i), borderRadius: [0, 4, 4, 0] } })),
+      data: barData,
       label: { show: true, position: 'right', color: theme.text, formatter: p => fmt(p.value as number) },
     }],
+  }
+}
+
+/**
+ * Parts of the total as one segmented bar: categorical colours in fixed order,
+ * "Other" grey, a legend with every share, and the share under segments of
+ * 10 % or more (as the Overview's market concentration card).
+ */
+function shareChart(rows: BuilderRow[], data: Breakdown, theme: ChartTheme): EChartsOption {
+  const last = rows.length - 1
+  const radius = (i: number): number[] => [i === 0 ? 4 : 0, i === last ? 4 : 0, i === last ? 4 : 0, i === 0 ? 4 : 0]
+  const color = (i: number) => (rows[i]!.other ? theme.other : theme.categorical[i] ?? theme.other)
+  const byName = new Map(rows.map(r => [r.label, r]))
+  return {
+    grid: { top: 8, left: 0, right: 0, height: 40 },
+    legend: {
+      top: 76,
+      left: 0,
+      orient: 'vertical',
+      selectedMode: false,
+      icon: 'roundRect',
+      itemWidth: 12,
+      itemHeight: 12,
+      textStyle: { color: theme.text, fontSize: 12 },
+      formatter: (name: string) => `${name}  ${formatPct(byName.get(name)?.share_pct ?? 0)}`,
+    },
+    tooltip: {
+      backgroundColor: theme.surface,
+      borderColor: theme.axis,
+      textStyle: { color: theme.text, fontSize: 12 },
+      confine: true,
+      trigger: 'item',
+      formatter: (p) => {
+        const r = rows[(p as { seriesIndex: number }).seriesIndex]!
+        return `<strong>${formatValue(r.value, data.measure)}</strong> (${formatPct(r.share_pct)})<br>${escapeHtml(r.label)}`
+      },
+    },
+    xAxis: { type: 'value', show: false, max: rows.reduce((sum, r) => sum + r.value, 0) },
+    yAxis: { type: 'category', show: false, data: [data.measure] },
+    series: rows.map((r, i) => ({
+      name: r.label,
+      type: 'bar' as const,
+      stack: 'share',
+      barWidth: 40,
+      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
+      label: { show: r.share_pct >= 10, position: 'bottom' as const, color: theme.text, fontSize: 12, formatter: () => formatPct(r.share_pct) },
+      data: [r.value],
+    })),
   }
 }
 

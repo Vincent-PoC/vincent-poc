@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { builderApiQuery, builderChart, builderCsv, builderHeight, builderRows, builderToQuery, DEFAULT_STATE, readBuilder } from '~/utils/builder'
+import { builderApiQuery, builderChart, builderCsv, builderHeight, builderRows, builderToQuery, DEFAULT_STATE, defaultKind, effectiveKind, kindUnavailable, readBuilder } from '~/utils/builder'
 import type { Breakdown } from '~/types/api'
 
 type Formatter = (p: unknown) => string
@@ -17,7 +17,7 @@ describe('URL state', () => {
   it('reads a valid query and falls back on anything unknown', () => {
     expect(readBuilder({})).toEqual(DEFAULT_STATE)
     expect(readBuilder({ by: 'holder', measure: 'sites', limit: '10', state: 'JOHOR' }))
-      .toEqual({ by: 'holder', measure: 'sites', state: 'JOHOR', band: '', limit: 10 })
+      .toEqual({ by: 'holder', measure: 'sites', state: 'JOHOR', band: '', limit: 10, chart: '' })
     expect(readBuilder({ by: 'address', measure: 'bays', limit: '999' })).toEqual(DEFAULT_STATE)
   })
 
@@ -71,5 +71,62 @@ describe('rows and chart', () => {
   it('gives every bar room and exports quoted CSV', () => {
     expect(builderHeight(holders)).toBe(240) // the minimum
     expect(builderCsv(holders)).toBe('"Licence holder","Charging units","Share (%)"\n"A SDN BHD",60,60\n"<b>B</b> ""SDN""",20,20\n"Other (3 licence holders)",20,20\n')
+  })
+})
+
+const months: Breakdown = {
+  by: 'month',
+  measure: 'licences',
+  rows: [{ key: '2024-01', label: '2024-01', value: 3 }, { key: '2024-02', label: '2024-02', value: 0 }, { key: '2024-03', label: '2024-03', value: 5 }],
+  other: null,
+  total: 8,
+}
+
+describe('chart types', () => {
+  it('keeps the chosen type in the link unless it is the default', () => {
+    expect(readBuilder({ by: 'holder', chart: 'share' }).chart).toBe('share')
+    expect(readBuilder({ chart: 'pie' }).chart).toBe('')
+    expect(builderToQuery({ ...DEFAULT_STATE, chart: 'column' })).toEqual({ by: 'state', chart: 'column' })
+    expect(builderToQuery({ ...DEFAULT_STATE, chart: 'bar' })).toEqual({ by: 'state' })
+  })
+
+  it('offers a line only over months and a share only for a few additive parts', () => {
+    expect(defaultKind('month')).toBe('line')
+    expect(defaultKind('state')).toBe('bar')
+    expect(kindUnavailable('line', 'state', 'units', 13)).toMatch(/licence start month/)
+    expect(kindUnavailable('cumulative', 'month', 'units', 30)).toBeNull()
+    expect(kindUnavailable('bar', 'month', 'units', 30)).toMatch(/columns or a line/)
+    expect(kindUnavailable('column', 'district', 'units', 31)).toBeNull()
+    expect(kindUnavailable('share', 'holder', 'units', 6)).toBeNull()
+    expect(kindUnavailable('share', 'holder', 'units', 11)).toMatch(/top 5/)
+    expect(kindUnavailable('share', 'state', 'units', 13)).toMatch(/has 13/)
+    expect(kindUnavailable('share', 'holder', 'licences', 6)).toMatch(/do not add up/)
+    expect(kindUnavailable('share', 'month', 'units', 3)).toMatch(/not parts of a whole/)
+  })
+
+  it('falls back to the default when the chosen type does not suit the rows', () => {
+    expect(effectiveKind({ ...DEFAULT_STATE, by: 'holder', chart: 'share' }, 6)).toBe('share')
+    expect(effectiveKind({ ...DEFAULT_STATE, by: 'holder', chart: 'share' }, 16)).toBe('bar')
+    expect(effectiveKind({ ...DEFAULT_STATE, by: 'month', chart: '' }, null)).toBe('line')
+  })
+
+  it('draws a running total for the cumulative line', () => {
+    const series = (builderChart(months, LIGHT, 'cumulative').series as { data: number[] }[])[0]!
+    expect(series.data).toEqual([3, 3, 8])
+    expect((builderChart(months, LIGHT, 'line').series as { data: number[] }[])[0]!.data).toEqual([3, 0, 5])
+  })
+
+  it('draws columns with rounded tops and a share as one segmented bar', () => {
+    const columns = builderChart(holders, LIGHT, 'column') as { xAxis: { type: string }, series: { data: { itemStyle: { borderRadius: number[] } }[] }[] }
+    expect(columns.xAxis.type).toBe('category')
+    expect(columns.series[0]!.data[0]!.itemStyle.borderRadius).toEqual([4, 4, 0, 0])
+
+    const share = builderChart(holders, DARK, 'share') as { series: { name: string, stack: string, itemStyle: { color: string } }[] }
+    expect(share.series.map(s => s.name)).toEqual(['A SDN BHD', '<b>B</b> "SDN"', 'Other (3 licence holders)'])
+    expect(share.series.every(s => s.stack === 'share')).toBe(true)
+    expect(share.series[0]!.itemStyle.color).toBe(DARK.categorical[0])
+    expect(share.series[2]!.itemStyle.color).toBe(DARK.other)
+    expect(builderHeight(holders, 'share')).toBe(96 + 3 * 24)
+    expect(builderHeight(holders, 'column')).toBe(360)
   })
 })
