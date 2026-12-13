@@ -74,7 +74,9 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(page).toHaveURL(/action=login\.failed/)
   await expect(audit.locator('tbody tr').first()).toContainText(email!)
   await expect(audit).not.toContainText('Rolled back')
-  await nav.getByRole('link', { name: 'Import' }).click()
+  // Back to the Import page (a click on the nav can land while the select's menu is closing).
+  await page.goto('/admin')
+  await expect(page.getByTestId('signed-in')).toBeVisible()
 
   // The token survives a reload of the tab (sessionStorage), then Log out ends it.
   await page.reload()
