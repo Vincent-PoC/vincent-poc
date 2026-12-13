@@ -1,0 +1,214 @@
+<script setup lang="ts">
+import type { TableColumn } from '@nuxt/ui'
+import type { ImportRunDetail, LicenceChange, LicenceSnapshot } from '~/types/api'
+
+const props = defineProps<{
+  run: ImportRunDetail
+  busy: boolean
+}>()
+
+const emit = defineEmits<{ confirm: [], discard: [] }>()
+
+const comparison = computed(() => props.run.comparison)
+const warnings = computed(() => comparison.value?.warnings ?? [])
+const firstImport = computed(() => comparison.value?.against_import_id === null)
+const totals = computed(() => (comparison.value ? totalRows(comparison.value) : []))
+const states = computed(() => (comparison.value ? changedStates(comparison.value) : []))
+
+const totalColumns: TableColumn<TotalRow>[] = [
+  { accessorKey: 'label', header: '' },
+  { accessorKey: 'before', header: 'Live now', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+  { accessorKey: 'after', header: 'New file', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+  { accessorKey: 'change', header: 'Change', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+]
+
+const stateColumns: TableColumn<{ state: string, before: string, after: string, change: string }>[] = [
+  { accessorKey: 'state', header: 'State', cell: ({ row }) => titleCase(row.original.state) },
+  { accessorKey: 'before', header: 'Units now', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+  { accessorKey: 'after', header: 'Units in new file', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+  { accessorKey: 'change', header: 'Change', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+]
+
+const licenceColumns: TableColumn<LicenceSnapshot>[] = [
+  { accessorKey: 'licence_no', header: 'Licence' },
+  { accessorKey: 'holder_name', header: 'Holder' },
+  { accessorKey: 'state', header: 'State', cell: ({ row }) => titleCase(row.original.state) },
+  { accessorKey: 'units', header: 'Units', meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+  { accessorKey: 'capacity_kw', header: 'Capacity', cell: ({ row }) => formatKw(row.original.capacity_kw), meta: { class: { td: 'text-right tabular-nums', th: 'text-right' } } },
+]
+
+const changeColumns: TableColumn<LicenceChange>[] = [
+  { accessorKey: 'licence_no', header: 'Licence' },
+  { id: 'what', header: 'What changed', cell: ({ row }) => describeChange(row.original) },
+]
+
+function titleCase(value: string): string {
+  return value.toLowerCase().replace(/\b\w/g, c => c.toUpperCase())
+}
+
+const lists = computed(() => {
+  const c = comparison.value
+  if (!c || firstImport.value) return []
+  return [
+    { key: 'added', title: 'New licences', total: c.licences.added, rows: c.added, columns: licenceColumns },
+    { key: 'removed', title: 'Licences no longer in the file', total: c.licences.removed, rows: c.removed, columns: licenceColumns },
+    { key: 'changed', title: 'Licences that changed', total: c.licences.changed, rows: c.changed, columns: changeColumns },
+  ] as const
+})
+</script>
+
+<template>
+  <UCard
+    as="section"
+    aria-labelledby="review-heading"
+    data-testid="import-review"
+  >
+    <template #header>
+      <h2
+        id="review-heading"
+        class="font-semibold text-highlighted"
+      >
+        Review import #{{ run.id }}: {{ run.filename }}
+      </h2>
+      <p class="mt-1 text-sm text-muted">
+        Nothing has changed yet. Check the new file against the live data, then import it or discard it.
+        {{ formatInt(run.rows_read) }} rows read, {{ formatInt(run.rows_imported) }} kept after cleaning,
+        Data Health Score {{ run.health_score?.toFixed(1) ?? '—' }}.
+      </p>
+    </template>
+
+    <div class="space-y-6">
+      <UAlert
+        v-if="!comparison"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-info"
+        title="No comparison is available for this import."
+      />
+      <UAlert
+        v-else-if="firstImport"
+        color="neutral"
+        variant="subtle"
+        icon="i-lucide-info"
+        title="This is the first import: there is no live data to compare with."
+      />
+      <UAlert
+        v-else-if="warnings.length"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-triangle-alert"
+        :title="`${warnings.length} warning${warnings.length > 1 ? 's' : ''}: check that this is the right file`"
+        role="alert"
+        data-testid="import-warnings"
+      >
+        <template #description>
+          <ul class="list-disc space-y-1 pl-5">
+            <li
+              v-for="warning in warnings"
+              :key="warning.code"
+            >
+              {{ warning.message }}
+            </li>
+          </ul>
+        </template>
+      </UAlert>
+      <UAlert
+        v-else
+        color="success"
+        variant="subtle"
+        icon="i-lucide-circle-check"
+        title="No warnings: the new file is in line with the live data."
+      />
+
+      <div v-if="comparison">
+        <h3 class="mb-2 text-sm font-semibold text-highlighted">
+          Headline numbers
+        </h3>
+        <UTable
+          :data="totals"
+          :columns="totalColumns"
+          data-testid="review-totals"
+        />
+      </div>
+
+      <div
+        v-if="comparison && !firstImport"
+        class="text-sm"
+      >
+        <p data-testid="review-licences">
+          Licences: <strong>{{ formatInt(comparison.licences.added) }}</strong> new,
+          <strong>{{ formatInt(comparison.licences.removed) }}</strong> no longer in the file,
+          <strong>{{ formatInt(comparison.licences.changed) }}</strong> changed,
+          {{ formatInt(comparison.licences.unchanged) }} unchanged.
+        </p>
+      </div>
+
+      <details
+        v-if="states.length"
+        class="group"
+      >
+        <summary class="cursor-pointer text-sm font-semibold text-highlighted">
+          Units by state ({{ states.length }} changed)
+        </summary>
+        <UTable
+          class="mt-2"
+          :data="states"
+          :columns="stateColumns"
+        />
+      </details>
+
+      <details
+        v-for="list in lists"
+        :key="list.key"
+        :data-testid="`review-${list.key}`"
+      >
+        <summary class="cursor-pointer text-sm font-semibold text-highlighted">
+          {{ list.title }} ({{ formatInt(list.total) }})
+        </summary>
+        <p
+          v-if="listNote(list.rows.length, list.total)"
+          class="mt-2 text-xs text-muted"
+        >
+          {{ listNote(list.rows.length, list.total) }}
+        </p>
+        <UTable
+          v-if="list.total"
+          class="mt-2 max-h-96 overflow-auto"
+          sticky
+          :data="list.rows as never[]"
+          :columns="list.columns as never[]"
+        />
+        <p
+          v-else
+          class="mt-2 text-sm text-muted"
+        >
+          None.
+        </p>
+      </details>
+    </div>
+
+    <template #footer>
+      <div class="flex flex-wrap gap-3">
+        <UButton
+          icon="i-lucide-check"
+          :color="warnings.length ? 'warning' : 'primary'"
+          :loading="busy"
+          data-testid="confirm-import"
+          @click="emit('confirm')"
+        >
+          {{ warnings.length ? 'Import anyway' : 'Import this file' }}
+        </UButton>
+        <UButton
+          icon="i-lucide-x"
+          color="neutral"
+          variant="outline"
+          :disabled="busy"
+          data-testid="discard-import"
+          @click="emit('discard')"
+        >
+          Discard
+        </UButton>
+      </div>
+    </template>
+  </UCard>
+</template>

@@ -154,10 +154,13 @@ export interface AdminSession {
   user: { name: string, email: string }
 }
 
+/** pending: staged, awaiting review; completed: confirmed (the newest is live). */
+export type ImportStatus = 'running' | 'pending' | 'completed' | 'rolled_back' | 'discarded' | 'failed'
+
 export interface ImportRun {
   id: number
   filename: string
-  status: 'running' | 'completed' | 'failed'
+  status: ImportStatus
   rows_read: number
   rows_imported: number
   issue_counts: Partial<Record<FlagCode, number>> | null
@@ -165,6 +168,46 @@ export interface ImportRun {
   error: string | null
   started_at: string
   finished_at: string | null
+  confirmed_at: string | null
+}
+
+export interface ImportRunList {
+  data: ImportRun[]
+  meta: { live_id: number | null, pending_id: number | null, roll_back_to_id: number | null }
+}
+
+export interface LicenceSnapshot {
+  licence_no: string
+  holder_name: string
+  state: string
+  rows: number
+  units: number
+  capacity_kw: number
+}
+
+export type LicenceField = 'holder_name' | 'state' | 'rows' | 'units' | 'capacity_kw'
+
+export interface LicenceChange {
+  licence_no: string
+  changes: { field: LicenceField, before: string | number, after: string | number }[]
+}
+
+export type ComparisonTotal = 'rows' | 'licences' | 'units' | 'installed_mw' | 'holders' | 'health_score'
+
+/** A staged import against the import that was live when it was staged. */
+export interface ImportComparison {
+  against_import_id: number | null
+  totals: Record<ComparisonTotal, { before: number | null, after: number | null }>
+  states: { state: string, before: number | null, after: number }[]
+  licences: { added: number, removed: number, changed: number, unchanged: number }
+  added: LicenceSnapshot[]
+  removed: LicenceSnapshot[]
+  changed: LicenceChange[]
+  warnings: { code: string, message: string }[]
+}
+
+export interface ImportRunDetail extends ImportRun {
+  comparison: ImportComparison | null
 }
 
 // CloudOps (GET /api/admin/ops): summaries CI posts after merges and nightly runs.

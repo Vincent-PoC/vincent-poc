@@ -74,7 +74,7 @@ function seedSites(array $sites): ImportBatch
     $batch = ImportBatch::create(['filename' => 'test.xlsx', 'status' => ImportBatch::STATUS_RUNNING, 'started_at' => now()]);
 
     foreach ($sites as $i => $site) {
-        DB::table('sites')->insert(array_merge([
+        DB::table('site_rows')->insert(array_merge([
             'import_id' => $batch->id,
             'source_row' => $i + 2,
             'source_no' => (string) ($i + 1),

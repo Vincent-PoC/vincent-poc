@@ -21,24 +21,44 @@ use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
- * Imports one ST licence export: reads it in chunks, applies every cleaning
- * rule, replaces the sites table and records the batch with per-rule counts.
- * Used by the evcs:import command and the admin upload.
+ * Imports one ST licence export in two steps. stage() reads it in chunks,
+ * applies every cleaning rule, stores the rows next to the live import's and
+ * compares the two; nothing public changes yet. confirm() makes it the live
+ * import ("sites" is a view of the latest completed import), discard() drops
+ * it, and rollBack() restores the import that was live before.
+ *
+ * The rows of the live import and of the one before it are kept; older rows
+ * are deleted when an import is confirmed. Used by the admin upload, and by the
+ * evcs:import command, which stages and confirms in one go.
  */
 final class LicenceImporter
 {
+    public function __construct(private readonly ImportComparison $comparison) {}
+
+    /** Stages and confirms at once (the evcs:import command). */
     public function import(string $path, string $filename): ImportBatch
     {
+        return $this->confirm($this->stage($path, $filename));
+    }
+
+    /**
+     * Reads, cleans and stores the file as a pending import, with its comparison
+     * against the live import. A pending import that was not confirmed is
+     * discarded first: there is only ever one.
+     */
+    public function stage(string $path, string $filename): ImportBatch
+    {
+        ImportBatch::where('status', ImportBatch::STATUS_PENDING)->get()->each($this->discard(...));
+
         $batch = ImportBatch::create([
             'filename' => $filename,
             'status' => ImportBatch::STATUS_RUNNING,
+            'file_hash' => hash_file('sha256', $path) ?: null,
             'started_at' => now(),
         ]);
 
         try {
             DB::transaction(function () use ($batch, $path): void {
-                DB::table('sites')->delete();
-
                 $sheet = new LicenceSheet($batch->id, $this->rowRules());
                 // Explicit type: an uploaded temp file has no .xlsx extension to go by.
                 Excel::import($sheet, $path, null, ExcelFormat::XLSX);
@@ -49,9 +69,9 @@ final class LicenceImporter
 
                 (new DuplicateLicenceRule)->apply($batch->id);
                 (new HolderAliasRule)->apply($batch->id);
-                $this->complete($batch, $sheet->rowsRead());
+                $this->finishStaging($batch, $sheet->rowsRead());
+                $batch->update(['comparison' => $this->comparison->compare($batch->refresh(), self::live())]);
             });
-            CurrentImport::forget();
         } catch (Throwable $e) {
             $batch->update([
                 'status' => ImportBatch::STATUS_FAILED,
@@ -63,6 +83,87 @@ final class LicenceImporter
         }
 
         return $batch->refresh();
+    }
+
+    /** Makes a pending import the live one and deletes the rows no longer kept. */
+    public function confirm(ImportBatch $batch): ImportBatch
+    {
+        if ($batch->status !== ImportBatch::STATUS_PENDING) {
+            throw new ImportStateConflict('Only a pending import can be confirmed');
+        }
+
+        DB::transaction(function () use ($batch): void {
+            $batch->update(['status' => ImportBatch::STATUS_COMPLETED, 'confirmed_at' => now()]);
+
+            // Keep the new live import and the one it replaces (for a roll-back).
+            $keep = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->limit(2)->pluck('id');
+            DB::table('import_issues')->whereNotIn('import_id', $keep)->delete();
+            DB::table('site_rows')->whereNotIn('import_id', $keep)->delete();
+        });
+        CurrentImport::forget();
+
+        return $batch->refresh();
+    }
+
+    /** Drops a pending import and its rows. */
+    public function discard(ImportBatch $batch): ImportBatch
+    {
+        if ($batch->status !== ImportBatch::STATUS_PENDING) {
+            throw new ImportStateConflict('Only a pending import can be discarded');
+        }
+
+        DB::transaction(function () use ($batch): void {
+            DB::table('import_issues')->where('import_id', $batch->id)->delete();
+            DB::table('site_rows')->where('import_id', $batch->id)->delete();
+            $batch->update(['status' => ImportBatch::STATUS_DISCARDED]);
+        });
+
+        return $batch->refresh();
+    }
+
+    /**
+     * Restores the import that was live before: the live one is marked rolled
+     * back, so the previous completed import is the latest again. Its rows are
+     * kept until the next confirm. Not while an import is pending: its
+     * comparison is against the live import.
+     *
+     * @return ImportBatch the import that is live again
+     */
+    public function rollBack(): ImportBatch
+    {
+        $previous = self::rollBackTarget();
+        if ($previous === null) {
+            throw new ImportStateConflict('There is no earlier import to go back to');
+        }
+        if (ImportBatch::where('status', ImportBatch::STATUS_PENDING)->exists()) {
+            throw new ImportStateConflict('Confirm or discard the pending import first');
+        }
+
+        /** @var ImportBatch $live */
+        $live = self::live();
+        $live->update(['status' => ImportBatch::STATUS_ROLLED_BACK]);
+        CurrentImport::forget();
+
+        return $previous;
+    }
+
+    /** The import a roll-back would restore: the completed one before the live one, if its rows are kept. */
+    public static function rollBackTarget(): ?ImportBatch
+    {
+        $live = self::live();
+        if ($live === null) {
+            return null;
+        }
+
+        $previous = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->where('id', '<', $live->id)->latest('id')->first();
+
+        return $previous !== null && DB::table('site_rows')->where('import_id', $previous->id)->exists() ? $previous : null;
+    }
+
+    /** The live import, read from the database (not the request cache). */
+    public static function live(): ?ImportBatch
+    {
+        return ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->first();
     }
 
     /**
@@ -86,7 +187,7 @@ final class LicenceImporter
         ];
     }
 
-    private function complete(ImportBatch $batch, int $rowsRead): void
+    private function finishStaging(ImportBatch $batch, int $rowsRead): void
     {
         // Rows affected per rule (a row with two alias fixes counts once).
         $affected = DB::table('import_issues')
@@ -113,9 +214,9 @@ final class LicenceImporter
             ->count('source_row');
 
         $batch->update([
-            'status' => ImportBatch::STATUS_COMPLETED,
+            'status' => ImportBatch::STATUS_PENDING,
             'rows_read' => $rowsRead,
-            'rows_imported' => DB::table('sites')->where('import_id', $batch->id)->count(),
+            'rows_imported' => DB::table('site_rows')->where('import_id', $batch->id)->count(),
             'issue_counts' => $counts,
             'health_score' => round(($rowsRead - $flaggedRows) / $rowsRead * 100, 1),
             'finished_at' => now(),

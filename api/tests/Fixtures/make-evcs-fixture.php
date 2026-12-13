@@ -8,6 +8,10 @@
  *   docker compose exec api php tests/Fixtures/make-evcs-fixture.php
  *
  * Expected results are asserted in tests/Feature/Import/ImportCommandTest.php.
+ *
+ * Also builds evcs-fixture-next.xlsx, a "next export" of the same register for
+ * the admin E2E test (upload, review, confirm, roll back): the last row is
+ * gone and one capacity changed, so the review shows warnings.
  */
 
 require __DIR__.'/../../vendor/autoload.php';
@@ -59,13 +63,29 @@ $rows = [
     ['ST(IP/JPE/L)12/1/16/1234', 'RECHARGE XOLUTIONS SDN BHD', 'JALAN SULTAN, 05000 ALOR SETAR', 'KEDAH', 'ALOR SETAR', '50kW DC : 1 unit', 1, 1, 0, 50, '19/2/2024 - 18/2/2034', 1, 0, 1],
 ];
 
-$sheet = (new Spreadsheet)->getActiveSheet();
-foreach ([$header, ...array_map(fn (array $row, int $i): array => [$i + 1, ...$row], $rows, array_keys($rows))] as $r => $cells) {
-    foreach (array_values($cells) as $c => $value) {
-        // Every cell is text, as in the source export.
-        $sheet->setCellValueExplicit([$c + 1, $r + 1], (string) $value, DataType::TYPE_STRING);
+/**
+ * @param  list<list<string|int>>  $rows
+ */
+function writeFixture(array $header, array $rows, string $file): void
+{
+    $sheet = (new Spreadsheet)->getActiveSheet();
+    foreach ([$header, ...array_map(fn (array $row, int $i): array => [$i + 1, ...$row], $rows, array_keys($rows))] as $r => $cells) {
+        foreach (array_values($cells) as $c => $value) {
+            // Every cell is text, as in the source export.
+            $sheet->setCellValueExplicit([$c + 1, $r + 1], (string) $value, DataType::TYPE_STRING);
+        }
     }
+
+    (new Xlsx($sheet->getParent()))->save(__DIR__.'/'.$file);
+    echo "Wrote tests/Fixtures/{$file} (".count($rows)." rows)\n";
 }
 
-(new Xlsx($sheet->getParent()))->save(__DIR__.'/evcs-fixture.xlsx');
-echo 'Wrote tests/Fixtures/evcs-fixture.xlsx ('.count($rows)." rows)\n";
+writeFixture($header, $rows, 'evcs-fixture.xlsx');
+
+$next = array_slice($rows, 0, -1);
+foreach ($next as $i => $row) {
+    if ($row[0] === 'LA 12/1/16/11(D-EVCS)') {
+        $next[$i][9] = 66;
+    }
+}
+writeFixture($header, $next, 'evcs-fixture-next.xlsx');

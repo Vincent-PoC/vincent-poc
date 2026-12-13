@@ -19,13 +19,13 @@ final class DuplicateLicenceRule
      */
     public function apply(int $importId): int
     {
-        $duplicated = DB::table('sites')
+        $duplicated = DB::table('site_rows')
             ->select('licence_no')
             ->where('import_id', $importId)
             ->groupBy('licence_no')
             ->havingRaw('count(*) > 1');
 
-        $rows = DB::table('sites')
+        $rows = DB::table('site_rows')
             ->selectRaw(
                 "import_id, source_row, ?, 'Licence number appears on more than one row', jsonb_build_object('licence_no', licence_no), now()",
                 [IssueCode::DuplicateLicence->value],

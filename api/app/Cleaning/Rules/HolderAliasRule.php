@@ -31,7 +31,7 @@ final class HolderAliasRule
         $canonical = <<<SQL
             with keyed as materialized (
                 select id, source_row, holder_name, {$key} as key
-                from sites where import_id = :import_id
+                from site_rows where import_id = :import_id
             ),
             spellings as (
                 select key, holder_name, count(*) as n from keyed group by 1, 2
@@ -65,7 +65,7 @@ final class HolderAliasRule
 
         return DB::update(<<<SQL
             {$canonical}
-            update sites s set holder_name = r.canonical
+            update site_rows s set holder_name = r.canonical
             from renamed r
             where s.id = r.id
             SQL, ['import_id' => $importId]);

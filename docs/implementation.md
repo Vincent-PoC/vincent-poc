@@ -15,7 +15,7 @@
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果送到 admin 的 CloudOps 页 `/admin/ops`；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
-| 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据 |
+| 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据；之后 `v1.1.0`、`v1.2.0`。冻结前在做：导入预览与回滚、audit logs、Charts 图表类型与图片下载，然后是 DoD 文档 |
 
 ## 和 proposal 不同的决定
 
@@ -33,6 +33,7 @@
 | 市场集中度图 | 未指定 | Overview 加一张「How concentrated is the market?」：一条横向分段长条，前 5 大持牌人 + 「Other」，各占全部充电桩台数的比例（目前前 5 大合计 51.8%）。前 5 段用分类色槽 1–5（固定顺序），Other 用灰色；10% 以上的段在下方标百分比，图例列出每一段的名称和百分比，另有表格视图。数据来自现有 `/api/stats/operators`，API 不变 | 用户要饼图。按 dataviz 规则，部分占整体用分段长条比饼图准确（长度比角度好比较），所以讨论后选了分段长条；先只做持牌人 | 2026-12-11 |
 | CloudOps 看板（测试与安全只给 admin 看） | 测试报告中心**可公开访问**（Definition of Done） | 测试、性能、安全扫描和健康检查的结果改放在看板里的 admin 页 `/admin/ops`，要登录才看得到；公开的报告站 `evcs-dashboard-reports` 停用。CI 在每次合并到 `main` 和每晚 nightly 之后，把摘要（测试数、覆盖率、k6 p95 / 错误率、Trivy / composer audit / Gitleaks、staging / production `/health`）`POST` 到 `/api/ops/reports`，用专用的 `OPS_INGEST_TOKEN` bearer token（GitHub secret，同值设在 Railway staging 和 production），不用 admin 账号；没设 token 时这个接口关闭（503）。存在 `ops_reports` 表，同一次 run 重送会覆盖，保留 90 天；admin 用 `GET /api/admin/ops` 读最新一次 main、最新一次 nightly 和最近 30 晚的 k6 趋势。完整的 Playwright 报告只留在 GitHub Actions artifact。`ops-report.yml`（取代 `publish-reports.yml`）用 `scripts/ops-summary.mjs` 生成摘要，送到 staging 和 production 两边；nightly 另外检查 production `/health`，也让 production 的 Supabase 不会因 7 天没活动而暂停。页面 `/admin/ops`：5 个状态格（测试、覆盖率、load p95、安全扫描、健康），每晚 k6 p95 趋势图（附 500 ms 目标线），测试 / k6 / 扫描与健康三张表；状态都用图标加文字 | 用户要一个只有 CloudOps 能看的安全 / 运维状态看板：扫描结果、commit 和压测数字属于内部信息，不该公开。偏离 proposal 的「可公开访问」，经用户确认 | 2026-12-11 |
 | smoke 预热 | k6 smoke p95 < 500 ms | `tests/k6/smoke.js` 先在 `setup()` 里发 10 次 `/api/ping` 预热（不计时，单次最长等 60 s），门槛只算标为 `phase:measure` 的请求（p95 < 500 ms、错误 < 1%），门槛本身不变。`ops-summary.mjs` 报告的也是计时阶段的 p95 | 刚部署或刚从休眠唤醒的 Railway 服务前几个请求很慢，加上 GitHub runner 在美国、API 在新加坡，smoke 偶尔超过 500 ms 而误报失败（staging 547 ms、v1.1.0 发布时 production 571 ms，都是 0 错误，重跑即过）。预热后本机 p95 226 ms、staging 181 ms | 2026-12-11 |
+| 导入前预览、比对与回滚 | 未提出：每次上传直接替换全部数据 | 上传后先「待确认」（`pending`）：数据写入并跑完清洗规则，但公开页面不变；同时和当前数据比对：关键数字前后对照（站点、执照、台数、装机 MW、持牌人、Health Score）、各州台数、新增 / 消失 / 改变的执照（按执照号汇总比较持牌人、州、行数、台数、容量，每类最多列 100 条，数量完整）。可疑时警告但不阻止：行数、台数或装机 MW 少 10% 以上，超过 5% 的执照消失，某州台数变成 0，Health Score 降 5 分以上。admin 看完点「导入」（`confirm`）或「丢弃」（`discard`）；和当前导入完全相同的文件（SHA-256）直接拒绝。保留当前和上一次导入的数据，可一键回滚到上一次（当前的标为 `rolled_back`）；有待确认的导入时不能回滚。实现：各次导入的行存在 `site_rows`，`sites` 改为「最新一次 completed 导入」的 view，所有读取代码不变；命令行 `evcs:import` 仍是一步完成（预览加确认） | ST 会持续发布新导出，用户要求导入时要有比对检查和预览；保留上一版是为了传错文件时能马上恢复 | 2026-12-13 |
 | 自选图表（Charts 页） | 未指定 | 公开页面 `/charts`：访客选「看什么数字」（充电桩台数、AC、DC、装机 MW、站点、执照）和「按什么分组」（州、区、持牌人、功率档、执照开始月份），可加州和功率档过滤；区和持牌人显示前 N 名（5–30）加「Other」。按月份画折线，其他画横向长条；有表格视图、放大和 CSV 下载，选择存在网址里可分享。后端 `GET /api/stats/breakdown`，分组和数字只能从固定清单选，SQL 计算并按导入缓存。KPI 规则不变：装机 MW 用容量栏，功率档来自解析后的规格、排除 `spec_unparsed`，所以功率档只能配台数（其他数字返回 422，页面上也设为不可选）；月份排除没有有效开始日期的行，空月份补 0。不做饼图和双 Y 轴；保存图表、多个数字同图写进 Future work | 用户要求让访客自己选变量生成图表，讨论后定为公开 | 2026-12-11 |
 | 卡片图标 | 未指定 | 图表和表格卡片不加图标 | 标题已说明内容，图标只是装饰，会让画面变杂 | 2026-12-11 |
 | 部署方式 | GitHub Actions + Railway CLI，`RAILWAY_TOKEN` 放在 GitHub Secrets | Railway 和 Cloudflare Pages 各自通过 GitHub 集成，从 `main` 自动部署；Railway 开启「Wait for CI」。部署成功后 `staging-smoke.yml` 对 staging 跑 k6 smoke。`main.yml` 只负责把镜像推到 GHCR | 不需要部署 token，少一个密钥；流程更简单 | 2026-12-09 |
@@ -123,6 +124,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.0.0` | 2026-12-11 | 失败，未部署：`release.yml` 的检查步骤缺少 `actions: read` 权限，查 PR 的 CI 结果时返回 HTTP 403。已修复（PR #24）。同一天 `composer audit` 发现 `laravel/framework` 13.45 的 6 个中等级别安全公告，已升级到 13.46（PR #25）。tag 不重用，下一次发布为 `v1.0.1` |
 | `v1.0.1` | 2026-12-11 | 成功：检查、部署（`release` → `a71a231`，前端上传到 `evcs-dashboard-prod`）、验证（`/api/ping` 返回该 commit、`/health`、前端指向 production API、k6 smoke）全部通过。随后在 production Admin 页导入完整文件：导入 #1，2,531 行读入、2,513 行导入，Health Score 92.5，13 个州，CORS 正常 |
 | `v1.1.0` | 2026-12-11 | 成功（验证步骤重跑一次）：带上 v1.0.1 之后的改动（Header logo 与 Log in / Log out、卡片放大与表格滚动、地图 AC 与配色缩放、市场集中度图、CloudOps 页 `/admin/ops` 与 `ops_reports` 表）。检查、部署通过，`/api/ping` 返回 `caaefab`、`/health` 正常；k6 smoke 第一次 p95 571 ms（0 错误），原因是刚部署完的冷启动加上 runner（美国）到新加坡的网络往返，只重跑验证步骤后 p95 264 ms 通过。之后 smoke 先预热再计时（见决定表「smoke 预热」）。CI 摘要随后成功送到 staging（200）和 production（201） |
+| `v1.2.0` | 2026-12-13 | 成功，一次通过：带上 smoke 预热和 Charts 页（`/api/stats/breakdown`）。smoke 先预热 10 次再计时，p95 287 ms |
 
 ## 还没做
 
@@ -132,7 +134,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 不在这次的交付范围内，之后再做：
 
-- **Admin 管理执照数据（新增、修改、停用等）**：用户 2026-12-11 提出。现在每次上传 Excel 都替换全部数据，直接改当前数据会在下次导入时消失。常见做法是另存一张「手动调整」表（新增的行、对某执照号的修改、停用标记），每次导入 Excel 后重新套用：手动行同样跑全部清洗规则、算进 Health Score，在 Explorer 标为「Manual」；新的 Excel 里出现同一执照号时以官方为准，并在导入结果里提示 admin；每一条记录谁、何时、为什么改（审计）。约 1 天。在那之前，数据以 ST 的导出为准，改数据就改 Excel 再上传。
+- **Admin 管理执照数据（新增、修改、停用等）**：用户 2026-12-11 提出。每次确认的导入都替换全部数据，直接改当前数据会在下次导入时消失。常见做法是另存一张「手动调整」表（新增的行、对某执照号的修改、停用标记），每次导入 Excel 后重新套用：手动行同样跑全部清洗规则、算进 Health Score，在 Explorer 标为「Manual」；新的 Excel 里出现同一执照号时以官方为准，并在导入结果里提示 admin；每一条记录谁、何时、为什么改（审计）。约 1 天。在那之前，数据以 ST 的导出为准，改数据就改 Excel 再上传。
 - **CloudOps 看板显示 Sentry 错误数**：需要 Sentry 的 API token（只读）存在 Railway，由 API 定时或按需读取各项目最近 24 小时 / 7 天的错误数。目前错误要到 Sentry 网站看。
 - **Charts 页保存图表、多个数字同图**：现在一次一个数字、一个分组，靠网址分享。保存需要存储和账号；多个数字同图要处理刻度不同（不用双 Y 轴，改用小倍数图或指数化）。
 - **用户自己排版**：让访客拖动、调整每个卡片的位置和大小，并记住布局。需要拖放库（如 gridstack）、按屏幕宽度保存布局和额外的测试；公开看板的访客大多只看一次，价值不高。2026-12-11 决定不做。

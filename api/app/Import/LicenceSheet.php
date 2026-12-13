@@ -84,7 +84,7 @@ final class LicenceSheet implements ToCollection, WithChunkReading
         }
 
         foreach (array_chunk($sites, 250) as $batch) {
-            DB::table('sites')->insert($batch);
+            DB::table('site_rows')->insert($batch);
         }
         foreach (array_chunk($issues, 500) as $batch) {
             DB::table('import_issues')->insert($batch);

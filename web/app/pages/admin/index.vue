@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { ImportRun } from '~/types/api'
+import type { ImportRun, ImportRunDetail, ImportRunList } from '~/types/api'
 
 useHead({ title: 'Import · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
@@ -29,44 +29,63 @@ async function signIn() {
 
 // Import history
 const history = ref<ImportRun[]>([])
+const historyMeta = ref<ImportRunList['meta']>({ live_id: null, pending_id: null, roll_back_to_id: null })
 const historyError = ref('')
 const loadingHistory = ref(false)
+// Only the latest load may update the page: an earlier one that answers later
+// would otherwise bring back a pending import that has since been replaced.
+let historyLoad = 0
 
 async function loadHistory() {
   if (!session.value) return
+  const load = ++historyLoad
   loadingHistory.value = true
   historyError.value = ''
   try {
-    history.value = (await request<{ data: ImportRun[] }>('/api/admin/imports')).data
+    const list = await request<ImportRunList>('/api/admin/imports')
+    if (load !== historyLoad) return
+    history.value = list.data
+    historyMeta.value = list.meta
+    // An upload that was never confirmed or discarded is shown for review again.
+    if (list.meta.pending_id && review.value?.id !== list.meta.pending_id) {
+      const pending = (await request<{ data: ImportRunDetail }>(`/api/admin/imports/${list.meta.pending_id}`)).data
+      if (load === historyLoad) review.value = pending
+    }
+    else if (!list.meta.pending_id) {
+      review.value = null
+    }
   }
   catch (error) {
-    historyError.value = apiErrorMessage(error)
+    if (load === historyLoad) historyError.value = apiErrorMessage(error)
   }
   finally {
-    loadingHistory.value = false
+    if (load === historyLoad) loadingHistory.value = false
   }
 }
 
 watch(() => session.value?.token, loadHistory, { immediate: true })
 
-// Upload
+// Upload: the file is staged and compared, then confirmed or discarded.
 const file = ref<File | null>(null)
 const uploading = ref(false)
 const uploadError = ref('')
-const uploaded = ref<ImportRun | null>(null)
+const review = ref<ImportRunDetail | null>(null)
+const acting = ref(false)
+const actionError = ref('')
+const outcome = ref<{ title: string, description: string } | null>(null)
 
 async function upload() {
   if (!file.value) return
   uploading.value = true
   uploadError.value = ''
-  uploaded.value = null
+  actionError.value = ''
+  outcome.value = null
+  historyLoad++
   try {
     const body = new FormData()
     body.append('file', file.value)
-    uploaded.value = (await request<{ data: ImportRun }>('/api/admin/imports', { method: 'POST', body })).data
+    review.value = (await request<{ data: ImportRunDetail }>('/api/admin/imports', { method: 'POST', body })).data
     file.value = null
-    // The public pages in this tab show the new import straight away.
-    await refreshNuxtData()
   }
   catch (error) {
     uploadError.value = apiErrorMessage(error)
@@ -77,17 +96,59 @@ async function upload() {
   }
 }
 
+const VISITOR_CACHE = 'Visitors\' browsers may keep the previous figures for up to 5 minutes.'
+
+/** Runs a confirm, discard or roll-back request, then refreshes the history and the public pages in this tab. */
+async function act(path: string, done: (run: ImportRun) => { title: string, description: string }) {
+  acting.value = true
+  actionError.value = ''
+  outcome.value = null
+  try {
+    const run = (await request<{ data: ImportRun }>(path, { method: 'POST' })).data
+    outcome.value = done(run)
+    review.value = null
+    await refreshNuxtData()
+  }
+  catch (error) {
+    actionError.value = apiErrorMessage(error)
+  }
+  finally {
+    acting.value = false
+    await loadHistory()
+  }
+}
+
+function confirmImport() {
+  if (!review.value) return
+  act(`/api/admin/imports/${review.value.id}/confirm`, run => ({
+    title: `Import #${run.id} is live`,
+    description: `${formatInt(run.rows_read)} rows read, ${formatInt(run.rows_imported)} imported, Data Health Score ${run.health_score?.toFixed(1) ?? '—'}. ${VISITOR_CACHE}`,
+  }))
+}
+
+function discardImport() {
+  if (!review.value) return
+  act(`/api/admin/imports/${review.value.id}/discard`, run => ({
+    title: `Import #${run.id} discarded`,
+    description: 'The live data has not changed.',
+  }))
+}
+
+const rollBackOpen = ref(false)
+
+function rollBack() {
+  rollBackOpen.value = false
+  act('/api/admin/imports/rollback', run => ({
+    title: `Import #${run.id} is live again`,
+    description: `The pages show the data from ${run.filename} again. ${VISITOR_CACHE}`,
+  }))
+}
+
 function duration(run: ImportRun): string {
   if (!run.finished_at) return '—'
   const seconds = (new Date(run.finished_at).getTime() - new Date(run.started_at).getTime()) / 1000
   return seconds < 1 ? '< 1 s' : `${seconds.toFixed(0)} s`
 }
-
-const STATUS = {
-  completed: { color: 'success', icon: 'i-lucide-circle-check', label: 'Completed' },
-  failed: { color: 'error', icon: 'i-lucide-circle-x', label: 'Failed' },
-  running: { color: 'neutral', icon: 'i-lucide-loader', label: 'Running' },
-} as const
 
 const columns: TableColumn<ImportRun>[] = [
   { accessorKey: 'id', header: '#' },
@@ -182,7 +243,8 @@ const columns: TableColumn<ImportRun>[] = [
         Import
       </h1>
       <p class="mt-1 text-muted">
-        Upload a new licence export from the Energy Commission. It replaces the data on every page.
+        Upload a new licence export from the Energy Commission. You review how it compares with the live data
+        before it replaces the data on every page.
       </p>
     </div>
 
@@ -208,8 +270,8 @@ const columns: TableColumn<ImportRun>[] = [
           Import a licence export
         </h2>
         <p class="mt-1 text-sm text-muted">
-          The .xlsx export of the EVCS licence register, at most 20 MB. The import takes about 10 seconds.
-          If the file is not valid, nothing changes.
+          The .xlsx export of the EVCS licence register, at most 20 MB. Reading and checking it takes about 10 seconds.
+          Nothing changes until you confirm it below.
         </p>
       </template>
 
@@ -234,7 +296,7 @@ const columns: TableColumn<ImportRun>[] = [
           :loading="uploading"
           :disabled="!file"
         >
-          {{ uploading ? 'Importing…' : 'Import' }}
+          {{ uploading ? 'Checking…' : 'Upload and check' }}
         </UButton>
       </form>
 
@@ -244,22 +306,40 @@ const columns: TableColumn<ImportRun>[] = [
         color="error"
         variant="subtle"
         icon="i-lucide-circle-alert"
-        title="The import failed"
+        title="The file was not accepted"
         :description="uploadError"
         role="alert"
       />
       <UAlert
-        v-if="uploaded"
+        v-if="outcome"
         class="mt-4"
         color="success"
         variant="subtle"
         icon="i-lucide-circle-check"
-        title="Import completed"
+        :title="outcome.title"
+        :description="outcome.description"
         role="status"
         data-testid="import-result"
-        :description="`${formatInt(uploaded.rows_read)} rows read, ${formatInt(uploaded.rows_imported)} imported, Data Health Score ${uploaded.health_score?.toFixed(1) ?? '—'}. Visitors' browsers may keep the previous figures for up to 5 minutes.`"
+      />
+      <UAlert
+        v-if="actionError"
+        class="mt-4"
+        color="error"
+        variant="subtle"
+        icon="i-lucide-circle-alert"
+        title="That did not work"
+        :description="actionError"
+        role="alert"
       />
     </UCard>
+
+    <ImportReview
+      v-if="review"
+      :run="review"
+      :busy="acting"
+      @confirm="confirmImport"
+      @discard="discardImport"
+    />
 
     <UCard
       as="section"
@@ -273,9 +353,23 @@ const columns: TableColumn<ImportRun>[] = [
         >
           Import history
         </h2>
-        <p class="mt-1 text-sm text-muted">
-          The last 50 imports, newest first. The pages show the newest completed one.
-        </p>
+        <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
+          <p class="text-sm text-muted">
+            The last 50 imports, newest first. The pages show the one marked Live.
+          </p>
+          <UButton
+            v-if="historyMeta.roll_back_to_id"
+            icon="i-lucide-undo-2"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :disabled="acting"
+            data-testid="roll-back"
+            @click="rollBackOpen = true"
+          >
+            Roll back to import #{{ historyMeta.roll_back_to_id }}
+          </UButton>
+        </div>
       </template>
       <UAlert
         v-if="historyError"
@@ -299,13 +393,22 @@ const columns: TableColumn<ImportRun>[] = [
           >{{ row.original.error }}</span>
         </template>
         <template #status-cell="{ row }">
-          <UBadge
-            :color="STATUS[row.original.status].color"
-            :icon="STATUS[row.original.status].icon"
-            variant="subtle"
-          >
-            {{ STATUS[row.original.status].label }}
-          </UBadge>
+          <div class="flex flex-wrap gap-1">
+            <UBadge
+              :color="IMPORT_STATUS[row.original.status].color"
+              :icon="IMPORT_STATUS[row.original.status].icon"
+              variant="subtle"
+            >
+              {{ IMPORT_STATUS[row.original.status].label }}
+            </UBadge>
+            <UBadge
+              v-if="row.original.id === historyMeta.live_id"
+              color="primary"
+              icon="i-lucide-radio"
+            >
+              Live
+            </UBadge>
+          </div>
         </template>
         <template #empty>
           <p class="py-8 text-center text-muted">
@@ -314,5 +417,29 @@ const columns: TableColumn<ImportRun>[] = [
         </template>
       </UTable>
     </UCard>
+    <UModal
+      v-model:open="rollBackOpen"
+      title="Roll back the live data?"
+      :description="`The pages will show import #${historyMeta.roll_back_to_id} again. Import #${historyMeta.live_id} is marked rolled back; to use it again, upload its file again.`"
+    >
+      <template #footer>
+        <div class="flex gap-3">
+          <UButton
+            icon="i-lucide-undo-2"
+            data-testid="roll-back-confirm"
+            @click="rollBack"
+          >
+            Roll back
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="outline"
+            @click="rollBackOpen = false"
+          >
+            Cancel
+          </UButton>
+        </div>
+      </template>
+    </UModal>
   </UContainer>
 </template>

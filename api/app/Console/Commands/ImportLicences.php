@@ -32,6 +32,10 @@ class ImportLicences extends Command
 
         $this->info("Import #{$batch->id}: {$batch->rows_read} rows read, {$batch->rows_imported} sites stored");
 
+        foreach ($batch->comparison['warnings'] ?? [] as $warning) {
+            $this->warn('Warning: '.$warning['message']);
+        }
+
         $counts = $batch->issue_counts ?? [];
         $this->table(['Rule', 'Rows', 'Kind'], array_map(
             fn (IssueCode $code): array => [$code->value, $counts[$code->value] ?? 0, $code->isFixed() ? 'fixed' : 'flagged'],
