@@ -6,10 +6,11 @@ import type { MaybeRefOrGetter } from 'vue'
  */
 export function useApi<T>(key: MaybeRefOrGetter<string>, path: string, query?: MaybeRefOrGetter<Record<string, unknown>>) {
   const { public: { apiBase } } = useRuntimeConfig()
+  const { track } = useSlowRequests()
 
   return useAsyncData<T>(
     () => toValue(key),
-    () => $fetch<T>(path, { baseURL: apiBase, query: toValue(query) }),
+    () => track($fetch<T>(path, { baseURL: apiBase, query: toValue(query) })),
     { watch: query === undefined ? undefined : [() => toValue(query)] },
   )
 }

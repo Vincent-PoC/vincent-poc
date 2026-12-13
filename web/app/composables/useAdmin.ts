@@ -33,6 +33,7 @@ export function apiErrorMessage(error: unknown): string {
 export function useAdmin() {
   const { public: { apiBase } } = useRuntimeConfig()
   const session = useState<AdminSession | null>('admin-session', load)
+  const { track } = useSlowRequests()
 
   function save(value: AdminSession | null) {
     session.value = value
@@ -40,14 +41,18 @@ export function useAdmin() {
     else sessionStorage.removeItem(KEY)
   }
 
-  /** Authenticated request; a 401 (expired or revoked token) signs out. */
+  /**
+   * Authenticated request; a 401 (expired or revoked token) signs out. Only reads count
+   * towards the waking-up notice: an upload is slow because of the file, not the server.
+   */
   async function request<T>(path: string, options: Parameters<typeof $fetch>[1] = {}): Promise<T> {
     try {
-      return await $fetch<T>(path, {
+      const call = $fetch<T>(path, {
         ...options,
         baseURL: apiBase,
         headers: { Accept: 'application/json', Authorization: `Bearer ${session.value?.token ?? ''}` },
       })
+      return await (!options.method || options.method === 'GET' ? track(call) : call)
     }
     catch (error) {
       if ((error as { status?: number }).status === 401) save(null)
@@ -56,12 +61,12 @@ export function useAdmin() {
   }
 
   async function login(email: string, password: string) {
-    const response = await $fetch<{ data: AdminSession }>('/api/admin/login', {
+    const response = await track($fetch<{ data: AdminSession }>('/api/admin/login', {
       method: 'POST',
       baseURL: apiBase,
       headers: { Accept: 'application/json' },
       body: { email, password },
-    })
+    }))
     save(response.data)
   }
 

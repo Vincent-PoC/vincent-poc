@@ -16,6 +16,7 @@ const ADMIN_LINKS: NavigationMenuItem[] = [
 ]
 
 const { session, logout } = useAdmin()
+const { count: slowRequests } = useSlowRequests()
 const links = computed(() => (session.value ? [...PUBLIC_LINKS, ...ADMIN_LINKS] : PUBLIC_LINKS))
 
 async function logOut() {
@@ -75,6 +76,26 @@ watch(() => route.path, showActiveTab)
         </div>
       </UContainer>
     </header>
+
+    <div
+      role="status"
+      aria-live="polite"
+    >
+      <UContainer
+        v-if="slowRequests > 0"
+        class="pt-4"
+      >
+        <UAlert
+          data-testid="waking-up"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-loader-circle"
+          :ui="{ icon: 'animate-spin motion-reduce:animate-none' }"
+          title="The server is waking up"
+          description="It sleeps after a while without visitors. The first request can take up to half a minute; the page fills in by itself."
+        />
+      </UContainer>
+    </div>
 
     <main class="flex-1 min-h-[calc(100dvh-3.5rem)]">
       <slot />
