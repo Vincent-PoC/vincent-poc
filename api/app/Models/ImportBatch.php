@@ -17,6 +17,9 @@ use Illuminate\Support\Carbon;
  * @property array<string, int>|null $issue_counts
  * @property string|null $health_score
  * @property string|null $error
+ * @property string|null $file_hash
+ * @property array<string, mixed>|null $comparison
+ * @property Carbon|null $confirmed_at
  * @property Carbon $started_at
  * @property Carbon|null $finished_at
  */
@@ -24,7 +27,16 @@ class ImportBatch extends Model
 {
     public const STATUS_RUNNING = 'running';
 
+    /** Staged: rows stored and compared, waiting for the admin to confirm or discard. */
+    public const STATUS_PENDING = 'pending';
+
+    /** Confirmed. The latest completed import is the live one. */
     public const STATUS_COMPLETED = 'completed';
+
+    /** Was live until the admin restored the import before it. */
+    public const STATUS_ROLLED_BACK = 'rolled_back';
+
+    public const STATUS_DISCARDED = 'discarded';
 
     public const STATUS_FAILED = 'failed';
 
@@ -32,7 +44,7 @@ class ImportBatch extends Model
 
     protected $fillable = [
         'filename', 'status', 'rows_read', 'rows_imported', 'issue_counts',
-        'health_score', 'error', 'started_at', 'finished_at',
+        'health_score', 'error', 'file_hash', 'comparison', 'started_at', 'finished_at', 'confirmed_at',
     ];
 
     protected function casts(): array
@@ -42,6 +54,8 @@ class ImportBatch extends Model
             'health_score' => 'decimal:1',
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
+            'comparison' => 'array',
+            'confirmed_at' => 'datetime',
         ];
     }
 
@@ -63,6 +77,7 @@ class ImportBatch extends Model
             'error' => $batch->error,
             'started_at' => $batch->started_at->toIso8601String(),
             'finished_at' => $batch->finished_at?->toIso8601String(),
+            'confirmed_at' => $batch->confirmed_at?->toIso8601String(),
         ];
     }
 

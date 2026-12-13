@@ -8,9 +8,12 @@ import { expect, test } from '@playwright/test'
 
 const email = process.env.E2E_ADMIN_EMAIL
 const password = process.env.E2E_ADMIN_PASSWORD
-const fixture = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fixture.xlsx', import.meta.url))
+// The stack holds the fixture import; this is a later export of the same
+// register (one licence gone, one capacity changed). The test ends by rolling
+// back, so the other tests still see the fixture.
+const nextExport = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fixture-next.xlsx', import.meta.url))
 
-test('admin logs in from the header, imports the export, sees the history and logs out', async ({ page }) => {
+test('admin logs in, reviews a new export, imports it, rolls back and logs out', async ({ page }) => {
   test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
 
   await page.goto('/')
@@ -31,13 +34,32 @@ test('admin logs in from the header, imports the export, sees the history and lo
   await expect(nav.getByRole('link', { name: 'Import' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Log in' })).toHaveCount(0)
 
-  await page.locator('input[type="file"]').setInputFiles(fixture)
-  await page.getByRole('button', { name: 'Import' }).click()
-  await expect(page.getByTestId('import-result')).toContainText(/rows read/, { timeout: 60_000 })
+  // Upload: the file is checked and compared, nothing is live yet.
+  await page.locator('input[type="file"]').setInputFiles(nextExport)
+  await page.getByRole('button', { name: 'Upload and check' }).click()
+  const review = page.getByTestId('import-review')
+  await expect(review).toContainText('evcs-fixture-next.xlsx', { timeout: 60_000 })
+  await expect(page.getByTestId('import-warnings')).toContainText('not in the new file')
+  await expect(page.getByTestId('review-licences')).toContainText(/[\d,]+ no longer in the file/)
+  await expect(page.getByTestId('review-totals')).toContainText('Charging units')
 
   const history = page.getByRole('region', { name: 'Import history' })
-  await expect(history.locator('tbody tr').first()).toContainText('evcs-fixture.xlsx')
-  await expect(history.locator('tbody tr').first()).toContainText('Completed')
+  const newest = history.locator('tbody tr').first()
+  await expect(newest).toContainText('Awaiting review')
+
+  // Confirm: it becomes the live import.
+  await page.getByTestId('confirm-import').click()
+  await expect(page.getByTestId('import-result')).toContainText(/is live/)
+  await expect(review).toHaveCount(0)
+  await expect(newest).toContainText('Completed')
+  await expect(newest).toContainText('Live')
+
+  // Roll back to the fixture import.
+  await page.getByTestId('roll-back').click()
+  await page.getByTestId('roll-back-confirm').click()
+  await expect(page.getByTestId('import-result')).toContainText(/is live again/)
+  await expect(newest).toContainText('Rolled back')
+  await expect(history.locator('tbody tr', { hasText: 'Live' })).toHaveCount(1)
 
   // The token survives a reload of the tab (sessionStorage), then Log out ends it.
   await page.reload()

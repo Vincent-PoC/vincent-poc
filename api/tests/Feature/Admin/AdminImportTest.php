@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->admin = User::factory()->create();
 });
 
-it('imports an uploaded workbook and returns the batch', function () {
+it('stages an uploaded workbook for review without changing the live data', function () {
     $this->actingAs($this->admin, 'sanctum');
 
     $response = $this->post('/api/admin/imports', ['file' => fixtureUpload()], ['Accept' => 'application/json'])
@@ -30,16 +30,22 @@ it('imports an uploaded workbook and returns the batch', function () {
     expect($response->json('data'))->toMatchArray([
         'id' => $batch->id,
         'filename' => 'EVCS_Full_Data_Export.xlsx',
-        'status' => 'completed',
+        'status' => 'pending',
         'rows_read' => 16,
         'rows_imported' => 15,
         'health_score' => 50.0,
         'error' => null,
+        'confirmed_at' => null,
     ])
         ->and($response->json('data.issue_counts.exact_duplicate'))->toBe(1)
-        ->and(Site::count())->toBe(15);
+        ->and($response->json('data.comparison.against_import_id'))->toBeNull()
+        ->and($response->json('data.comparison.totals.rows'))->toBe(['before' => null, 'after' => 15])
+        ->and(Site::count())->toBe(0);
 
-    // The public endpoints now serve the new import.
+    // Nothing public changes until it is confirmed.
+    $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', null);
+
+    $this->postJson("/api/admin/imports/{$batch->id}/confirm")->assertOk()->assertJsonPath('data.status', 'completed');
     $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', $batch->id)->assertJsonPath('data.sites', 15);
 });
 
@@ -106,7 +112,8 @@ it('lists the import history, newest first', function () {
 
     expect(array_column($data, 'status'))->toBe(['failed', 'completed'])
         ->and($data[0])->toMatchArray(['filename' => 'bad.xlsx', 'error' => 'boom', 'health_score' => null, 'finished_at' => null])
-        ->and($data[1])->toHaveKeys(['id', 'filename', 'status', 'rows_read', 'rows_imported', 'issue_counts', 'health_score', 'error', 'started_at', 'finished_at']);
+        ->and($data[1])->toHaveKeys(['id', 'filename', 'status', 'rows_read', 'rows_imported', 'issue_counts', 'health_score', 'error', 'started_at', 'finished_at', 'confirmed_at'])
+        ->and($data[1])->not->toHaveKey('comparison');
 });
 
 it('is not cached by browsers', function () {
@@ -114,3 +121,12 @@ it('is not cached by browsers', function () {
 
     expect($this->getJson('/api/admin/imports')->headers->get('Cache-Control'))->not->toContain('public');
 });
+
+it('needs the admin token to review imports', function (string $method, string $uri) {
+    $this->json($method, $uri)->assertUnauthorized();
+})->with([
+    ['GET', '/api/admin/imports/1'],
+    ['POST', '/api/admin/imports/1/confirm'],
+    ['POST', '/api/admin/imports/1/discard'],
+    ['POST', '/api/admin/imports/rollback'],
+]);

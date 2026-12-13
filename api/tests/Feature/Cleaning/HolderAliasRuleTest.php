@@ -19,7 +19,7 @@ it('merges spelling variants into the most common spelling', function () {
 
     expect((new HolderAliasRule)->apply($batch->id))->toBe(2);
 
-    expect(DB::table('sites')->orderBy('source_row')->pluck('holder_name')->all())->toBe([
+    expect(DB::table('site_rows')->orderBy('source_row')->pluck('holder_name')->all())->toBe([
         'EV CONNECTION SDN BHD',
         'EV CONNECTION SDN BHD',
         'EV CONNECTION SDN BHD',
@@ -42,7 +42,7 @@ it('breaks ties with the alphabetically first spelling', function () {
 
     (new HolderAliasRule)->apply($batch->id);
 
-    expect(DB::table('sites')->distinct()->pluck('holder_name')->all())->toBe(['NZ WHEELS SDN BHD']);
+    expect(DB::table('site_rows')->distinct()->pluck('holder_name')->all())->toBe(['NZ WHEELS SDN BHD']);
 });
 
 it('leaves companies with a single spelling alone', function () {

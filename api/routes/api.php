@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\ImportConfirmController;
+use App\Http\Controllers\Admin\ImportDiscardController;
 use App\Http\Controllers\Admin\ImportIndexController;
+use App\Http\Controllers\Admin\ImportRollBackController;
+use App\Http\Controllers\Admin\ImportShowController;
 use App\Http\Controllers\Admin\ImportStoreController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
@@ -57,6 +61,10 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::get('/me', MeController::class)->name('me');
         Route::get('/imports', ImportIndexController::class)->name('imports.index');
         Route::post('/imports', ImportStoreController::class)->name('imports.store');
+        Route::post('/imports/rollback', ImportRollBackController::class)->name('imports.rollback');
+        Route::get('/imports/{import}', ImportShowController::class)->whereNumber('import')->name('imports.show');
+        Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
+        Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
         Route::get('/ops', OpsSummaryController::class)->name('ops');
     });
 });
