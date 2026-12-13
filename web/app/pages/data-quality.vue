@@ -281,6 +281,7 @@ function showRule(code: FlagCode) {
             </p>
             <UPagination
               v-model:page="page"
+              aria-label="Issue record pages"
               :total="issueMeta.total"
               :items-per-page="issueMeta.per_page"
               :sibling-count="1"
