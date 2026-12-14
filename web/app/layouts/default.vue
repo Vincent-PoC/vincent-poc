@@ -11,13 +11,21 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
 // Shown only to the logged-in admin.
 const ADMIN_LINKS: NavigationMenuItem[] = [
   { label: 'Import', to: '/admin', icon: 'i-lucide-upload', exact: true },
-  { label: 'Ops', to: '/admin/ops', icon: 'i-lucide-activity' },
   { label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' },
 ]
+// The main admin only.
+const OWNER_LINKS: NavigationMenuItem[] = [
+  { label: 'Ops', to: '/admin/ops', icon: 'i-lucide-activity' },
+  { label: 'Users', to: '/admin/users', icon: 'i-lucide-users' },
+]
 
-const { session, logout } = useAdmin()
+const { session, isOwner, logout, refreshRole } = useAdmin()
 const { count: slowRequests } = useSlowRequests()
-const links = computed(() => (session.value ? [...PUBLIC_LINKS, ...ADMIN_LINKS] : PUBLIC_LINKS))
+const links = computed(() => {
+  if (!session.value) return PUBLIC_LINKS
+  return [...PUBLIC_LINKS, ...ADMIN_LINKS, ...(isOwner.value ? OWNER_LINKS : [])]
+})
+onMounted(refreshRole)
 
 async function logOut() {
   await logout()

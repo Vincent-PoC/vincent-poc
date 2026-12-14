@@ -139,7 +139,7 @@ it('renders the report as Markdown', function () {
 it('shows the report to the admin only', function () {
     $this->getJson('/api/admin/ops/digest')->assertUnauthorized();
 
-    $this->actingAs(User::factory()->create(), 'sanctum')
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum')
         ->getJson('/api/admin/ops/digest?period=weekly')
         ->assertOk()
         ->assertJsonPath('data.period', 'weekly')
@@ -148,14 +148,14 @@ it('shows the report to the admin only', function () {
 });
 
 it('rejects an unknown period', function () {
-    $this->actingAs(User::factory()->create(), 'sanctum')
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum')
         ->getJson('/api/admin/ops/digest?period=monthly')
         ->assertUnprocessable();
 });
 
 it('lets the admin email the report, and records it', function () {
     Mail::fake();
-    $admin = User::factory()->create();
+    $admin = User::factory()->owner()->create();
 
     $this->actingAs($admin, 'sanctum')->postJson('/api/admin/ops/digest/send', ['period' => 'daily'])
         ->assertOk()->assertJsonPath('data.sent', true);
@@ -172,7 +172,7 @@ it('answers 503 to the admin while email is not set up', function () {
     Mail::fake();
     config(['mail.default' => 'smtp', 'mail.mailers.smtp.password' => '']);
 
-    $this->actingAs(User::factory()->create(), 'sanctum')->postJson('/api/admin/ops/digest/send', ['period' => 'daily'])
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum')->postJson('/api/admin/ops/digest/send', ['period' => 'daily'])
         ->assertServiceUnavailable();
     Mail::assertNothingSent();
 });

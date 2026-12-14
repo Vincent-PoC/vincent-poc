@@ -4,12 +4,12 @@ import type { OpsData, OpsK6, OpsStatus, OpsSuite, OpsTrendPoint } from '~/types
 
 useHead({ title: 'Ops · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, request } = useAdmin()
+const { session, isOwner, request } = useAdmin()
 const theme = useChartTheme()
 
-// Admin only: without a session, go to the log-in page.
-watch(() => session.value, (s) => {
-  if (!s) navigateTo('/admin')
+// Main admin only: without a session, or as another admin, go to the Import page.
+watch([() => session.value, isOwner], ([s, owner]) => {
+  if (!s || (s.user.role && !owner)) navigateTo('/admin')
 }, { immediate: true })
 
 const data = ref<OpsData | null>(null)

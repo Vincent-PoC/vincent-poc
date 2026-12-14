@@ -79,5 +79,20 @@ export function useAdmin() {
     }
   }
 
-  return { session: readonly(session), login, logout, request }
+  /** The main admin: sees Ops and manages the other accounts. */
+  const isOwner = computed(() => session.value?.user.role === 'owner')
+
+  /** A session saved before roles existed has none: ask the API once. */
+  async function refreshRole() {
+    if (!session.value || session.value.user.role) return
+    try {
+      const me = await request<{ data: AdminSession['user'] }>('/api/admin/me')
+      if (session.value) save({ ...session.value, user: me.data })
+    }
+    catch {
+      // A 401 already signed out; anything else leaves the session as it is.
+    }
+  }
+
+  return { session: readonly(session), isOwner, login, logout, request, refreshRole }
 }

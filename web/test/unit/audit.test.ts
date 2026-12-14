@@ -18,6 +18,12 @@ describe('describeDetails', () => {
     expect(describeDetails(entry({ filename: 'x.xlsx', reason: 'Missing column(s): AC' }))).toBe('x.xlsx · Missing column(s): AC')
   })
 
+  it('summarises account changes', () => {
+    expect(describeDetails({ ...entry({ name: 'Aisyah' }), action: 'user.created' })).toBe('Aisyah')
+    expect(describeDetails({ ...entry({ from: 'Aisyah', to: 'Aisyah Rahman' }), action: 'user.updated' })).toBe('Name: Aisyah → Aisyah Rahman')
+    expect(describeDetails({ ...entry({ reason: 'account disabled' }), action: 'login.failed' })).toBe('account disabled')
+  })
+
   it('is empty without details', () => {
     expect(describeDetails(entry(null))).toBe('')
   })
@@ -25,7 +31,7 @@ describe('describeDetails', () => {
 
 describe('AUDIT_ACTIONS', () => {
   it('labels every action the API knows', () => {
-    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command']
+    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.disabled', 'user.enabled']
     for (const code of codes) {
       expect(AUDIT_ACTIONS[code].label).not.toBe('')
       expect(AUDIT_ACTIONS[code].icon).toMatch(/^i-lucide-/)

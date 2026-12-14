@@ -30,6 +30,7 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => User::ROLE_ADMIN,
         ];
     }
 
@@ -41,5 +42,16 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /** The main admin: sees Ops and manages the other accounts. */
+    public function owner(): static
+    {
+        return $this->state(fn (array $attributes) => ['role' => User::ROLE_OWNER]);
+    }
+
+    public function disabled(): static
+    {
+        return $this->state(fn (array $attributes) => ['disabled_at' => now()]);
     }
 }
