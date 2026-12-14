@@ -139,6 +139,9 @@ Every chart has a **Table** view with the same numbers, an expand button and a *
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
 The footer gives the data source, the import date, and the Sabah / Sarawak note. Before the first
 import the page says there is no data yet.
+While the JavaScript loads, a loading screen shows the logo; when an API read takes longer than
+3 seconds (Railway waking from idle), a "The server is waking up" notice appears under the header
+until every pending read has answered.
 
 The Explorer keeps its filters in the URL (`/explorer?state=SELANGOR&band=dc_over_180&sort=units&dir=desc`),
 so a view can be shared, and the Map links into it.

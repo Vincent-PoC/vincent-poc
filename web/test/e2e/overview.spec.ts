@@ -72,3 +72,15 @@ test('market concentration shows the top 5 holders and Other', async ({ page }) 
   await expect(rows.last()).toContainText(/Other \(\d+ holders\)/)
   expect(await rows.count()).toBeLessThanOrEqual(6)
 })
+
+test('a slow API shows the waking-up notice until the data arrives', async ({ page }) => {
+  await page.route('**/api/stats/overview', async (route) => {
+    await new Promise(resolve => setTimeout(resolve, 4500))
+    await route.continue()
+  })
+  await page.goto('/')
+  const notice = page.getByTestId('waking-up')
+  await expect(notice).toBeVisible({ timeout: 10_000 })
+  await expect(notice).toContainText('The server is waking up')
+  await expect(notice).toBeHidden({ timeout: 20_000 })
+})
