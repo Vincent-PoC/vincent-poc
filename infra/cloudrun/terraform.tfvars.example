@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (gitignored) and fill in. No secrets go here.
+project_id           = "your-gcp-project-id"
+cors_allowed_origins = "https://evcs-dashboard-prod.pages.dev,http://localhost:3000"
+# region       = "asia-southeast1"
+# service_name = "evcs-api"
+# environment  = "production"

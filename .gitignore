@@ -24,3 +24,11 @@ Thumbs.db
 
 # Local-only notes
 KICKOFF_PROMPT.md
+
+# Terraform (infra/cloudrun)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl

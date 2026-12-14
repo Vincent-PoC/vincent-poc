@@ -19,7 +19,8 @@ Prefer the smallest change that meets the task. Don't add packages, layers or ab
 - `api/`: Laravel 13, PHP 8.4. Container image `serversideup/php:8.4-fpm-nginx`. Postgres (Supabase in prod) via the `pgsql` driver. Sanctum for admin auth only. Scramble for OpenAPI. `maatwebsite/excel` with chunk reading. spatie/laravel-health for `/health`.
 - `web/`: Nuxt 4 + Vue 3 + TypeScript, `ssr: false`, built with `nuxt generate` and deployed as static files to Cloudflare Pages. Nuxt UI / Tailwind, ECharts via vue-echarts.
 - `docker-compose.yml` at the root runs api + postgres (+ web dev server) locally and in CI.
-- `tests/k6/`: k6 scripts. `infra/cloudrun/`: Terraform for Cloud Run, kept as a migration path and **disabled by default**.
+- `tests/k6/`: k6 scripts. `infra/cloudrun/`: Terraform for Cloud Run plus `.github/workflows/cloudrun-deploy.yml` (manual, only when the variable `CLOUDRUN_ENABLED` is `true`), kept as a migration path and **disabled by default**.
+- `docs/runbook.md`: what to do when something breaks, and the pre-demo checklist. Keep it current when operations change.
 - `.github/workflows/`: `pr.yml`, `main.yml`, `release.yml`, `nightly.yml`.
 
 ## Commands

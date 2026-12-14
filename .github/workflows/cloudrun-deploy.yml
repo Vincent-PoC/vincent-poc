@@ -1,0 +1,96 @@
+name: Cloud Run deploy (migration path, off by default)
+
+# Deploys a released version of the API to Google Cloud Run instead of Railway.
+# Does nothing unless the repository variable CLOUDRUN_ENABLED is "true", and
+# runs only by hand (Actions → Cloud Run deploy → Run workflow), so it costs no
+# Actions minutes while unused. Setup: infra/cloudrun/README.md.
+#
+# It reuses the image main.yml pushed to GHCR for the tag's commit
+# (sha-<commit>): copies it to Artifact Registry, points the Cloud Run service
+# at it, and waits for /api/ping to report the commit, then checks /health.
+#
+# Needs the repository variables GCP_PROJECT_ID, GCP_REGION, CLOUDRUN_SERVICE,
+# GCP_WORKLOAD_IDENTITY_PROVIDER and GCP_DEPLOY_SERVICE_ACCOUNT (Terraform
+# output github_variables). No Google key is stored: it signs in with OIDC.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing v* tag to deploy
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+concurrency:
+  group: cloudrun-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy the tag's image to Cloud Run
+    if: vars.CLOUDRUN_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ inputs.tag }}
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE: ${{ vars.CLOUDRUN_SERVICE }}
+      PROJECT: ${{ vars.GCP_PROJECT_ID }}
+    steps:
+      - name: Resolve the tag to its commit
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9] ]] || { echo "::error::Not a v* tag: $TAG"; exit 1; }
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$TAG" --jq .sha)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$TAG is $sha"
+
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Copy the image from GHCR to Artifact Registry
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          src="ghcr.io/${GITHUB_REPOSITORY,,}-api:sha-$SHA"
+          dst="$REGION-docker.pkg.dev/$PROJECT/evcs/api:$SHA"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker pull "$src"
+          docker tag "$src" "$dst"
+          docker push "$dst"
+          echo "IMAGE=$dst" >> "$GITHUB_ENV"
+
+      - name: Point the service at the image
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gcloud run services update "$SERVICE" --region "$REGION" --image "$IMAGE" \
+            --update-env-vars "RAILWAY_GIT_COMMIT_SHA=$SHA"
+
+      - name: Wait for /api/ping to report the commit, then check /health
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          url=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
+          for _ in $(seq 1 30); do
+            if curl -fsS --max-time 20 "$url/api/ping" | grep -q "\"commit\":\"$SHA\""; then
+              echo "Cloud Run serves $SHA at $url"
+              curl -fsS --max-time 30 "$url/health"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::$url/api/ping did not report $SHA in 5 minutes"
+          exit 1
