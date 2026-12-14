@@ -32,6 +32,12 @@ async function load() {
 }
 watch(() => session.value?.token, load, { immediate: true })
 
+const digestCard = ref<{ load: () => Promise<void> } | null>(null)
+function refresh() {
+  load()
+  digestCard.value?.load()
+}
+
 const main = computed(() => data.value?.main?.summary)
 const nightly = computed(() => data.value?.nightly?.summary)
 const trend = computed(() => data.value?.trend ?? [])
@@ -166,7 +172,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
           Operations
         </h1>
         <p class="mt-1 text-muted">
-          Tests, performance, security scans and health, as CI last reported them. Admin only.
+          Tests, performance, security scans and health, as CI last reported them, and the daily and weekly report. Admin only.
         </p>
       </div>
       <UButton
@@ -174,7 +180,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         color="neutral"
         variant="outline"
         :loading="loading"
-        @click="load"
+        @click="refresh"
       >
         Refresh
       </UButton>
@@ -349,5 +355,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         </UTable>
       </UCard>
     </template>
+
+    <OpsDigestCard ref="digestCard" />
   </UContainer>
 </template>
