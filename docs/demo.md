@@ -1,0 +1,141 @@
+# Demo 准备（2026-12-22）
+
+给演示者用的流程稿：每一段打开什么、点什么、说什么（英文那句可以直接照着讲），以及评审可能问的问题。
+总长约 **15 分钟 + 问答**。数字来自 production 当前的导入（2026-12-11 导入的 ST 导出）；如果 demo 前重新导入过，先在 Overview 上核对一遍。
+
+出问题时的处理方法在 [runbook.md](runbook.md)。
+
+## 前一天
+
+- [ ] 用 **staging** 把整个流程完整走一遍，尤其是上传那一段（staging 的数据可能是旧的：先在 staging 的 Import 页上传一次完整 Excel，确认生效，就和 production 一样了）。
+- [ ] 确认电脑里有这两个文件（都不在 git 里）：
+  - `api/storage/app/private/imports/EVCS_Full_Data_Export.xlsx`：完整导出
+  - `api/storage/app/private/imports/demo-next-export.xlsx`：demo 用的「下一次导出」，删掉了 Perlis 的 2 行，3 个执照的容量各加 60 kW。不见了就重新生成：`docker compose exec api php -d memory_limit=1G tests/Fixtures/make-demo-export.php`
+- [ ] Ops 页：上一晚的 nightly 有跑，所有格子都是 ✓。没跑的话手动跑一次（runbook「The nightly did not run」）。
+- [ ] Sentry 两个项目没有新的 issue。
+
+## 当天，开始前 15–30 分钟
+
+照 runbook 的「Before a demo」做，另外：
+
+- [ ] 打开 `<production API>/health`，等到 200，API 就醒了。
+- [ ] 浏览器开两个窗口：
+  1. **公开页面**：https://evcs-dashboard-prod.pages.dev ，未登录，浅色模式，缩放 110%
+  2. **admin**：同一个网址，已登录，先打开 Import 页
+- [ ] 每个页面先点开一次，让浏览器缓存好代码。
+- [ ] 关掉通知，准备好 README 的架构图（GitHub 上打开 README → Architecture）。
+
+## 流程
+
+### 1. 开场（1 分钟）
+
+> "Suruhanjaya Tenaga publishes its EV charging licence register only as a Looker Studio export. I turned that export into a public dashboard: it cleans the data, explains what it fixed, and answers three questions — where the chargers are, who builds them, and how much of it is fast charging."
+
+说明范围：半岛 11 个州加吉隆坡、布城，共 13 个；Sabah 和 Sarawak 不在能源委员会的管辖范围，所以不在数据里，页面上也写明了（不是显示成 0）。
+
+### 2. Overview（2.5 分钟）
+
+打开 **Overview**。
+
+- 关键数字：**2,513 个站点、2,488 张执照、6,087 台充电桩（AC 4,901 / DC 1,186）、DC 占 19.5%、装机 208.26 MW、310 个持牌人**。
+- **市场集中度**：前 5 大持牌人占全部台数的 **51.8%**，最大的 ChargeHere 一家 17.0%。
+  > "Half of all charging units belong to five companies."
+- **各州**：吉隆坡 1,966 台，比 Selangor 的 1,934 台还多，但 Selangor 的装机容量更大（61.0 MW 对 50.7 MW）：吉隆坡以 AC 慢充为主。
+- **功率档**：最多的是 22 kW AC（2,953 台，51%）；180 kW 以上的超快充只有 **170 台（2.9%）**。另外有 300 台规格读不出，没有分档，图下有写。
+  > "Fast charging is still rare: fewer than 3 % of units are above 180 kW."
+- **趋势**：新执照在 2024 年 7 月达到高峰（一个月 106 个站点），之后每月仍有约 40–100 个。
+- 顺手示范：**Table** 切换（同样的数字，给读屏软件和不看颜色的人），**放大**，**下载 PNG**（图片里有标题、来源和数据日期）。
+
+### 3. Map（1.5 分钟）
+
+打开 **Map**。
+
+- 先看 **Units**：吉隆坡、Selangor、Penang 最深。
+- 切到 **DC units**，再看排名或表格里的 DC 占比：东海岸反而高——Kelantan 71%、Terengganu 62%，吉隆坡只有 11.5%。
+  > "In the cities most chargers are slow AC ones at offices and malls; outside them, licences are mostly DC fast chargers, likely along highways."
+  - 要补一句：Kelantan 只有 21 台、Terengganu 34 台，数量少，比例看看就好。
+- 滚轮放大到吉隆坡和布城，点 **Reset view**。
+- 点 **Selangor** → 直接跳到 Explorer，已经按 Selangor 过滤。
+
+### 4. Explorer（1.5 分钟）
+
+- 网址里有 `?state=SELANGOR`：过滤条件可以直接分享。
+- 按 **Units** 排序，搜索一个持牌人（例如 `ChargeHere`）。
+- 指出行上的标记：黄色 ⚠ 是还在的问题，灰色 🔧 是导入时已修正的；展开一行看原始规格和它在 Excel 里的行号。
+- **Export CSV**：导出的就是当前过滤后的行。
+
+### 5. Charts（1.5 分钟）
+
+- 选 **Licence holder · Top 5 · As: Share of total**：和 Overview 的集中度一样，但这里访客可以自己组合。
+- 改成按 **Licence start month**，类型自动变成折线；选 **Cumulative line**：累计曲线一路上升到约 2,480 张（有效期读不出的 16 行不计入趋势）。
+- 打开 **As** 下拉，指出灰掉的选项和原因（例如执照数不能相加，所以不能看占比）。
+  > "The builder only offers charts that are honest for the data: no pie charts, no dual axes."
+- 复制网址：别人打开就是同一张图。下载 PNG。
+
+### 6. Data Quality（2 分钟）
+
+- **Data Health Score 92.5**：没有未解决问题的原始行所占的比例。读入 2,531 行，去掉 18 行完全重复，导入 2,513 行。
+- **224 个仍标记的问题**（程序不敢猜的）和 **203 个导入时已修正的**（名称合并 169、执照号格式 27、有效期格式 7）。
+- 点 **kW mismatch**（25 行）：例如规格加起来 22 kW、容量栏写 220 kW。
+  > "When the two disagree, installed MW always uses the capacity column, never the parsed spec — that rule is written down and tested."
+- 每条清洗规则都是一个独立的类，有自己的单元测试。
+
+### 7. Admin：导入一个新的导出（3 分钟）
+
+切到 **admin 窗口**（已登录）。
+
+1. **Import** 页 → 上传 `demo-next-export.xlsx`。
+2. 预览会显示：
+   - 站点 2,513 → 2,511、执照 2,488 → 2,486、台数 6,087 → 6,085、装机 208.26 → 208.14 MW、Health Score 92.5 → 92.4
+   - **警告：No charging units in the new file for: Perlis**
+   - 执照变化：**2 个消失**（Perlis）、**3 个改变**（容量 +60 kW）
+   > "A new export never goes live on its own. The admin sees what changed, and anything suspicious — a state disappearing, a big drop — is flagged before it can replace the data."
+3. 点 **Discard**。公开窗口刷新：数字没变。
+4. （可选）再上传一次完整 Excel：会被拒绝，"identical to the live import"。
+5. 打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
+6. 打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。
+
+> 不要在 demo 里点 **Import this file** 或 **Roll back**：会真的替换 production 的数据。真要示范，在 staging 上做。
+
+### 8. 工程部分（1.5 分钟）
+
+打开 GitHub 上的 README → **Architecture**。
+
+- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.3.0`。
+- 每个 PR：Pest、Vitest、Playwright、k6 smoke、Trivy、Gitleaks、`composer audit` 全部通过才能 merge。
+- 性能：本机 200 个并发用户 p95 **37 ms**（目标 < 500 ms）。
+- 无障碍：axe 8 个页面浅色深色都是 0 个问题，Lighthouse 无障碍 100。
+- 成本：全部用免费方案，Railway 每月约 1–2 美元，在 5 美元的免费额度内。Railway 不能用时，`infra/cloudrun/` 里有现成的 Cloud Run 迁移路径。
+- 出问题怎么办：`docs/runbook.md`。
+
+### 9. 收尾（30 秒）
+
+> "Next steps would be letting the admin correct individual licences on top of the official export — kept separate, so the next import never silently overwrites them — and population data per state for fairer comparisons."
+
+## 评审可能问的问题
+
+| 问题 | 回答要点 |
+| --- | --- |
+| 为什么没有 Sabah 和 Sarawak？ | 两州的电力供应不归能源委员会管，ST 的执照名单里没有。页面写明「不在数据内」，不显示为 0 |
+| 208 MW 是怎么算的？ | 「KAPASITI PEPASANGAN(kW)」这一栏的总和 ÷ 1000。规格文字解析出来的 kW 只用来分功率档，不算 MW；两者对不上的 25 行标为 kW mismatch |
+| 站点和执照为什么不一样？ | 站点 = 去掉完全重复后的行（2,513）；执照 = 不同的执照号（2,488）。有 50 行共用执照号，都保留 |
+| Health Score 怎么算？ | 原始行里没有未解决问题的比例。导入时已修正的问题不扣分 |
+| ST 发了新的导出怎么办？ | admin 上传 → 预览和比对 → 有警告时要确认 → 生效；错了可以回滚一步。每一步都记进 Audit log。第 7 段就是在示范这个 |
+| admin 能不能直接改数据？ | 现在不能，有意这样设计：数据以官方导出为准。下一步的设计是把手动更正另外存，每次导入后重新套用，和官方冲突时以官方为准并提醒（写在 Future work） |
+| 能承受多少流量？ | 本机 200 并发 p95 37 ms、300 并发突增也没有错误。每晚在 GitHub runner 上跑 80 / 120 并发（runner 只有 2 核，跑 200 会排队变慢但不出错），结果都在 Ops 页 |
+| 安全怎么做？ | 公开接口只读、限流 120 次/分钟、CORS 只允许自己的前端；admin 用 Sanctum token（8 小时）、登录限 5 次/分钟；CI 用另一个只能写报告的 token；每个 PR 和每晚扫镜像（Trivy）、依赖（`composer audit`、Dependabot）、密钥（Gitleaks）；密钥只放在 Railway / GitHub / Cloudflare |
+| 为什么选 Railway / Cloudflare / Supabase？ | 都不用绑信用卡，免费额度够用，staging 和 production 各一套也只要每月 1–2 美元。都是容器和静态文件，要换云就用 `infra/cloudrun/` |
+| 为什么前端是纯静态，不用 SSR？ | 所有数据都来自公开 API，没有需要在服务器上渲染的内容；静态文件放在 Cloudflare 上，又快又免费，也不用多管一台服务器 |
+| 第一次打开为什么慢？ | Railway 闲置会休眠，第一个请求要等它醒来；页面会显示「The server is waking up」。要常驻需要付费方案 |
+| 为什么不用饼图？ | 人眼比较角度不准，切片一多就分不清；占比用一条分段长条，每段直接标百分比 |
+| 测试覆盖多少？ | 后端覆盖率见 Ops 页（要求 ≥ 75%）；每条清洗规则都有单元测试；E2E 覆盖 proposal 的核心路径，包括 admin 上传 |
+| 数据有多新？ | 页脚的「Data as of」是导入日期，不是 ST 生成导出的日期。最新的执照开始于 2026 年 10 月 |
+
+## 备用方案
+
+| 情况 | 做法 |
+| --- | --- |
+| API 一直醒不来 | 等 30 秒再刷新；还是不行，看 runbook「The site shows an error」，同时改用 staging 演示（网址见 runbook） |
+| production 和 staging 都不行 | 本机 `docker compose up -d --wait`，打开 http://localhost:3000（本机已有完整数据） |
+| 网络不行 | 用本机的 docker compose；先确认本机已经导入完整数据 |
+| 上传示范失败 | 跳过，改讲 Audit log 里之前的导入记录，以及 Import 页的导入历史 |
