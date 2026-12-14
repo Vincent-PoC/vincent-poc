@@ -342,6 +342,7 @@ export interface ImportRowsMeta {
   per_page: number
   total: number
   last_page: number
+}
 
 // Daily / weekly operations report (GET /api/admin/ops/digest)
 export type OpsDigestPeriod = 'daily' | 'weekly'
