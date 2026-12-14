@@ -1,4 +1,5 @@
-import type { AuditActionCode, AuditEntry } from '~/types/api'
+import type { AuditActionCode, AuditEntry, ImportRowField } from '~/types/api'
+import { ROW_FIELDS } from '~/utils/importRows'
 import { formatInt } from '~/utils/format'
 
 /** Each action with a word and an icon (never colour alone). */
@@ -12,6 +13,8 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.discarded': { label: 'Upload discarded', icon: 'i-lucide-trash-2', color: 'neutral' },
   'import.rolled_back': { label: 'Rolled back', icon: 'i-lucide-undo-2', color: 'warning' },
   'import.command': { label: 'Imported (command line)', icon: 'i-lucide-terminal', color: 'primary' },
+  'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
+  'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
 }
 
@@ -26,6 +29,12 @@ export function describeDetails(entry: AuditEntry): string {
   if (typeof d.health_score === 'number') parts.push(`score ${d.health_score.toFixed(1)}`)
   if (typeof d.warnings === 'number') parts.push(d.warnings === 1 ? '1 warning' : `${d.warnings} warnings`)
   if (typeof d.from_import === 'number' && typeof d.to_import === 'number') parts.push(`import #${d.from_import} → #${d.to_import}`)
+  if (typeof d.source_row === 'number') parts.push(`row ${d.source_row}`)
+  if (d.changes && typeof d.changes === 'object') {
+    for (const [field, change] of Object.entries(d.changes as Record<string, { from: string, to: string }>)) {
+      parts.push(`${ROW_FIELDS[field as ImportRowField]?.label ?? field}: ${change.from || '(empty)'} → ${change.to || '(empty)'}`)
+    }
+  }
   if (d.reason) parts.push(String(d.reason))
   if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
   if (d.status === 'ok') parts.push('all clear')

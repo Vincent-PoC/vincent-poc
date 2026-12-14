@@ -30,6 +30,8 @@ it('imports the fixture and counts every cleaning rule', function () {
             'date_invalid' => 2,
             'licence_prefix_fixed' => 2,
             'name_alias_applied' => 1,
+            'manual_fix' => 0,
+            'row_excluded' => 0,
         ])
         // Rows 3, 4, 5, 6, 7, 8, 11, 12 carry a flagged issue: (16 - 8) / 16.
         ->and($batch->health_score)->toBe('50.0');

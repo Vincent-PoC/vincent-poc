@@ -16,6 +16,10 @@ enum IssueCode: string
     case DateInvalid = 'date_invalid';
     case LicencePrefixFixed = 'licence_prefix_fixed';
     case NameAliasApplied = 'name_alias_applied';
+    /** An admin changed the row in the import preview, before confirming it. */
+    case ManualFix = 'manual_fix';
+    /** An admin left the row out of the import in the preview, before confirming it. */
+    case RowExcluded = 'row_excluded';
 
     public function description(): string
     {
@@ -28,6 +32,8 @@ enum IssueCode: string
             self::DateInvalid => 'Validity period unreadable or ends before it starts. Dates left empty; left out of the trend.',
             self::LicencePrefixFixed => 'Licence number normalised to "LA a/b/c/d (D-EVCS)".',
             self::NameAliasApplied => 'Holder or district spelling variant merged.',
+            self::ManualFix => 'Corrected by an admin before the import was made live; the cleaning rules ran again on the corrected row.',
+            self::RowExcluded => 'Left out of the import by an admin before it was made live, with a reason.',
         };
     }
 
@@ -37,6 +43,6 @@ enum IssueCode: string
      */
     public function isFixed(): bool
     {
-        return in_array($this, [self::ValidityFormatFixed, self::LicencePrefixFixed, self::NameAliasApplied], true);
+        return in_array($this, [self::ValidityFormatFixed, self::LicencePrefixFixed, self::NameAliasApplied, self::ManualFix, self::RowExcluded], true);
     }
 }

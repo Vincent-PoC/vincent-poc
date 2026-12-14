@@ -339,6 +339,7 @@ const columns: TableColumn<ImportRun>[] = [
       :busy="acting"
       @confirm="confirmImport"
       @discard="discardImport"
+      @updated="review = $event"
     />
 
     <UCard

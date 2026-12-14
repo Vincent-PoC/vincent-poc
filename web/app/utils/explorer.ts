@@ -89,4 +89,6 @@ export const FLAGS: Record<FlagCode, { label: string, fixed: boolean, descriptio
   date_invalid: { label: 'Invalid period', fixed: false, description: 'The licence period could not be read. It is left out of the trend.' },
   licence_prefix_fixed: { label: 'Licence no. fixed', fixed: true, description: 'The licence number was normalised to the standard format.' },
   name_alias_applied: { label: 'Name merged', fixed: true, description: 'A spelling variant of the holder or district name was merged.' },
+  manual_fix: { label: 'Corrected by admin', fixed: true, description: 'An admin corrected this row before the import was made live; the cleaning rules ran again on it.' },
+  row_excluded: { label: 'Left out by admin', fixed: true, description: 'An admin left this row out of the import before it was made live, with a reason.' },
 }

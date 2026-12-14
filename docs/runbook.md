@@ -86,11 +86,12 @@ the Import page shows how it differs from the live data. Only **Import this file
 | Upload refused: missing columns / no data rows | Not the licence export, or its columns changed | Check it is the Looker Studio export. If the source renamed columns, the importer's column map (`api/app/Import/`) needs a change |
 | Upload refused: same file as the live import | Nothing new to import | Nothing |
 | Warnings in the review (rows, units or MW down more than 10 %, more than 5 % of licences gone, a state at 0 units, health score down 5+ points) | The export may be partial or wrong | Compare with the source. **Discard** if it is wrong; **Import anyway** only if the drop is real |
+| Rows with issues in the review (spec unreadable, kW mismatch, invalid period, shared licence no.) | The rules flagged them | Optional: **Correct** the values as they should read, or **Leave out** with a reason. Only for this import; tell ST if the source is wrong |
 | "Another import action is running" (409) | Someone else, or another tab, is importing or confirming | Wait a minute and reload the Import page |
 | The new data is live and wrong | — | Import page → **Roll back to import #N** (one step back). The rolled-back import stays in the history |
 | Visitors still see the old numbers after a confirm or rollback | The public API is cached for up to 5 minutes | Wait 5 minutes |
 
-The Audit log records every upload, rejection, confirm, discard and rollback, with who and when.
+The Audit log records every upload, rejection, row correction, row left out, confirm, discard and rollback, with who and when.
 A rollback goes back only one import; to go further, upload the older file again.
 
 ## A release went wrong

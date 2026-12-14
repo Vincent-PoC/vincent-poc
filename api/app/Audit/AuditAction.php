@@ -15,6 +15,10 @@ enum AuditAction: string
     case ImportRolledBack = 'import.rolled_back';
     /** evcs:import on the command line: staged and confirmed at once. */
     case ImportCommand = 'import.command';
+    /** A row of a pending import corrected in the preview. */
+    case ImportRowEdited = 'import.row_edited';
+    /** A row of a pending import left out in the preview. */
+    case ImportRowExcluded = 'import.row_excluded';
     /** The daily or weekly operations report was emailed to the admin. */
     case OpsDigestSent = 'ops.digest_sent';
 }
