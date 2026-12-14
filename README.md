@@ -199,7 +199,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/admin/audit` Audit log (admin only) | who logged in (or failed to), logged out, uploaded, confirmed, discarded or rolled back an import, when and from which IP; filter by action. Entries cannot be changed and are kept for a year |
 | `/admin/ops` Ops (admin only, **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 
-Every chart has a **Table** view with the same numbers, an expand button and a **PNG download** (the image carries the title, description, source and data date, in the current light or dark mode). Chart colours (AC blue, DC orange) come from
+Every chart has a **Table** view with the same numbers, an expand button and a download button, in the card and in the expanded dialog: **PNG** in the chart view (the image carries the title, description, source and data date, in the current light or dark mode) and **CSV** in the table view (UTF-8 with BOM, plain numbers, opens in Excel). Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.
 The footer gives the data source, the import date, and the Sabah / Sarawak note. Before the first
 import the page says there is no data yet.

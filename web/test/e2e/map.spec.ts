@@ -66,3 +66,13 @@ test('the table view links each state to the Explorer', async ({ page }) => {
   const link = card.getByRole('table').getByRole('link').first()
   await expect(link).toHaveAttribute('href', /\/explorer\?state=/)
 })
+
+test('hovering a ranking line shows its share of the total', async ({ page }) => {
+  await page.goto('/map')
+  const first = page.getByTestId('ranking-item').first()
+  const share = first.getByTestId('ranking-share')
+  await expect(share).toHaveCSS('opacity', '0')
+  await first.hover()
+  await expect(share).toHaveCSS('opacity', '1')
+  await expect(share).toHaveText(/^\d+\.\d% of total$/)
+})

@@ -45,9 +45,21 @@ const testFailed = computed(() => suites.value.reduce((sum, s) => sum + (s?.fail
 const checks = computed(() => ({ ...main.value?.checks, ...nightly.value?.checks }))
 const scans = computed(() => [checks.value.trivy_pr, checks.value.gitleaks_pr, checks.value.trivy, checks.value.composer_audit, checks.value.gitleaks])
 
+const scanList = computed(() => [
+  { name: 'Trivy (PR)', status: checks.value.trivy_pr },
+  { name: 'Gitleaks (PR)', status: checks.value.gitleaks_pr },
+  { name: 'Trivy (nightly)', status: checks.value.trivy },
+  { name: 'composer audit', status: checks.value.composer_audit },
+  { name: 'Gitleaks (nightly)', status: checks.value.gitleaks },
+])
+const mainAt = computed(() => (data.value?.main ? `Merge run ${formatDateTime(data.value.main.run_at)}` : ''))
+const nightlyAt = computed(() => (data.value?.nightly ? `Nightly ${formatDateTime(data.value.nightly.run_at)}` : ''))
+const lines = (...parts: string[]) => parts.filter(Boolean).join('\n')
+
 const tiles = computed(() => [
   {
     label: 'Tests',
+    hint: [`Pest: ${suiteHint(tests.value?.pest)}`, `Vitest: ${suiteHint(tests.value?.vitest)}`, `Playwright: ${suiteHint(tests.value?.playwright)}`, mainAt.value].filter(Boolean).join('\n'),
     status: overall(suites.value.map(suiteStatus)),
     value: testTotal.value ? formatInt(testTotal.value) : '—',
     detail: testTotal.value ? `${formatInt(testFailed.value)} failed · Pest, Vitest, Playwright` : 'No test results yet',
@@ -57,24 +69,28 @@ const tiles = computed(() => [
     status: (tests.value?.coverage_pct == null ? 'skip' : tests.value.coverage_pct >= 75 ? 'pass' : 'fail') as OpsStatus,
     value: tests.value?.coverage_pct == null ? '—' : `${tests.value.coverage_pct.toFixed(1)} %`,
     detail: 'Statements; the target is 75 %',
+    hint: tests.value?.coverage_pct == null ? 'No coverage in the last report' : lines(`${tests.value.coverage_pct.toFixed(1)} % of API statements covered by Pest (target ≥ 75 %)`, mainAt.value),
   },
   {
     label: 'Load p95 (nightly)',
     status: k6Status(nightly.value?.k6?.load),
     value: formatMs(nightly.value?.k6?.load?.p95_ms),
     detail: nightly.value?.k6?.load ? `${formatInt(nightly.value.k6.load.max_vus ?? 0)} VUs · errors ${formatRate(nightly.value.k6.load.error_rate)}` : 'No load test yet',
+    hint: lines(k6Hint(nightly.value?.k6?.load), nightlyAt.value),
   },
   {
     label: 'Security scans',
     status: overall(scans.value),
     value: `${scans.value.filter(s => s === 'pass').length} / ${scans.value.length}`,
-    detail: 'Passed: Trivy, composer audit, Gitleaks',
+    detail: 'Trivy, composer audit, Gitleaks (PR and nightly)',
+    hint: checksHint(scanList.value).replaceAll(' · ', '\n'),
   },
   {
     label: 'Health',
     status: overall([checks.value.staging_health, checks.value.production_health]),
     value: [checks.value.staging_health, checks.value.production_health].filter(s => s === 'pass').length + ' / 2',
     detail: 'Up at the last nightly: staging, production',
+    hint: lines(checksHint([{ name: 'Staging /health', status: checks.value.staging_health }, { name: 'Production /health', status: checks.value.production_health }]).replaceAll(' · ', '\n'), nightlyAt.value),
   },
 ])
 
@@ -221,7 +237,10 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
             <p class="text-sm text-muted">
               {{ tile.label }}
             </p>
-            <OpsStatusBadge :status="tile.status" />
+            <OpsStatusBadge
+              :status="tile.status"
+              :hint="tile.hint"
+            />
           </div>
           <p class="mt-1 text-2xl font-semibold text-highlighted">
             {{ tile.value }}
@@ -267,7 +286,10 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
           aria-labelledby="ops-tests"
         >
           <template #status-cell="{ row }">
-            <OpsStatusBadge :status="suiteStatus(row.original.suite)" />
+            <OpsStatusBadge
+              :status="suiteStatus(row.original.suite)"
+              :hint="suiteHint(row.original.suite)"
+            />
           </template>
         </UTable>
       </UCard>
@@ -293,7 +315,10 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
           aria-labelledby="ops-k6"
         >
           <template #status-cell="{ row }">
-            <OpsStatusBadge :status="k6Status(row.original.result)" />
+            <OpsStatusBadge
+              :status="k6Status(row.original.result)"
+              :hint="k6Hint(row.original.result)"
+            />
           </template>
         </UTable>
       </UCard>
@@ -316,7 +341,10 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
           aria-labelledby="ops-checks"
         >
           <template #status-cell="{ row }">
-            <OpsStatusBadge :status="row.original.status ?? 'skip'" />
+            <OpsStatusBadge
+              :status="row.original.status ?? 'skip'"
+              :hint="row.original.what"
+            />
           </template>
         </UTable>
       </UCard>

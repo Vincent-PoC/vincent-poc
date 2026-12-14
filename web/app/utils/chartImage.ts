@@ -14,9 +14,9 @@ export interface ChartImageColours {
 }
 
 /** "Charging units by state" → "evcs-charging-units-by-state-2026-12-13.png" */
-export function chartFileName(title: string, date = new Date()): string {
+export function chartFileName(title: string, date = new Date(), extension = 'png'): string {
   const slug = title.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
-  return `evcs-${slug || 'chart'}-${date.toISOString().slice(0, 10)}.png`
+  return `evcs-${slug || 'chart'}-${date.toISOString().slice(0, 10)}.${extension}`
 }
 
 /** Splits text into lines no wider than maxWidth, as measure() reports widths. */

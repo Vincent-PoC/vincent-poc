@@ -83,7 +83,34 @@ test('a chart downloads as a PNG image', async ({ page }) => {
   // PNG signature.
   expect(readFileSync(path).subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a')
 
-  // Not in the table view: there is no chart to draw.
+  // The table view downloads the table instead, as CSV that Excel opens.
   await card.getByRole('button', { name: 'Table' }).click()
-  await expect(card.getByRole('button', { name: 'Download Charging units by state as PNG' })).toBeDisabled()
+  const csvDownload = page.waitForEvent('download')
+  await card.getByRole('button', { name: 'Download Charging units by state as CSV' }).click()
+  const csv = await csvDownload
+  expect(csv.suggestedFilename()).toMatch(/^evcs-charging-units-by-state-\d{4}-\d{2}-\d{2}\.csv$/)
+  const text = readFileSync(await csv.path(), 'utf8')
+  expect(text.charCodeAt(0)).toBe(0xFEFF)
+  const lines = text.slice(1).trim().split('\r\n')
+  expect(lines.length).toBeGreaterThan(2)
+  // Thousands separators are dropped so spreadsheets read numbers.
+  expect(lines.slice(1).every(line => /,\d+(\.\d+)?(,|$)/.test(line))).toBe(true)
+})
+
+test('the expanded dialog downloads too', async ({ page }) => {
+  await page.goto('/charts')
+  const card = page.getByRole('region', { name: 'Charging units by state' })
+  await expect(card.getByRole('img', { name: 'Charging units by state' })).toBeVisible()
+  await card.getByRole('button', { name: 'Expand Charging units by state' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('img', { name: 'Charging units by state' })).toBeVisible()
+
+  const png = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download Charging units by state as PNG' }).click()
+  expect((await png).suggestedFilename()).toMatch(/\.png$/)
+
+  await dialog.getByRole('button', { name: 'Table' }).click()
+  const csv = page.waitForEvent('download')
+  await dialog.getByRole('button', { name: 'Download Charging units by state as CSV' }).click()
+  expect((await csv).suggestedFilename()).toMatch(/\.csv$/)
 })
