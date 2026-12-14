@@ -12,7 +12,7 @@ Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposa
 | `tests/k6/` | k6 load scripts | runs in CI |
 | `infra/cloudrun/` | Terraform + manual deploy workflow for Google Cloud Run, a migration path off Railway, disabled by default ([steps](infra/cloudrun/README.md)) | - |
 
-When something breaks, or before a demo: [docs/runbook.md](docs/runbook.md).
+When something breaks, or before a demo: [docs/runbook.md](docs/runbook.md). The demo script: [docs/demo.md](docs/demo.md).
 
 ## Architecture
 
