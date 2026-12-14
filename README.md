@@ -10,7 +10,71 @@ Suruhanjaya Tenaga licence export. Scope, KPIs and cleaning rules: [docs/proposa
 | `web/` | Nuxt 4 SPA (`ssr: false`), Nuxt UI, ECharts | Cloudflare Pages (static) |
 | Database | Postgres 17 locally, Supabase Postgres in production | Supabase |
 | `tests/k6/` | k6 load scripts | runs in CI |
-| `infra/cloudrun/` | Cloud Run migration path, disabled by default | - |
+| `infra/cloudrun/` | Terraform + manual deploy workflow for Google Cloud Run, a migration path off Railway, disabled by default ([steps](infra/cloudrun/README.md)) | - |
+
+When something breaks, or before a demo: [docs/runbook.md](docs/runbook.md).
+
+## Architecture
+
+Two identical environments. **Staging** follows `main`; **production** follows the branch
+`release`, which only `release.yml` moves when a `v*` tag is pushed. Each has its own frontend,
+API and database; they share nothing but the code.
+
+```mermaid
+flowchart LR
+  user([Visitor / admin<br/>browser])
+
+  subgraph cf[Cloudflare Pages · static]
+    webS[evcs-dashboard<br/>staging]
+    webP[evcs-dashboard-prod<br/>production]
+  end
+
+  subgraph rw[Railway · Singapore · Docker]
+    apiS[Laravel API<br/>staging]
+    apiP[Laravel API<br/>production]
+  end
+
+  subgraph sb[Supabase · Singapore]
+    dbS[(Postgres<br/>staging)]
+    dbP[(Postgres<br/>production)]
+  end
+
+  user --> webS & webP
+  webS -->|HTTPS JSON| apiS
+  webP -->|HTTPS JSON| apiP
+  apiS -->|SQL, Session pooler| dbS
+  apiP -->|SQL, Session pooler| dbP
+
+  uptime[UptimeRobot] -.->|/health every 30 min| apiS
+  webS & webP & apiS & apiP -.-> sentry[Sentry<br/>unhandled errors]
+```
+
+How code gets there:
+
+```mermaid
+flowchart LR
+  dev([Pull request]) --> pr[pr.yml<br/>lint · Pest · Vitest · Playwright<br/>Trivy · Gitleaks · k6 smoke]
+  pr -->|merged by the owner| main[(main)]
+  main --> mainyml[main.yml<br/>image → GHCR]
+  main -->|Railway GitHub integration| apiS[API staging]
+  main -->|Cloudflare Git integration| webS[Web staging]
+  tag([git tag v*]) --> rel[release.yml<br/>check · promote · verify]
+  rel -->|moves branch release| apiP[API production]
+  rel -->|Wrangler upload| webP[Web production]
+  nightly[nightly.yml<br/>k6 load · spike · scans · /health] --> ops[ops-report.yml]
+  mainyml --> ops
+  ops -->|POST /api/ops/reports| apiS & apiP
+```
+
+Inside the API, an upload is read in chunks, cleaned by one class per rule
+(`api/app/Cleaning/Rules/`) and **staged** as a new import in `site_rows`; the admin confirms it
+after seeing how it differs from the live data. Every public endpoint reads the view `sites`
+(the latest confirmed import), aggregates in SQL; the statistics are cached per import and the responses for 5 minutes. The admin
+signs in with a Sanctum token; CI posts its summaries with a separate `OPS_INGEST_TOKEN`.
+
+If Railway stops being an option, the API moves to Google Cloud Run with the Terraform and
+workflow in [`infra/cloudrun/`](infra/cloudrun/README.md); the database and the frontends stay
+where they are.
 
 ## Prerequisites
 
@@ -213,6 +277,7 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging and production `/health` (keeps both Supabase projects active) + k6 smoke on staging; then send the results to the Ops page |
 | `ops-report.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the run summary from its artifacts (`scripts/ops-summary.mjs`) and post it to `/api/ops/reports` on staging and production |
 | `release.yml` | push of a `v*` tag; manual with a tag (rollback) | Check the tag is on `main` and its PR passed → environment `production` → move branch `release` to the tag → wait for production `/api/ping` to report the commit, check `/health` and the frontend, k6 smoke |
+| `cloudrun-deploy.yml` | manual, only when the variable `CLOUDRUN_ENABLED` is `true` | Migration path: copy a tag's GHCR image to Artifact Registry and deploy it to Cloud Run ([infra/cloudrun](infra/cloudrun/README.md)) |
 | Dependabot | weekly | composer, npm, GitHub Actions, Docker base image |
 
 ### Production
