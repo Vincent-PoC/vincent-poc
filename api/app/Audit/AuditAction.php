@@ -15,4 +15,6 @@ enum AuditAction: string
     case ImportRolledBack = 'import.rolled_back';
     /** evcs:import on the command line: staged and confirmed at once. */
     case ImportCommand = 'import.command';
+    /** The daily or weekly operations report was emailed to the admin. */
+    case OpsDigestSent = 'ops.digest_sent';
 }

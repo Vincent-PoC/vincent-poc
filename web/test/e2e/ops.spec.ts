@@ -50,8 +50,26 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await tiles.filter({ hasText: 'Security scans' }).getByTestId('ops-status').hover()
   await expect(page.getByRole('tooltip')).toContainText('composer audit: Failed')
 
-  await expect(page.getByRole('row', { name: /composer audit/ })).toContainText('Failed')
+  // The scans table comes before the report's own table of checks.
+  await expect(page.getByRole('row', { name: /composer audit/ }).first()).toContainText('Failed')
   await expect(page.getByRole('img', { name: 'Nightly k6 p95' })).toBeVisible()
+
+  // The daily report lists what needs attention; the weekly one downloads as Markdown.
+  const report = page.getByTestId('ops-digest')
+  await expect(report.getByTestId('digest-status')).toContainText('composer audit (nightly) failed in its last run.')
+  await expect(report.getByTestId('digest-stat')).toHaveCount(6)
+  await report.getByRole('button', { name: 'Weekly' }).click()
+  await expect(report).toContainText('Weekly report')
+  const download = page.waitForEvent('download')
+  await report.getByRole('button', { name: 'Download report (.md)' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toMatch(/^evcs-ops-weekly-\d{4}-\d{2}-\d{2}\.md$/)
+  const markdown = await (await import('node:fs/promises')).readFile(await file.path(), 'utf8')
+  expect(markdown).toContain('# Weekly operations report')
+  expect(markdown).toContain('- composer audit (nightly): **Failed**')
+  // No MAIL_PASSWORD on this stack: emailing is off, and says why.
+  await expect(report.getByRole('button', { name: 'Email this report' })).toBeDisabled()
+  await expect(report).toContainText('Email is not set up on this server')
 
   await page.getByRole('button', { name: 'Log out' }).click()
   await expect(page.getByRole('navigation').getByRole('link', { name: 'Ops' })).toHaveCount(0)

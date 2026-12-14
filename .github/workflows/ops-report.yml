@@ -6,7 +6,8 @@ name: Ops report
 # secret. Called by main.yml after every merge (tests of the merged PR, smoke,
 # PR scans) and by nightly.yml (load, spike, scans, health). Without the secret
 # it only builds the summary. A target that does not answer is a warning, not
-# a failure: Railway may be waking up.
+# a failure: Railway may be waking up. After a scheduled nightly it also asks
+# production to email the daily (and on Mondays the weekly) operations report.
 
 on:
   workflow_call:
@@ -99,6 +100,28 @@ jobs:
               echo "$api: $code"
             else
               echo "::warning::$api/api/ops/reports answered $code: $(head -c 300 response.json 2>/dev/null)"
+            fi
+          done
+
+      # After a scheduled or manual nightly: production emails the daily report
+      # to the admin, and on Mondays (Malaysia time) the weekly one too. The API
+      # sends nothing while MAIL_PASSWORD is not set on Railway.
+      - name: Email the daily and weekly operations report
+        if: >-
+          inputs.source == 'nightly' && env.OPS_INGEST_TOKEN != '' && env.PRODUCTION_API_URL != '' &&
+          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          periods=daily
+          [ "$(TZ=Asia/Kuala_Lumpur date +%u)" = 1 ] && periods="daily weekly"
+          for period in $periods; do
+            code=$(curl -sS -o digest.json -w '%{http_code}' --retry 5 --retry-delay 10 --retry-all-errors --max-time 60 \
+              -X POST "$PRODUCTION_API_URL/api/ops/digest" \
+              -H "Authorization: Bearer $OPS_INGEST_TOKEN" -H 'Content-Type: application/json' -H 'Accept: application/json' \
+              -d "{\"period\":\"$period\"}") || code=000
+            if [ "$code" = 200 ]; then
+              echo "$period report: $(cat digest.json)"
+            else
+              echo "::warning::$PRODUCTION_API_URL/api/ops/digest ($period) answered $code: $(head -c 300 digest.json 2>/dev/null)"
             fi
           done
 
