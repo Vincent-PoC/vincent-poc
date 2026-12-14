@@ -10,9 +10,12 @@ use App\Http\Controllers\Admin\ImportStoreController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\MeController;
+use App\Http\Controllers\Admin\OpsDigestController;
+use App\Http\Controllers\Admin\OpsDigestSendController;
 use App\Http\Controllers\Admin\OpsSummaryController;
 use App\Http\Controllers\DataQuality\DataQualityIssuesController;
 use App\Http\Controllers\DataQuality\DataQualitySummaryController;
+use App\Http\Controllers\Ops\OpsDigestDispatchController;
 use App\Http\Controllers\Ops\OpsReportStoreController;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\Sites\SiteExportController;
@@ -67,6 +70,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
         Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
         Route::get('/ops', OpsSummaryController::class)->name('ops');
+        Route::get('/ops/digest', OpsDigestController::class)->name('ops.digest');
+        Route::post('/ops/digest/send', OpsDigestSendController::class)->middleware('throttle:5,10')->name('ops.digest.send');
         Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
     });
 });
@@ -74,3 +79,5 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 // CI reports run summaries for the CloudOps dashboard, with the OPS_INGEST_TOKEN
 // bearer token (not an admin session).
 Route::post('/ops/reports', OpsReportStoreController::class)->middleware('throttle:30,1')->name('ops.reports.store');
+// CI asks for the daily (and on Mondays the weekly) report to be emailed after the nightly run.
+Route::post('/ops/digest', OpsDigestDispatchController::class)->middleware('throttle:6,60')->name('ops.digest.dispatch');

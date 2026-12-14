@@ -33,7 +33,14 @@ ENV PHP_OPCACHE_ENABLE=1 \
     LOG_CHANNEL=stderr \
     DB_CONNECTION=pgsql \
     CACHE_STORE=file \
-    SESSION_DRIVER=array
+    SESSION_DRIVER=array \
+    MAIL_MAILER=smtp \
+    MAIL_SCHEME=smtps \
+    MAIL_HOST=smtp.resend.com \
+    MAIL_PORT=465 \
+    MAIL_USERNAME=resend \
+    MAIL_FROM_ADDRESS=onboarding@resend.dev \
+    MAIL_FROM_NAME="EVCS Licensees"
 COPY --chown=www-data:www-data composer.json composer.lock ./
 RUN composer install --no-dev --no-interaction --no-scripts --no-autoloader --prefer-dist
 COPY --chown=www-data:www-data . .

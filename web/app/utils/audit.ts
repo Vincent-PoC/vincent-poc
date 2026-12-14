@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.discarded': { label: 'Upload discarded', icon: 'i-lucide-trash-2', color: 'neutral' },
   'import.rolled_back': { label: 'Rolled back', icon: 'i-lucide-undo-2', color: 'warning' },
   'import.command': { label: 'Imported (command line)', icon: 'i-lucide-terminal', color: 'primary' },
+  'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
 }
 
 /** The details of an entry as one line, e.g. "next.xlsx · 15 rows read · 14 imported · score 40.0 · 2 warnings". */
@@ -26,6 +27,9 @@ export function describeDetails(entry: AuditEntry): string {
   if (typeof d.warnings === 'number') parts.push(d.warnings === 1 ? '1 warning' : `${d.warnings} warnings`)
   if (typeof d.from_import === 'number' && typeof d.to_import === 'number') parts.push(`import #${d.from_import} → #${d.to_import}`)
   if (d.reason) parts.push(String(d.reason))
+  if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
+  if (d.status === 'ok') parts.push('all clear')
+  if (d.status === 'attention') parts.push('needs attention')
   return parts.join(' · ')
 }
 
