@@ -4,7 +4,9 @@ import type { ImportRun, ImportRunDetail, ImportRunList } from '~/types/api'
 
 useHead({ title: 'Import · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, login, request } = useAdmin()
+const { session, pages, knowsAccess, login, request } = useAdmin()
+// Until the account's pages are known (an older session), assume Import: the API decides.
+const canImport = computed(() => !knowsAccess.value || pages.value.includes('imports'))
 
 // Sign in
 const email = ref('')
@@ -37,7 +39,7 @@ const loadingHistory = ref(false)
 let historyLoad = 0
 
 async function loadHistory() {
-  if (!session.value) return
+  if (!session.value || !canImport.value) return
   const load = ++historyLoad
   loadingHistory.value = true
   historyError.value = ''
@@ -63,7 +65,7 @@ async function loadHistory() {
   }
 }
 
-watch(() => session.value?.token, loadHistory, { immediate: true })
+watch([() => session.value?.token, canImport], loadHistory, { immediate: true })
 
 // Upload: the file is staged and compared, then confirmed or discarded.
 const file = ref<File | null>(null)
@@ -259,188 +261,226 @@ const columns: TableColumn<ImportRun>[] = [
     </p>
 
     <UCard
+      v-if="!canImport"
       as="section"
-      aria-labelledby="upload-heading"
+      data-testid="no-import-access"
     >
-      <template #header>
-        <h2
-          id="upload-heading"
-          class="font-semibold text-highlighted"
-        >
-          Import a licence export
-        </h2>
-        <p class="mt-1 text-sm text-muted">
-          The .xlsx export of the EVCS licence register, at most 20 MB. Reading and checking it takes about 10 seconds.
-          Nothing changes until you confirm it below.
-        </p>
-      </template>
-
-      <form
-        class="space-y-4"
-        @submit.prevent="upload"
+      <p class="text-highlighted">
+        The main admin has not given you the Import page.
+      </p>
+      <p
+        v-if="pages.length"
+        class="mt-2 text-muted"
       >
-        <UFileUpload
-          v-model="file"
-          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          label="Drop the Excel file here"
-          description="or click to choose it"
-          icon="i-lucide-file-spreadsheet"
-          layout="list"
-          :disabled="uploading"
-          class="w-full"
-          aria-label="Excel file"
-        />
+        You can open:
+      </p>
+      <p
+        v-else
+        class="mt-2 text-muted"
+      >
+        You have no admin pages yet. Ask the main admin to give you access.
+      </p>
+      <div
+        v-if="pages.length"
+        class="mt-3 flex flex-wrap gap-2"
+      >
         <UButton
-          type="submit"
-          icon="i-lucide-upload"
-          :loading="uploading"
-          :disabled="!file"
-        >
-          {{ uploading ? 'Checking…' : 'Upload and check' }}
-        </UButton>
-      </form>
-
-      <UAlert
-        v-if="uploadError"
-        class="mt-4"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        title="The file was not accepted"
-        :description="uploadError"
-        role="alert"
-      />
-      <UAlert
-        v-if="outcome"
-        class="mt-4"
-        color="success"
-        variant="subtle"
-        icon="i-lucide-circle-check"
-        :title="outcome.title"
-        :description="outcome.description"
-        role="status"
-        data-testid="import-result"
-      />
-      <UAlert
-        v-if="actionError"
-        class="mt-4"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        title="That did not work"
-        :description="actionError"
-        role="alert"
-      />
+          v-for="page in pages"
+          :key="page"
+          :to="ADMIN_PAGES[page].to"
+          :icon="ADMIN_PAGES[page].icon"
+          :label="ADMIN_PAGES[page].label"
+          color="neutral"
+          variant="outline"
+        />
+      </div>
     </UCard>
 
-    <ImportReview
-      v-if="review"
-      :run="review"
-      :busy="acting"
-      @confirm="confirmImport"
-      @discard="discardImport"
-      @updated="review = $event"
-    />
-
-    <UCard
-      as="section"
-      aria-labelledby="history-heading"
-      :ui="{ body: 'p-0 sm:p-0' }"
-    >
-      <template #header>
-        <h2
-          id="history-heading"
-          class="font-semibold text-highlighted"
-        >
-          Import history
-        </h2>
-        <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
-          <p class="text-sm text-muted">
-            The last 50 imports, newest first. The pages show the one marked Live.
-          </p>
-          <UButton
-            v-if="historyMeta.roll_back_to_id"
-            icon="i-lucide-undo-2"
-            color="neutral"
-            variant="outline"
-            size="sm"
-            :disabled="acting"
-            data-testid="roll-back"
-            @click="rollBackOpen = true"
-          >
-            Roll back to import #{{ historyMeta.roll_back_to_id }}
-          </UButton>
-        </div>
-      </template>
-      <UAlert
-        v-if="historyError"
-        class="m-4"
-        color="error"
-        variant="subtle"
-        icon="i-lucide-circle-alert"
-        :title="historyError"
-      />
-      <UTable
-        :data="history"
-        :columns="columns"
-        :loading="loadingHistory"
-        :ui="{ td: 'align-top' }"
+    <template v-else>
+      <UCard
+        as="section"
+        aria-labelledby="upload-heading"
       >
-        <template #filename-cell="{ row }">
-          <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
-          <span
-            v-if="row.original.error"
-            class="block max-w-80 whitespace-normal text-xs text-error"
-          >{{ row.original.error }}</span>
+        <template #header>
+          <h2
+            id="upload-heading"
+            class="font-semibold text-highlighted"
+          >
+            Import a licence export
+          </h2>
+          <p class="mt-1 text-sm text-muted">
+            The .xlsx export of the EVCS licence register, at most 20 MB. Reading and checking it takes about 10 seconds.
+            Nothing changes until you confirm it below.
+          </p>
         </template>
-        <template #status-cell="{ row }">
-          <div class="flex flex-wrap gap-1">
-            <UBadge
-              :color="IMPORT_STATUS[row.original.status].color"
-              :icon="IMPORT_STATUS[row.original.status].icon"
-              variant="subtle"
+
+        <form
+          class="space-y-4"
+          @submit.prevent="upload"
+        >
+          <UFileUpload
+            v-model="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            label="Drop the Excel file here"
+            description="or click to choose it"
+            icon="i-lucide-file-spreadsheet"
+            layout="list"
+            :disabled="uploading"
+            class="w-full"
+            aria-label="Excel file"
+          />
+          <UButton
+            type="submit"
+            icon="i-lucide-upload"
+            :loading="uploading"
+            :disabled="!file"
+          >
+            {{ uploading ? 'Checking…' : 'Upload and check' }}
+          </UButton>
+        </form>
+
+        <UAlert
+          v-if="uploadError"
+          class="mt-4"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          title="The file was not accepted"
+          :description="uploadError"
+          role="alert"
+        />
+        <UAlert
+          v-if="outcome"
+          class="mt-4"
+          color="success"
+          variant="subtle"
+          icon="i-lucide-circle-check"
+          :title="outcome.title"
+          :description="outcome.description"
+          role="status"
+          data-testid="import-result"
+        />
+        <UAlert
+          v-if="actionError"
+          class="mt-4"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          title="That did not work"
+          :description="actionError"
+          role="alert"
+        />
+      </UCard>
+
+      <ImportReview
+        v-if="review"
+        :run="review"
+        :busy="acting"
+        @confirm="confirmImport"
+        @discard="discardImport"
+        @updated="review = $event"
+      />
+
+      <UCard
+        as="section"
+        aria-labelledby="history-heading"
+        :ui="{ body: 'p-0 sm:p-0' }"
+      >
+        <template #header>
+          <h2
+            id="history-heading"
+            class="font-semibold text-highlighted"
+          >
+            Import history
+          </h2>
+          <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
+            <p class="text-sm text-muted">
+              The last 50 imports, newest first. The pages show the one marked Live.
+            </p>
+            <UButton
+              v-if="historyMeta.roll_back_to_id"
+              icon="i-lucide-undo-2"
+              color="neutral"
+              variant="outline"
+              size="sm"
+              :disabled="acting"
+              data-testid="roll-back"
+              @click="rollBackOpen = true"
             >
-              {{ IMPORT_STATUS[row.original.status].label }}
-            </UBadge>
-            <UBadge
-              v-if="row.original.id === historyMeta.live_id"
-              color="primary"
-              icon="i-lucide-radio"
-            >
-              Live
-            </UBadge>
+              Roll back to import #{{ historyMeta.roll_back_to_id }}
+            </UButton>
           </div>
         </template>
-        <template #empty>
-          <p class="py-8 text-center text-muted">
-            No imports yet.
-          </p>
+        <UAlert
+          v-if="historyError"
+          class="m-4"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="historyError"
+        />
+        <UTable
+          :data="history"
+          :columns="columns"
+          :loading="loadingHistory"
+          :ui="{ td: 'align-top' }"
+        >
+          <template #filename-cell="{ row }">
+            <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
+            <span
+              v-if="row.original.error"
+              class="block max-w-80 whitespace-normal text-xs text-error"
+            >{{ row.original.error }}</span>
+          </template>
+          <template #status-cell="{ row }">
+            <div class="flex flex-wrap gap-1">
+              <UBadge
+                :color="IMPORT_STATUS[row.original.status].color"
+                :icon="IMPORT_STATUS[row.original.status].icon"
+                variant="subtle"
+              >
+                {{ IMPORT_STATUS[row.original.status].label }}
+              </UBadge>
+              <UBadge
+                v-if="row.original.id === historyMeta.live_id"
+                color="primary"
+                icon="i-lucide-radio"
+              >
+                Live
+              </UBadge>
+            </div>
+          </template>
+          <template #empty>
+            <p class="py-8 text-center text-muted">
+              No imports yet.
+            </p>
+          </template>
+        </UTable>
+      </UCard>
+      <UModal
+        v-model:open="rollBackOpen"
+        title="Roll back the live data?"
+        :description="`The pages will show import #${historyMeta.roll_back_to_id} again. Import #${historyMeta.live_id} is marked rolled back; to use it again, upload its file again.`"
+      >
+        <template #footer>
+          <div class="flex gap-3">
+            <UButton
+              icon="i-lucide-undo-2"
+              data-testid="roll-back-confirm"
+              @click="rollBack"
+            >
+              Roll back
+            </UButton>
+            <UButton
+              color="neutral"
+              variant="outline"
+              @click="rollBackOpen = false"
+            >
+              Cancel
+            </UButton>
+          </div>
         </template>
-      </UTable>
-    </UCard>
-    <UModal
-      v-model:open="rollBackOpen"
-      title="Roll back the live data?"
-      :description="`The pages will show import #${historyMeta.roll_back_to_id} again. Import #${historyMeta.live_id} is marked rolled back; to use it again, upload its file again.`"
-    >
-      <template #footer>
-        <div class="flex gap-3">
-          <UButton
-            icon="i-lucide-undo-2"
-            data-testid="roll-back-confirm"
-            @click="rollBack"
-          >
-            Roll back
-          </UButton>
-          <UButton
-            color="neutral"
-            variant="outline"
-            @click="rollBackOpen = false"
-          >
-            Cancel
-          </UButton>
-        </div>
-      </template>
-    </UModal>
+      </UModal>
+    </template>
   </UContainer>
 </template>

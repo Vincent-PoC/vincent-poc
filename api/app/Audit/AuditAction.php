@@ -27,6 +27,8 @@ enum AuditAction: string
     case UserUpdated = 'user.updated';
     /** The main admin set a new password for an admin account. */
     case UserPasswordReset = 'user.password_reset';
+    /** The main admin changed which admin pages an account may use. */
+    case UserPermissionsChanged = 'user.permissions_changed';
     case UserDisabled = 'user.disabled';
     case UserEnabled = 'user.enabled';
 }

@@ -63,28 +63,33 @@ Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): v
 Route::get('/sites/export', SiteExportController::class)->name('sites.export');
 
 // Admin accounts, Sanctum bearer tokens. Never cached. The main admin (owner)
-// alone sees Ops and manages the other accounts.
+// manages the other accounts and gives each the pages it may use (`page:`).
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::post('/login', LoginController::class)->middleware('throttle:admin-login')->name('login');
 
     Route::middleware(['auth:sanctum', 'admin.active'])->group(function (): void {
         Route::post('/logout', LogoutController::class)->name('logout');
         Route::get('/me', MeController::class)->name('me');
-        Route::get('/imports', ImportIndexController::class)->name('imports.index');
-        Route::post('/imports', ImportStoreController::class)->name('imports.store');
-        Route::post('/imports/rollback', ImportRollBackController::class)->name('imports.rollback');
-        Route::get('/imports/{import}', ImportShowController::class)->whereNumber('import')->name('imports.show');
-        Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
-        Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
-        Route::get('/imports/{import}/rows', ImportRowIndexController::class)->whereNumber('import')->name('imports.rows.index');
-        Route::patch('/imports/{import}/rows/{row}', ImportRowUpdateController::class)->whereNumber(['import', 'row'])->name('imports.rows.update');
-        Route::post('/imports/{import}/rows/{row}/exclude', ImportRowExcludeController::class)->whereNumber(['import', 'row'])->name('imports.rows.exclude');
-        Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
+        Route::middleware('page:imports')->group(function (): void {
+            Route::get('/imports', ImportIndexController::class)->name('imports.index');
+            Route::post('/imports', ImportStoreController::class)->name('imports.store');
+            Route::post('/imports/rollback', ImportRollBackController::class)->name('imports.rollback');
+            Route::get('/imports/{import}', ImportShowController::class)->whereNumber('import')->name('imports.show');
+            Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
+            Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
+            Route::get('/imports/{import}/rows', ImportRowIndexController::class)->whereNumber('import')->name('imports.rows.index');
+            Route::patch('/imports/{import}/rows/{row}', ImportRowUpdateController::class)->whereNumber(['import', 'row'])->name('imports.rows.update');
+            Route::post('/imports/{import}/rows/{row}/exclude', ImportRowExcludeController::class)->whereNumber(['import', 'row'])->name('imports.rows.exclude');
+        });
+        Route::get('/audit-logs', AuditLogIndexController::class)->middleware('page:audit')->name('audit-logs');
 
-        Route::middleware('owner')->group(function (): void {
+        Route::middleware('page:ops')->group(function (): void {
             Route::get('/ops', OpsSummaryController::class)->name('ops');
             Route::get('/ops/digest', OpsDigestController::class)->name('ops.digest');
             Route::post('/ops/digest/send', OpsDigestSendController::class)->middleware('throttle:5,10')->name('ops.digest.send');
+        });
+
+        Route::middleware('owner')->group(function (): void {
             Route::get('/users', UserIndexController::class)->name('users.index');
             Route::post('/users', UserStoreController::class)->name('users.store');
             Route::patch('/users/{user}', UserUpdateController::class)->whereNumber('user')->name('users.update');

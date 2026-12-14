@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-// More admin accounts. Needs the seeded main admin (E2E_ADMIN_EMAIL /
+// More admin accounts and the pages each may open. Needs the seeded main admin (E2E_ADMIN_EMAIL /
 // E2E_ADMIN_PASSWORD); skipped without it. The main admin logs in once (the
 // API allows five log-ins a minute per account); the new admin works in a
 // second browser context.
@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test'
 const email = process.env.E2E_ADMIN_EMAIL
 const password = process.env.E2E_ADMIN_PASSWORD
 
-test('the main admin adds an admin who cannot see Ops, then disables the account', async ({ page, browser }) => {
+test('the main admin adds an admin, changes the pages they can open, then disables the account', async ({ page, browser }) => {
   test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
 
   const newEmail = `e2e-admin-${Date.now()}@example.test`
@@ -36,7 +36,10 @@ test('the main admin adds an admin who cannot see Ops, then disables the account
   await dialog.getByRole('button', { name: 'Add admin' }).click()
   await expect(page.getByTestId('users-notice')).toContainText(`can now log in as ${newEmail}`)
   const row = page.getByTestId('users-table').getByRole('row').filter({ hasText: newEmail })
-  await expect(row).toContainText('Admin (no Ops)')
+  // A new admin gets Import and Audit log unless the main admin chooses otherwise.
+  await expect(row).toContainText('Import')
+  await expect(row).toContainText('Audit log')
+  await expect(row).not.toContainText('Ops')
   await expect(row).toContainText('Active')
 
   // The new admin: imports and the audit log, no Ops and no Users.
@@ -57,6 +60,29 @@ test('the main admin adds an admin who cannot see Ops, then disables the account
   await second.goto('/admin/users')
   await expect(second).toHaveURL(/\/admin$/)
 
+  // The main admin gives Ops and takes Import away: saving needs CONFIRM typed.
+  await row.getByRole('button', { name: 'Change the pages E2E Admin can open' }).click()
+  const pages = page.getByRole('dialog')
+  await pages.getByLabel('Ops').check()
+  await pages.getByLabel('Import').uncheck()
+  await expect(pages.getByTestId('pages-summary')).toContainText('Import, Audit log → Audit log, Ops')
+  const save = pages.getByRole('button', { name: 'Save pages' })
+  await expect(save).toBeDisabled()
+  await pages.getByTestId('pages-confirm').fill('confirm')
+  await expect(save).toBeDisabled()
+  await pages.getByTestId('pages-confirm').fill('CONFIRM')
+  await save.click()
+  await expect(page.getByTestId('users-notice')).toContainText('can now open: Audit log, Ops')
+  await expect(row).toContainText('Ops')
+
+  // On their next page load: Ops is there, Import is not.
+  await second.goto('/admin')
+  await expect(second.getByTestId('no-import-access')).toContainText('has not given you the Import page')
+  await expect(secondNav.getByRole('link', { name: 'Ops' })).toBeVisible()
+  await expect(secondNav.getByRole('link', { name: 'Import' })).toHaveCount(0)
+  await secondNav.getByRole('link', { name: 'Ops' }).click()
+  await expect(second.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
+
   // The main admin disables the account: the new admin is signed out.
   await row.getByRole('button', { name: 'Disable E2E Admin' }).click()
   await expect(row).toContainText('Disabled')
@@ -72,6 +98,7 @@ test('the main admin adds an admin who cannot see Ops, then disables the account
   await nav.getByRole('link', { name: 'Audit log' }).click()
   const log = page.getByTestId('audit-table')
   await expect(log).toContainText('Admin added')
+  await expect(log).toContainText('Access changed')
   await expect(log).toContainText('Admin disabled')
   await page.getByRole('button', { name: 'Log out' }).click()
 })

@@ -171,7 +171,7 @@ every night.
 - **Another admin forgot the password, or left:** the main admin opens **Users** and sets a new
   password, or disables the account (it is signed out at once and cannot log in). Every change
   is in the Audit log.
-- **An admin cannot see Ops:** expected. Ops and Users are for the main admin (`ADMIN_EMAIL`) only.
+- **An admin cannot see a page (Import, Audit log or Ops):** the main admin has not given it. On **Users**, press **Pages** for that admin, tick the page, type `CONFIRM` and save; it shows on their next page load. **Users** is for the main admin (`ADMIN_EMAIL`) only.
 - **"Too many attempts":** 5 login tries a minute per email and IP. Wait a minute.
 - **Logged out unexpectedly:** the token lasts 8 hours and is kept per browser tab; closing the
   tab ends the session. Log in again.

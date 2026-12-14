@@ -45,7 +45,7 @@ class LoginController extends Controller
             'data' => [
                 'token' => $token->plainTextToken,
                 'expires_at' => $expiresAt?->toIso8601String(),
-                'user' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->role],
+                'user' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->role, 'permissions' => $user->pages()],
             ],
         ]);
     }

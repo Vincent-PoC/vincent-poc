@@ -1,4 +1,4 @@
-import type { AdminSession } from '~/types/api'
+import type { AdminPage, AdminSession } from '~/types/api'
 
 // The admin token is kept in sessionStorage: it is gone when the tab closes,
 // and it never goes into a cookie the public pages would send.
@@ -79,12 +79,21 @@ export function useAdmin() {
     }
   }
 
-  /** The main admin: sees Ops and manages the other accounts. */
+  /** The main admin: has every page and manages the other accounts. */
   const isOwner = computed(() => session.value?.user.role === 'owner')
 
-  /** A session saved before roles existed has none: ask the API once. */
+  /** The admin pages this account may open (the main admin gave them). */
+  const pages = computed<AdminPage[]>(() => (isOwner.value ? ['imports', 'audit', 'ops'] : session.value?.user.permissions ?? []))
+
+  /** Whether the account is known: a session saved before roles and pages existed is not, until refreshRole. */
+  const knowsAccess = computed(() => !!session.value?.user.role && !!session.value.user.permissions)
+
+  /**
+   * A session saved before roles and pages existed has neither, and the main admin
+   * may have changed the pages since log-in: ask the API.
+   */
   async function refreshRole() {
-    if (!session.value || session.value.user.role) return
+    if (!session.value) return
     try {
       const me = await request<{ data: AdminSession['user'] }>('/api/admin/me')
       if (session.value) save({ ...session.value, user: me.data })
@@ -94,5 +103,5 @@ export function useAdmin() {
     }
   }
 
-  return { session: readonly(session), isOwner, login, logout, request, refreshRole }
+  return { session: readonly(session), isOwner, pages, knowsAccess, login, logout, request, refreshRole }
 }

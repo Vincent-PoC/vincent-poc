@@ -163,9 +163,10 @@ The main admin account (role `owner`) is created or updated on every API start b
 from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (set them in `.env` locally, in Railway variables on
 staging and production). Without them there is no admin. The main admin adds other admin
 accounts on the **Users** page (initial password of at least 12 characters, handed over by the
-main admin), sets new passwords and disables or enables them. Other admins can upload, correct,
-confirm, discard and roll back imports and read the audit log; Ops and Users are the main
-admin's only (403 for others). Disabling an account or setting a new password signs it out
+main admin), chooses which admin pages each can open (**Import**, **Audit log**, **Ops**; a new
+admin gets Import and Audit log unless chosen otherwise), sets new passwords and disables or
+enables them. Changing an admin's pages only saves after typing `CONFIRM`. The API enforces the
+pages (403 otherwise); **Users** is the main admin's only. Disabling an account or setting a new password signs it out
 everywhere; a disabled account cannot log in. Login returns a Sanctum bearer token, valid for 8 hours
 (`SANCTUM_EXPIRATION`, minutes); send it as `Authorization: Bearer <token>`.
 
@@ -187,8 +188,8 @@ everywhere; a disabled account cannot log in. Login returns a Sanctum bearer tok
 | `GET /api/admin/ops` | CloudOps: the latest `main` and nightly CI reports, and the last 30 nightly k6 results (`trend`, oldest first) |
 | `GET /api/admin/ops/digest?period=daily\|weekly` | the operations report for the last 24 hours or 7 days: what needs attention, CI runs, tests, k6, every scan and health check, imports and admin log-ins, the same report as Markdown, and `mail_configured` |
 | `GET /api/admin/users` | main admin only: the admin accounts (name, email, `role` owner/admin, `disabled_at`) |
-| `POST /api/admin/users` | main admin only: add an admin (`name`, `email`, `password` ≥ 12 characters) |
-| `PATCH /api/admin/users/{id}` | main admin only: `name`, a new `password`, or `disabled` true/false; not for the main admin's own account (422) |
+| `POST /api/admin/users` | main admin only: add an admin (`name`, `email`, `password` ≥ 12 characters, optional `permissions`: any of `imports`, `audit`, `ops`; default `imports`, `audit`) |
+| `PATCH /api/admin/users/{id}` | main admin only: `name`, a new `password`, `disabled` true/false, or `permissions` (needs `"confirm": "CONFIRM"`); not for the main admin's own account (422) |
 | `POST /api/admin/ops/digest/send` | emails that report to `ADMIN_EMAIL` now (body `{"period": "daily"}`); 503 while email is not set up; 5 per 10 minutes |
 
 Without a valid token these return 401. The uploaded file itself is not kept.
@@ -209,9 +210,9 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
 | `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; a chart type (bars, columns, line, cumulative line, share of total; types that do not suit the data are disabled with the reason), table view, expand, CSV download and PNG download. The choices are in the URL (`?by=holder&measure=sites&limit=10&chart=share`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export, review how it compares with the live data, correct or leave out rows with issues (the cleaning rules run again; recorded as `manual_fix` / `row_excluded` and in the audit log), then import or discard it; import history with the live import marked, and roll back to the previous import. The token is kept in `sessionStorage` and is gone when the tab closes |
-| `/admin/users` Users (main admin only) | the admin accounts; add an admin, set a new password, disable or enable. Other admins do not see Ops or Users in the nav |
+| `/admin/users` Users (main admin only) | the admin accounts and the pages each can open; add an admin, change their pages (type `CONFIRM` to save), set a new password, disable or enable. Other admins see only their pages in the nav |
 | `/admin/audit` Audit log (admin only) | who logged in (or failed to), logged out, uploaded, confirmed, discarded or rolled back an import, corrected or left out a row, and every emailed operations report, when and from which IP; filter by action. Entries cannot be changed and are kept for a year |
-| `/admin/ops` Ops (main admin only, **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target; below them the daily / weekly operations report, as a Markdown download or an email to the admin. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
+| `/admin/ops` Ops (main admin, and admins given Ops; **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target; below them the daily / weekly operations report, as a Markdown download or an email to the admin. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 
 Every chart has a **Table** view with the same numbers, an expand button and a download button, in the card and in the expanded dialog: **PNG** in the chart view (the image carries the title, description, source and data date, in the current light or dark mode) and **CSV** in the table view (UTF-8 with BOM, plain numbers, opens in Excel). Chart colours (AC blue, DC orange) come from
 `web/app/utils/chartTheme.ts`; they were checked for colour-blind separation in light and dark mode.

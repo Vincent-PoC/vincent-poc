@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { AdminAccount } from '~/types/api'
+import type { AdminAccount, AdminPage } from '~/types/api'
 
 useHead({ title: 'Users · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, isOwner, request } = useAdmin()
+const { session, isOwner, knowsAccess, request } = useAdmin()
 
-// Main admin only: without a session, or as another admin, go to the Import page.
-watch([() => session.value, isOwner], ([s, owner]) => {
-  if (!s || (s.user.role && !owner)) navigateTo('/admin')
+// Main admin only: without a session, or as another admin, go to the admin start page.
+watch([() => session.value, isOwner, knowsAccess], ([s, owner, known]) => {
+  if (!s || (known && !owner)) navigateTo('/admin')
 }, { immediate: true })
 
 const users = ref<AdminAccount[]>([])
@@ -35,7 +35,8 @@ watch(() => session.value?.token, load, { immediate: true })
 const columns: TableColumn<AdminAccount>[] = [
   { accessorKey: 'name', header: 'Name' },
   { accessorKey: 'email', header: 'Email' },
-  { accessorKey: 'role', header: 'Access' },
+  { accessorKey: 'role', header: 'Role' },
+  { accessorKey: 'permissions', header: 'Pages' },
   { id: 'status', header: 'Status' },
   { accessorKey: 'created_at', header: 'Added', cell: ({ row }) => (row.original.created_at ? formatDateTime(row.original.created_at) : '—') },
   { id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions') },
@@ -43,12 +44,12 @@ const columns: TableColumn<AdminAccount>[] = [
 
 // Add an admin.
 const addOpen = ref(false)
-const addForm = reactive({ name: '', email: '', password: '' })
+const addForm = reactive<{ name: string, email: string, password: string, permissions: AdminPage[] }>({ name: '', email: '', password: '', permissions: [...DEFAULT_ADMIN_PAGES] })
 const addError = ref('')
 const adding = ref(false)
 
 function openAdd() {
-  Object.assign(addForm, { name: '', email: '', password: '' })
+  Object.assign(addForm, { name: '', email: '', password: '', permissions: [...DEFAULT_ADMIN_PAGES] })
   addError.value = ''
   addOpen.value = true
 }
@@ -102,6 +103,47 @@ async function saveReset() {
   }
 }
 
+// Change the pages an admin may open: typed confirmation first.
+const changingPages = ref<AdminAccount | null>(null)
+const pagesOpen = ref(false)
+const pagesForm = ref<AdminPage[]>([])
+const confirmText = ref('')
+const pagesError = ref('')
+const savingPages = ref(false)
+const pagesConfirmed = computed(() => confirmText.value === CONFIRM_WORD)
+const pagesDirty = computed(() => !!changingPages.value && pagesChanged(changingPages.value.permissions, pagesForm.value))
+
+function openPages(user: AdminAccount) {
+  changingPages.value = user
+  pagesForm.value = [...user.permissions]
+  confirmText.value = ''
+  pagesError.value = ''
+  pagesOpen.value = true
+}
+
+async function savePages() {
+  if (!changingPages.value || !pagesConfirmed.value || !pagesDirty.value) return
+  savingPages.value = true
+  pagesError.value = ''
+  try {
+    const saved = (await request<{ data: AdminAccount }>(`/api/admin/users/${changingPages.value.id}`, {
+      method: 'PATCH',
+      body: { permissions: pagesForm.value, confirm: confirmText.value },
+    })).data
+    pagesOpen.value = false
+    notice.value = `${saved.name} can now open: ${describePages(saved.permissions)}. It applies from their next page load.`
+    await load()
+  }
+  catch (e) {
+    pagesError.value = apiErrorMessage(e)
+  }
+  finally {
+    savingPages.value = false
+  }
+}
+
+const pageItems = ADMIN_PAGE_ORDER.map(p => ({ label: ADMIN_PAGES[p].label, description: ADMIN_PAGES[p].help, value: p }))
+
 // Disable or enable.
 const toggling = ref<number | null>(null)
 
@@ -132,8 +174,8 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           Users
         </h1>
         <p class="mt-1 max-w-3xl text-muted">
-          Admin accounts. Other admins can upload, correct and confirm imports, roll back and read the audit log;
-          only you, the main admin, see Ops and manage accounts. Your own account is set with
+          Admin accounts, and which admin pages each one can open: Import, Audit log, Ops.
+          Only you, the main admin, manage accounts; you have every page. Your own account is set with
           <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> on Railway.
         </p>
       </div>
@@ -201,7 +243,27 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
             <span
               v-else
               class="text-muted"
-            >Admin (no Ops)</span>
+            >Admin</span>
+          </template>
+          <template #permissions-cell="{ row }">
+            <div
+              v-if="row.original.permissions.length"
+              class="flex flex-wrap gap-1"
+            >
+              <UBadge
+                v-for="page in row.original.permissions"
+                :key="page"
+                color="neutral"
+                variant="outline"
+                :icon="ADMIN_PAGES[page].icon"
+              >
+                {{ ADMIN_PAGES[page].label }}
+              </UBadge>
+            </div>
+            <span
+              v-else
+              class="text-muted"
+            >No pages</span>
           </template>
           <template #status-cell="{ row }">
             <UBadge
@@ -217,6 +279,15 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
               v-if="row.original.role !== 'owner'"
               class="flex flex-wrap justify-end gap-2"
             >
+              <UButton
+                size="sm"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-shield-check"
+                label="Pages"
+                :aria-label="`Change the pages ${row.original.name} can open`"
+                @click="openPages(row.original)"
+              />
               <UButton
                 size="sm"
                 color="neutral"
@@ -245,7 +316,7 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
     <UModal
       v-model:open="addOpen"
       title="Add admin"
-      description="They can do everything on the admin pages except Ops and Users. Hand the password over yourself."
+      description="Choose the admin pages they can open. Hand the password over yourself."
     >
       <template #body>
         <form
@@ -285,6 +356,13 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
               type="password"
               autocomplete="new-password"
               class="w-full"
+            />
+          </UFormField>
+          <UFormField label="Pages they can open">
+            <UCheckboxGroup
+              v-model="addForm.permissions"
+              :items="pageItems"
+              data-testid="add-pages"
             />
           </UFormField>
         </form>
@@ -362,6 +440,75 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
             icon="i-lucide-key-round"
             label="Set password"
             :loading="savingReset"
+          />
+        </div>
+      </template>
+    </UModal>
+    <UModal
+      v-model:open="pagesOpen"
+      :title="changingPages ? `Pages ${changingPages.name} can open` : 'Pages'"
+      description="The change applies from their next page load. Users stays yours only."
+    >
+      <template #body>
+        <form
+          id="pages-form"
+          class="space-y-5"
+          @submit.prevent="savePages"
+        >
+          <UCheckboxGroup
+            v-model="pagesForm"
+            :items="pageItems"
+            legend="Admin pages"
+            data-testid="pages-choice"
+          />
+          <p
+            v-if="changingPages"
+            class="text-sm text-muted"
+            data-testid="pages-summary"
+          >
+            {{ describePages(changingPages.permissions) }} → <span class="text-highlighted">{{ describePages(pagesForm) }}</span>
+          </p>
+          <UFormField
+            :label="`Type ${CONFIRM_WORD} to save this change`"
+            required
+          >
+            <UInput
+              v-model="confirmText"
+              autocomplete="off"
+              :placeholder="CONFIRM_WORD"
+              class="w-full"
+              data-testid="pages-confirm"
+            />
+          </UFormField>
+        </form>
+        <UAlert
+          v-if="pagesError"
+          class="mt-4"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="pagesError"
+        />
+      </template>
+      <template #footer>
+        <div class="flex w-full flex-wrap items-center justify-end gap-2">
+          <span
+            v-if="!pagesDirty"
+            class="mr-auto text-sm text-muted"
+          >Nothing changed yet.</span>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="Cancel"
+            @click="pagesOpen = false"
+          />
+          <UButton
+            type="submit"
+            form="pages-form"
+            icon="i-lucide-shield-check"
+            label="Save pages"
+            :disabled="!pagesConfirmed || !pagesDirty"
+            :loading="savingPages"
           />
         </div>
       </template>

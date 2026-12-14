@@ -19,7 +19,8 @@ describe('describeDetails', () => {
   })
 
   it('summarises account changes', () => {
-    expect(describeDetails({ ...entry({ name: 'Aisyah' }), action: 'user.created' })).toBe('Aisyah')
+    expect(describeDetails({ ...entry({ name: 'Aisyah', pages: 'imports, audit' }), action: 'user.created' })).toBe('Aisyah · pages: imports, audit')
+    expect(describeDetails({ ...entry({ from: 'imports, audit', to: 'ops' }), action: 'user.permissions_changed' })).toBe('Pages: imports, audit → ops')
     expect(describeDetails({ ...entry({ from: 'Aisyah', to: 'Aisyah Rahman' }), action: 'user.updated' })).toBe('Name: Aisyah → Aisyah Rahman')
     expect(describeDetails({ ...entry({ reason: 'account disabled' }), action: 'login.failed' })).toBe('account disabled')
   })
@@ -31,7 +32,7 @@ describe('describeDetails', () => {
 
 describe('AUDIT_ACTIONS', () => {
   it('labels every action the API knows', () => {
-    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.disabled', 'user.enabled']
+    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.permissions_changed', 'user.disabled', 'user.enabled']
     for (const code of codes) {
       expect(AUDIT_ACTIONS[code].label).not.toBe('')
       expect(AUDIT_ACTIONS[code].icon).toMatch(/^i-lucide-/)
