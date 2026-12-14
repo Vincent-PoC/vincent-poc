@@ -125,6 +125,22 @@ The Ops page shows what CI posts to `/api/ops/reports` with the `OPS_INGEST_TOKE
    `v1.1.0`). Release a newer tag.
 4. **No run at all:** see the next section.
 
+## The daily report email did not arrive
+
+After each scheduled nightly, `ops-report.yml` asks production to email the report to
+`ADMIN_EMAIL` (and the weekly one on Mondays, Malaysia time).
+
+1. Actions → the last scheduled `nightly.yml` run → job **Send the run summary** → step
+   **Email the daily and weekly operations report**. `"sent":true` means production handed it to
+   Resend; then look in spam, and in Resend → Emails for the delivery status.
+2. **`"sent":false`:** `MAIL_PASSWORD` is not set on the production Railway service. Set it to a
+   Resend API key (README, "Daily and weekly report by email").
+3. **Step skipped:** the run was not scheduled or manual, or `OPS_INGEST_TOKEN` /
+   `PRODUCTION_API_URL` is missing in GitHub.
+4. **Resend rejects the recipient:** without a domain, Resend only sends to the email its account was
+   opened with. It must be the same as `ADMIN_EMAIL`.
+5. The same report is on the Ops page any time, with **Email this report** to retry.
+
 ## The nightly did not run
 
 GitHub runs scheduled workflows "best effort": they start late (the 02:00 MYT nightly often starts
@@ -166,6 +182,7 @@ every night.
 | `DB_URL` / database password | Supabase, then Railway | Railway redeploys |
 | `ADMIN_PASSWORD` | Railway | Railway redeploys; the seeder updates the account |
 | `OPS_INGEST_TOKEN` | GitHub Secrets + both Railway services, same value | Re-run **Send the run summary** to check |
+| `MAIL_PASSWORD` (Resend API key) | Resend, then Railway production | Railway redeploys; press **Email this report** on the Ops page to check. Delete the old key in Resend |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare (Account → Cloudflare Pages → Edit), GitHub Secrets | The next release uses it |
 | Sentry DSNs | Railway `SENTRY_LARAVEL_DSN`; Cloudflare Pages `NUXT_PUBLIC_SENTRY_DSN` and GitHub variable `PRODUCTION_WEB_SENTRY_DSN` | Redeploy the frontend (it is read at build time) |
 

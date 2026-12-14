@@ -287,7 +287,7 @@ export interface Breakdown {
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command'
-  | 'import.row_edited' | 'import.row_excluded'
+  | 'import.row_edited' | 'import.row_excluded' | 'ops.digest_sent'
 
 export interface AuditEntry {
   id: number
@@ -342,4 +342,44 @@ export interface ImportRowsMeta {
   per_page: number
   total: number
   last_page: number
+}
+
+// Daily / weekly operations report (GET /api/admin/ops/digest)
+export type OpsDigestPeriod = 'daily' | 'weekly'
+
+export interface OpsDigestCheck {
+  key: string
+  name: string
+  runs: number
+  failed: number
+  last: 'pass' | 'fail' | null
+}
+
+export interface OpsDigest {
+  period: OpsDigestPeriod
+  from: string
+  to: string
+  status: 'ok' | 'attention'
+  attention: string[]
+  runs: { main: number, nightly: number }
+  tests: { at: string, commit: string, tests: number, failed: number, coverage_pct: number | null } | null
+  performance: {
+    nightly_runs: number
+    load_p95_ms: { last: number | null, min: number | null, max: number | null }
+    load_error_rate_max: number | null
+    spike_p95_ms_max: number | null
+    k6_failed: number
+  }
+  checks: OpsDigestCheck[]
+  data: {
+    live_import: { id: number, filename: string, confirmed_at: string | null, rows_imported: number, health_score: number | null } | null
+    uploaded: number
+    rejected: number
+    confirmed: number
+    discarded: number
+    rolled_back: number
+  }
+  admin: { logins: number, failed_logins: number }
+  markdown: string
+  mail_configured: boolean
 }

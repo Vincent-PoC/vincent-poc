@@ -15,6 +15,7 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.command': { label: 'Imported (command line)', icon: 'i-lucide-terminal', color: 'primary' },
   'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
   'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
+  'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
 }
 
 /** The details of an entry as one line, e.g. "next.xlsx · 15 rows read · 14 imported · score 40.0 · 2 warnings". */
@@ -35,6 +36,9 @@ export function describeDetails(entry: AuditEntry): string {
     }
   }
   if (d.reason) parts.push(String(d.reason))
+  if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
+  if (d.status === 'ok') parts.push('all clear')
+  if (d.status === 'attention') parts.push('needs attention')
   return parts.join(' · ')
 }
 
