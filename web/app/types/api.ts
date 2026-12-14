@@ -78,6 +78,8 @@ export type FlagCode
     | 'date_invalid'
     | 'licence_prefix_fixed'
     | 'name_alias_applied'
+    | 'manual_fix'
+    | 'row_excluded'
 
 export interface Site {
   id: number
@@ -285,6 +287,7 @@ export interface Breakdown {
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command'
+  | 'import.row_edited' | 'import.row_excluded'
 
 export interface AuditEntry {
   id: number
@@ -300,4 +303,43 @@ export interface AuditEntry {
 export interface AuditPage {
   data: AuditEntry[]
   meta: { page: number, per_page: number, total: number, last_page: number, actions: AuditActionCode[] }
+}
+
+// Rows of an import with issues (GET /api/admin/imports/{id}/rows), and the
+// source values an admin can correct in a pending import.
+export type ImportRowField = 'licence_no' | 'holder_name' | 'address' | 'state' | 'district' | 'charger_spec'
+  | 'units_ac' | 'units_dc' | 'capacity_kw' | 'validity'
+
+export interface ImportRowIssue {
+  code: FlagCode
+  message: string
+  context: Record<string, unknown> | null
+}
+
+export interface ImportRowEntry {
+  source_row: number
+  site: {
+    licence_no: string
+    holder_name: string
+    state: string
+    district: string
+    units_ac: number
+    units_dc: number
+    capacity_kw: number
+    spec_kw: number | null
+    valid_from: string | null
+    valid_to: string | null
+  } | null
+  values: Record<ImportRowField, string> | null
+  issues: ImportRowIssue[]
+}
+
+export interface ImportRowsMeta {
+  import_id: number
+  editable: boolean
+  code: FlagCode | null
+  page: number
+  per_page: number
+  total: number
+  last_page: number
 }

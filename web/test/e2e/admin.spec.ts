@@ -43,6 +43,32 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(page.getByTestId('review-licences')).toContainText(/[\d,]+ no longer in the file/)
   await expect(page.getByTestId('review-totals')).toContainText('Charging units')
 
+  // Rows with issues: correct one (the rules run again) and leave one out.
+  const fixes = page.getByTestId('row-fixes')
+  await expect(fixes.getByTestId('row-fix').first()).toBeVisible()
+  const summary = page.getByTestId('review-summary')
+  await expect(summary).toContainText('Data Health Score 40.0')
+  await fixes.getByRole('button', { name: 'Correct row 8' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Correct row 8' })
+  await dialog.getByLabel('Installed capacity (kW)').fill('22')
+  await dialog.getByRole('button', { name: 'Save and check again' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(fixes.getByRole('button', { name: 'Correct row 8' })).toHaveCount(0)
+  // One flagged row fewer: (15 - 7) / 15 rows read.
+  await expect(summary).toContainText('Data Health Score 46.7')
+
+  await fixes.getByRole('button', { name: 'Leave row 6 out' }).click()
+  const leaveOut = page.getByRole('dialog', { name: 'Leave row 6 out' })
+  await leaveOut.getByLabel('Reason').fill('Spec cannot be confirmed (E2E)')
+  await leaveOut.getByRole('button', { name: 'Leave this row out' }).click()
+  await expect(leaveOut).toHaveCount(0)
+  await expect(fixes.getByRole('button', { name: 'Leave row 6 out' })).toHaveCount(0)
+
+  await page.getByRole('combobox', { name: 'Show rows' }).click()
+  await page.getByRole('option', { name: 'Corrected by admin' }).click()
+  await expect(fixes.getByTestId('row-fix')).toHaveCount(1)
+  await expect(fixes).toContainText('Installed capacity (kW): 220 → 22')
+
   const history = page.getByRole('region', { name: 'Import history' })
   const newest = history.locator('tbody tr').first()
   await expect(newest).toContainText('Awaiting review')
@@ -67,6 +93,8 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(audit.locator('tbody tr').first()).toContainText('Rolled back')
   await expect(audit).toContainText('Import made live')
   await expect(audit).toContainText('Uploaded for review')
+  await expect(audit).toContainText('Row corrected')
+  await expect(audit).toContainText('Row left out')
   await expect(audit).toContainText('evcs-fixture-next.xlsx')
   await expect(audit).toContainText('Failed log-in')
   await page.getByRole('combobox', { name: 'Action' }).click()

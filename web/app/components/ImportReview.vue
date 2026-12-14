@@ -7,7 +7,7 @@ const props = defineProps<{
   busy: boolean
 }>()
 
-const emit = defineEmits<{ confirm: [], discard: [] }>()
+const emit = defineEmits<{ confirm: [], discard: [], updated: [run: ImportRunDetail] }>()
 
 const comparison = computed(() => props.run.comparison)
 const warnings = computed(() => comparison.value?.warnings ?? [])
@@ -70,8 +70,11 @@ const lists = computed(() => {
       >
         Review import #{{ run.id }}: {{ run.filename }}
       </h2>
-      <p class="mt-1 text-sm text-muted">
-        Nothing has changed yet. Check the new file against the live data, then import it or discard it.
+      <p
+        class="mt-1 text-sm text-muted"
+        data-testid="review-summary"
+      >
+        Nothing has changed yet. Check the new file against the live data, correct or leave out rows with issues if needed, then import it or discard it.
         {{ formatInt(run.rows_read) }} rows read, {{ formatInt(run.rows_imported) }} kept after cleaning,
         Data Health Score {{ run.health_score?.toFixed(1) ?? '—' }}.
       </p>
@@ -118,6 +121,12 @@ const lists = computed(() => {
         variant="subtle"
         icon="i-lucide-circle-check"
         title="No warnings: the new file is in line with the live data."
+      />
+
+      <ImportRowFixes
+        :import-id="run.id"
+        :busy="busy"
+        @updated="emit('updated', $event)"
       />
 
       <div v-if="comparison">

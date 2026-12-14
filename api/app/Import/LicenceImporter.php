@@ -59,7 +59,7 @@ final class LicenceImporter
 
         try {
             DB::transaction(function () use ($batch, $path): void {
-                $sheet = new LicenceSheet($batch->id, $this->rowRules());
+                $sheet = new LicenceSheet($batch->id, self::rowRules());
                 // Explicit type: an uploaded temp file has no .xlsx extension to go by.
                 Excel::import($sheet, $path, null, ExcelFormat::XLSX);
 
@@ -172,12 +172,16 @@ final class LicenceImporter
      * DuplicateLicenceRule and HolderAliasRule need the whole import and run in
      * SQL afterwards.
      *
+     * Without ExactDuplicateRule when one corrected row is cleaned again: it
+     * compares a row with the rows read before it, which only works while the
+     * whole sheet is read.
+     *
      * @return list<RowRule>
      */
-    private function rowRules(): array
+    public static function rowRules(bool $exactDuplicates = true): array
     {
         return [
-            new ExactDuplicateRule,
+            ...($exactDuplicates ? [new ExactDuplicateRule] : []),
             new LicencePrefixRule,
             new ValidityFormatRule,
             new DateValidityRule,
@@ -185,6 +189,30 @@ final class LicenceImporter
             new KwMismatchRule,
             new DistrictAliasRule,
         ];
+    }
+
+    /**
+     * Runs the rules that need the whole import again, recounts the issues and
+     * the health score, and compares with the live import again: after an
+     * admin corrected or left out a row of a pending import.
+     */
+    public function refresh(ImportBatch $batch): ImportBatch
+    {
+        DB::transaction(function () use ($batch): void {
+            DB::table('import_issues')->where('import_id', $batch->id)->where(function ($q): void {
+                $q->where('code', IssueCode::DuplicateLicence->value)
+                    ->orWhere(fn ($q) => $q->where('code', IssueCode::NameAliasApplied->value)->whereRaw("context->>'field' = 'holder_name'"));
+            })->delete();
+            // No row rule changes the holder: its name before the merge is the source value.
+            DB::table('site_rows')->where('import_id', $batch->id)->update(['holder_name' => DB::raw('holder_name_raw')]);
+
+            (new DuplicateLicenceRule)->apply($batch->id);
+            (new HolderAliasRule)->apply($batch->id);
+            $this->finishStaging($batch, (int) $batch->rows_read);
+            $batch->update(['comparison' => $this->comparison->compare($batch->refresh(), self::live())]);
+        });
+
+        return $batch->refresh();
     }
 
     private function finishStaging(ImportBatch $batch, int $rowsRead): void

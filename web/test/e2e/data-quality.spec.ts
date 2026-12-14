@@ -12,7 +12,7 @@ test('data quality shows the score, every rule and the issue records', async ({ 
 
   await expect(page.getByRole('heading', { name: 'Data Quality', level: 1 })).toBeVisible()
   await expect(page.getByTestId('kpi').first()).toContainText(/Data Health Score\s*\d+\.\d/)
-  await expect(page.getByTestId('rule')).toHaveCount(8)
+  await expect(page.getByTestId('rule')).toHaveCount(10)
   await expect(page.getByTestId('issue-range')).toContainText(/^1–\d+ of [\d,]+ issues$/)
   expect(errors).toEqual([])
 })
@@ -25,7 +25,7 @@ test('selecting a rule lists only its rows, and the link opens the site', async 
 
   await expect(page).toHaveURL(/[?&]code=kw_mismatch/)
   await expect(rule).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: 'Rule' })).toContainText('kW mismatch')
+  await expect(page.getByRole('button', { name: 'Rule', exact: true })).toContainText('kW mismatch')
 
   const rows = page.locator('#issues tbody tr:has(td:nth-child(3))')
   // Retries until the filtered rows have replaced the old ones.

@@ -27,6 +27,8 @@ describe('with an import', function () {
                 'date_invalid' => 2,
                 'licence_prefix_fixed' => 2,
                 'name_alias_applied' => 1,
+                'manual_fix' => 0,
+                'row_excluded' => 0,
             ])
             ->and(array_column($response->json('data.rules'), 'kind', 'code'))->toMatchArray([
                 'duplicate_licence' => 'flagged',
@@ -77,7 +79,7 @@ describe('before the first import', function () {
         $this->getJson('/api/data-quality')->assertOk()
             ->assertJsonPath('data.health_score', null)
             ->assertJsonPath('data.rows_read', 0)
-            ->assertJsonCount(8, 'data.rules')
+            ->assertJsonCount(10, 'data.rules')
             ->assertJsonPath('data.rules.0.rows', 0);
 
         $this->getJson('/api/data-quality/issues')->assertOk()
