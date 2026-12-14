@@ -15,7 +15,7 @@
 | 12-10 – 12-11 | 导入 + 清洗规则 + API | 已提前完成：导入与 8 条清洗规则、统计 API、Explorer API、Data Quality API、Admin 登录与上传 API |
 | 12-14 – 12-16 | 前端页面 + E2E | 完成：Overview、Explorer、州级地图、Data Quality、Admin 五个页面，E2E 覆盖 proposal 的核心路径 |
 | 12-17 | 压测 + 安全扫描 + 监控 | 完成：k6 smoke / load / spike、Trivy、Gitleaks、Dependabot、`composer audit` 已在 CI 中运行（load / spike 和扫描每晚跑），结果送到 admin 的 CloudOps 页 `/admin/ops`；Sentry（API + 前端）已接入，UptimeRobot 每 30 分钟检查 `/health` |
-| 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据；之后 `v1.1.0`、`v1.2.0`。冻结前已完成（main 上，待发布 `v1.3.0`）：导入预览与回滚、audit logs、Charts 图表类型与图片下载、无障碍修正、「服务器正在唤醒」提示；DoD 文档：README 架构图、`docs/runbook.md`、Cloud Run 迁移（`infra/cloudrun/` 的 Terraform 和手动部署 workflow） |
+| 12-18 | 功能冻结 + 发布 production | 已提前完成：2026-12-11 发布 `v1.0.1` 到 production，并导入完整数据；之后 `v1.1.0`、`v1.2.0`。冻结前已完成并于 2026-12-14 发布为 `v1.3.0`：导入预览与回滚、audit logs、Charts 图表类型与图片下载、无障碍修正、「服务器正在唤醒」提示；DoD 文档：README 架构图、`docs/runbook.md`、Cloud Run 迁移（`infra/cloudrun/` 的 Terraform 和手动部署 workflow） |
 
 ## 和 proposal 不同的决定
 
@@ -148,6 +148,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.0.1` | 2026-12-11 | 成功：检查、部署（`release` → `a71a231`，前端上传到 `evcs-dashboard-prod`）、验证（`/api/ping` 返回该 commit、`/health`、前端指向 production API、k6 smoke）全部通过。随后在 production Admin 页导入完整文件：导入 #1，2,531 行读入、2,513 行导入，Health Score 92.5，13 个州，CORS 正常 |
 | `v1.1.0` | 2026-12-11 | 成功（验证步骤重跑一次）：带上 v1.0.1 之后的改动（Header logo 与 Log in / Log out、卡片放大与表格滚动、地图 AC 与配色缩放、市场集中度图、CloudOps 页 `/admin/ops` 与 `ops_reports` 表）。检查、部署通过，`/api/ping` 返回 `caaefab`、`/health` 正常；k6 smoke 第一次 p95 571 ms（0 错误），原因是刚部署完的冷启动加上 runner（美国）到新加坡的网络往返，只重跑验证步骤后 p95 264 ms 通过。之后 smoke 先预热再计时（见决定表「smoke 预热」）。CI 摘要随后成功送到 staging（200）和 production（201） |
 | `v1.2.0` | 2026-12-13 | 成功，一次通过：带上 smoke 预热和 Charts 页（`/api/stats/breakdown`）。smoke 先预热 10 次再计时，p95 287 ms |
+| `v1.3.0` | 2026-12-14 | 成功，一次通过（`release` → `18d92f9`）：带上导入预览、比对与回滚（`sites` 改为 `site_rows` 上的 view，migration 在 production 上执行后原有导入照常显示）、audit logs、信任代理取真实 IP、Charts 图表类型与 PNG 下载、无障碍修正与加载画面、「服务器正在唤醒」提示、架构图、runbook、Cloud Run 迁移路径。smoke p95 239 ms。冻结前的最后一个版本 |
 
 ## 还没做
 
