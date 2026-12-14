@@ -4,12 +4,12 @@ import type { OpsData, OpsK6, OpsStatus, OpsSuite, OpsTrendPoint } from '~/types
 
 useHead({ title: 'Ops · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, request } = useAdmin()
+const { session, pages, knowsAccess, request } = useAdmin()
 const theme = useChartTheme()
 
-// Admin only: without a session, go to the log-in page.
-watch(() => session.value, (s) => {
-  if (!s) navigateTo('/admin')
+// For admins the main admin gave Ops: anyone else goes to the admin start page.
+watch([() => session.value, pages, knowsAccess], ([s, p, known]) => {
+  if (!s || (known && !p.includes('ops'))) navigateTo('/admin')
 }, { immediate: true })
 
 const data = ref<OpsData | null>(null)

@@ -28,8 +28,10 @@ class LoginController extends Controller
 
         $user = User::where('email', $credentials['email'])->first();
 
-        if ($user === null || ! Hash::check($credentials['password'], $user->password)) {
-            Audit::record(AuditAction::LoginFailed, actor: $credentials['email']);
+        if ($user === null || ! Hash::check($credentials['password'], $user->password) || $user->isDisabled()) {
+            // A disabled account gets the same answer as a wrong password; the
+            // audit log says why.
+            Audit::record(AuditAction::LoginFailed, actor: $credentials['email'], details: $user?->isDisabled() ? ['reason' => 'account disabled'] : []);
 
             throw ValidationException::withMessages(['email' => 'These credentials do not match our records.']);
         }
@@ -43,7 +45,7 @@ class LoginController extends Controller
             'data' => [
                 'token' => $token->plainTextToken,
                 'expires_at' => $expiresAt?->toIso8601String(),
-                'user' => ['name' => $user->name, 'email' => $user->email],
+                'user' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->role, 'permissions' => $user->pages()],
             ],
         ]);
     }

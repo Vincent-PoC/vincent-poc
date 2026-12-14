@@ -18,6 +18,7 @@ describe('admin seeder', function () {
         $admin = User::sole();
 
         expect($admin->email)->toBe('admin@example.com')
+            ->and($admin->role)->toBe(User::ROLE_OWNER)
             ->and(Hash::check('correct horse battery staple', $admin->password))->toBeTrue();
     });
 
@@ -45,14 +46,14 @@ describe('login', function () {
         $response = $this->postJson('/api/admin/login', [
             'email' => 'admin@example.com',
             'password' => 'correct horse battery staple',
-        ])->assertOk()->assertJsonStructure(['data' => ['token', 'expires_at', 'user' => ['name', 'email']]]);
+        ])->assertOk()->assertJsonStructure(['data' => ['token', 'expires_at', 'user' => ['name', 'email', 'role']]])->assertJsonPath('data.user.role', 'owner');
 
-        expect($response->json('data.user'))->toBe(['name' => 'Admin', 'email' => 'admin@example.com'])
+        expect($response->json('data.user'))->toBe(['name' => 'Admin', 'email' => 'admin@example.com', 'role' => 'owner', 'permissions' => ['imports', 'audit', 'ops']])
             ->and($response->json('data.expires_at'))->toBe(now()->addMinutes(480)->toIso8601String())
             ->and(PersonalAccessToken::sole()->expires_at?->toIso8601String())->toBe($response->json('data.expires_at'));
 
         $this->withToken($response->json('data.token'))->getJson('/api/admin/me')
-            ->assertOk()->assertExactJson(['data' => ['name' => 'Admin', 'email' => 'admin@example.com']]);
+            ->assertOk()->assertExactJson(['data' => ['name' => 'Admin', 'email' => 'admin@example.com', 'role' => 'owner', 'permissions' => ['imports', 'audit', 'ops']]]);
     });
 
     it('rejects a wrong password or an unknown email with the same message', function (string $email, string $password) {

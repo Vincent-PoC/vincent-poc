@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsureActiveAdmin;
+use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -28,6 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
         // are ignored.
         $middleware->trustProxies(at: '*');
         $middleware->throttleApi();
+        $middleware->alias([
+            'owner' => EnsureOwner::class,
+            'admin.active' => EnsureActiveAdmin::class,
+            'page' => EnsurePageAccess::class,
+        ]);
         // No login page to redirect to: a guest always gets 401 JSON.
         $middleware->redirectGuestsTo(fn () => null);
     })

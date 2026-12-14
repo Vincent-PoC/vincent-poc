@@ -88,7 +88,7 @@ it('is switched off while no token is configured', function () {
 });
 
 it('does not accept an admin session in place of the token', function () {
-    $this->actingAs(User::factory()->create(), 'sanctum');
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum');
 
     postReport(nightlyReport(), null)->assertUnauthorized();
 });
@@ -116,7 +116,7 @@ it('serves the latest reports and the nightly trend to the admin', function () {
     postReport(nightlyReport(2, '2026-12-10T18:20:00Z', 70.0));
     postReport(mainReport());
 
-    $this->actingAs(User::factory()->create(), 'sanctum');
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum');
 
     $this->getJson('/api/admin/ops')->assertOk()
         ->assertJsonPath('data.nightly.run_id', 2)
@@ -130,7 +130,7 @@ it('serves the latest reports and the nightly trend to the admin', function () {
 });
 
 it('returns empty data before any report', function () {
-    $this->actingAs(User::factory()->create(), 'sanctum');
+    $this->actingAs(User::factory()->owner()->create(), 'sanctum');
 
     $this->getJson('/api/admin/ops')->assertOk()
         ->assertExactJson(['data' => ['main' => null, 'nightly' => null, 'trend' => []]]);

@@ -16,6 +16,12 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
   'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
+  'user.created': { label: 'Admin added', icon: 'i-lucide-user-plus', color: 'primary' },
+  'user.updated': { label: 'Admin renamed', icon: 'i-lucide-user-pen', color: 'neutral' },
+  'user.password_reset': { label: 'Password reset', icon: 'i-lucide-key-round', color: 'warning' },
+  'user.permissions_changed': { label: 'Access changed', icon: 'i-lucide-shield-check', color: 'warning' },
+  'user.disabled': { label: 'Admin disabled', icon: 'i-lucide-user-x', color: 'error' },
+  'user.enabled': { label: 'Admin enabled', icon: 'i-lucide-user-check', color: 'success' },
 }
 
 /** The details of an entry as one line, e.g. "next.xlsx · 15 rows read · 14 imported · score 40.0 · 2 warnings". */
@@ -35,6 +41,10 @@ export function describeDetails(entry: AuditEntry): string {
       parts.push(`${ROW_FIELDS[field as ImportRowField]?.label ?? field}: ${change.from || '(empty)'} → ${change.to || '(empty)'}`)
     }
   }
+  if (entry.action === 'user.created' && d.name) parts.push(String(d.name))
+  if (entry.action === 'user.created' && d.pages) parts.push(`pages: ${String(d.pages)}`)
+  if (entry.action === 'user.permissions_changed' && typeof d.from === 'string' && typeof d.to === 'string') parts.push(`Pages: ${d.from} → ${d.to}`)
+  if (entry.action === 'user.updated' && typeof d.from === 'string' && typeof d.to === 'string') parts.push(`Name: ${d.from} → ${d.to}`)
   if (d.reason) parts.push(String(d.reason))
   if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
   if (d.status === 'ok') parts.push('all clear')

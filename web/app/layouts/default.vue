@@ -9,15 +9,17 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'Charts', to: '/charts', icon: 'i-lucide-chart-column' },
 ]
 // Shown only to the logged-in admin.
-const ADMIN_LINKS: NavigationMenuItem[] = [
-  { label: 'Import', to: '/admin', icon: 'i-lucide-upload', exact: true },
-  { label: 'Ops', to: '/admin/ops', icon: 'i-lucide-activity' },
-  { label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' },
-]
-
-const { session, logout } = useAdmin()
+const { session, isOwner, pages, logout, refreshRole } = useAdmin()
 const { count: slowRequests } = useSlowRequests()
-const links = computed(() => (session.value ? [...PUBLIC_LINKS, ...ADMIN_LINKS] : PUBLIC_LINKS))
+// Admin pages: the ones the main admin gave this account; Users is the main admin's.
+const links = computed(() => {
+  if (!session.value) return PUBLIC_LINKS
+  const admin: NavigationMenuItem[] = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
+    .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon, exact: p === 'imports' }))
+  if (isOwner.value) admin.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
+  return [...PUBLIC_LINKS, ...admin]
+})
+onMounted(refreshRole)
 
 async function logOut() {
   await logout()

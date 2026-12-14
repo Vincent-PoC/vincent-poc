@@ -21,4 +21,14 @@ enum AuditAction: string
     case ImportRowExcluded = 'import.row_excluded';
     /** The daily or weekly operations report was emailed to the admin. */
     case OpsDigestSent = 'ops.digest_sent';
+    /** The main admin added an admin account. */
+    case UserCreated = 'user.created';
+    /** The main admin renamed an admin account. */
+    case UserUpdated = 'user.updated';
+    /** The main admin set a new password for an admin account. */
+    case UserPasswordReset = 'user.password_reset';
+    /** The main admin changed which admin pages an account may use. */
+    case UserPermissionsChanged = 'user.permissions_changed';
+    case UserDisabled = 'user.disabled';
+    case UserEnabled = 'user.enabled';
 }

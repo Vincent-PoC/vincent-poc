@@ -17,6 +17,6 @@ class MeController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        return response()->json(['data' => ['name' => $user->name, 'email' => $user->email]]);
+        return response()->json(['data' => ['name' => $user->name, 'email' => $user->email, 'role' => $user->role, 'permissions' => $user->pages()]]);
     }
 }

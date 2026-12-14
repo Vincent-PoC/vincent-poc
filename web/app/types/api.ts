@@ -153,7 +153,24 @@ export interface IssuePage {
 export interface AdminSession {
   token: string
   expires_at: string | null
-  user: { name: string, email: string }
+  user: { name: string, email: string, role?: AdminRole, permissions?: AdminPage[] }
+}
+
+/** owner: the main admin (ADMIN_EMAIL), has every page and manages accounts; admin: the pages it was given. */
+export type AdminRole = 'owner' | 'admin'
+
+/** An admin page the main admin can give: Import, Audit log, Ops. */
+export type AdminPage = 'imports' | 'audit' | 'ops'
+
+/** An admin account (GET /api/admin/users, main admin only). */
+export interface AdminAccount {
+  id: number
+  name: string
+  email: string
+  role: AdminRole
+  permissions: AdminPage[]
+  disabled_at: string | null
+  created_at: string | null
 }
 
 /** pending: staged, awaiting review; completed: confirmed (the newest is live). */
@@ -288,6 +305,7 @@ export interface Breakdown {
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command'
   | 'import.row_edited' | 'import.row_excluded' | 'ops.digest_sent'
+  | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled'
 
 export interface AuditEntry {
   id: number
