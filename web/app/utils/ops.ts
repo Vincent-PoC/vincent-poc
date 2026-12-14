@@ -32,6 +32,28 @@ export function overall(statuses: (OpsStatus | null | undefined)[]): OpsStatus {
   return known.every(s => s === 'skip') ? 'skip' : 'pass'
 }
 
+/** Hover text of a test suite's badge: "214 passed, 0 failed, 2 skipped · 41 s". */
+export function suiteHint(suite: OpsSuite | null | undefined): string {
+  if (!suite) return 'No results in the last report'
+  const parts = [`${formatInt(suite.tests - suite.failed - (suite.skipped ?? 0))} passed`, `${formatInt(suite.failed)} failed`]
+  if (suite.skipped) parts.push(`${formatInt(suite.skipped)} skipped`)
+  return parts.join(', ') + (suite.seconds == null ? '' : ` · ${formatInt(Math.round(suite.seconds))} s`)
+}
+
+/** Hover text of a k6 badge: each threshold with its measured value. */
+export function k6Hint(result: OpsK6 | null | undefined): string {
+  if (!result) return 'Not run in the last report'
+  const p95 = result.p95_ms == null ? 'p95 —' : `p95 ${formatMs(result.p95_ms)} (target < ${P95_TARGET_MS} ms)`
+  const errors = `errors ${formatRate(result.error_rate)} (target < 1 %)`
+  const vus = result.max_vus == null ? '' : ` · ${formatInt(result.max_vus)} VUs`
+  return `${p95} · ${errors}${vus}`
+}
+
+/** "Trivy: Passed · Gitleaks: Failed" for a tile that sums up several checks. */
+export function checksHint(checks: { name: string, status: OpsStatus | null | undefined }[]): string {
+  return checks.map(c => `${c.name}: ${STATUS_UI[c.status ?? 'skip'].label}`).join(' · ')
+}
+
 export function formatMs(value: number | null | undefined): string {
   return value == null ? '—' : `${formatInt(Math.round(value))} ms`
 }

@@ -29,7 +29,9 @@ const option = computed(() => stateMapChart(rows.value, metric.value, theme.valu
 const ranked = computed(() => {
   const sorted = [...rows.value].sort((a, b) => b[metric.value] - a[metric.value])
   const max = sorted[0]?.[metric.value] || 1
-  return sorted.map(r => ({ state: r.state, value: r[metric.value], pct: (r[metric.value] / max) * 100 }))
+  const total = sorted.reduce((sum, r) => sum + r[metric.value], 0) || 1
+  // pct sizes the bar (largest = full width); share is the state's part of the total, shown on hover.
+  return sorted.map(r => ({ state: r.state, value: r[metric.value], pct: (r[metric.value] / max) * 100, share: (r[metric.value] / total) * 100 }))
 })
 
 // Shorter on phones, where the peninsula is narrow anyway.
@@ -178,6 +180,7 @@ const columns: TableColumn<StateTotals>[] = [
             v-for="item in ranked"
             :key="item.state"
             data-testid="ranking-item"
+            class="group -mx-2 rounded-md px-2 py-1 transition-colors hover:bg-elevated focus-within:bg-elevated"
           >
             <div class="flex items-baseline justify-between gap-3 text-sm">
               <ULink
@@ -186,13 +189,22 @@ const columns: TableColumn<StateTotals>[] = [
               >
                 {{ titleCase(item.state) }}
               </ULink>
-              <span class="tabular-nums text-highlighted">{{ MAP_METRICS[metric].format(item.value) }}</span>
+              <span class="tabular-nums text-highlighted">
+                <span
+                  data-testid="ranking-share"
+                  class="me-2 text-xs font-medium text-toned opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                >{{ formatPct(item.share) }} of total</span>{{ MAP_METRICS[metric].format(item.value) }}
+              </span>
             </div>
             <div
-              class="mt-1 h-1.5 rounded-full"
-              :style="{ width: `${Math.max(item.pct, 0.5)}%`, backgroundColor: mapAccent(metric, theme) }"
+              class="mt-1 h-1.5 rounded-full bg-accented/40"
               aria-hidden="true"
-            />
+            >
+              <div
+                class="h-full rounded-full transition-[height] group-hover:h-2"
+                :style="{ width: `${Math.max(item.pct, 0.5)}%`, backgroundColor: mapAccent(metric, theme) }"
+              />
+            </div>
           </li>
         </ol>
       </UCard>

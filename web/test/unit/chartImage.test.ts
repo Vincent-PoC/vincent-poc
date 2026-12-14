@@ -7,6 +7,7 @@ describe('chartFileName', () => {
     expect(chartFileName('Charging units by state', date)).toBe('evcs-charging-units-by-state-2026-12-13.png')
     expect(chartFileName('Where are the chargers? (AC / DC)', date)).toBe('evcs-where-are-the-chargers-ac-dc-2026-12-13.png')
     expect(chartFileName('—', date)).toBe('evcs-chart-2026-12-13.png')
+    expect(chartFileName('Units by state', date, 'csv')).toBe('evcs-units-by-state-2026-12-13.csv')
   })
 })
 

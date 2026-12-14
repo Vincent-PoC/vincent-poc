@@ -41,6 +41,17 @@ const caption = computed(() => {
 })
 const downloading = ref(false)
 
+// The table view downloads as CSV instead: the rows exactly as the table shows them.
+const tableBox = ref<HTMLElement | null>(null)
+function downloadTable() {
+  if (tableBox.value) downloadCsv(tableRows(tableBox.value), chartFileName(props.title, new Date(), 'csv'))
+}
+function download() {
+  if (view.value === 'chart') downloadPng()
+  else downloadTable()
+}
+const downloadLabel = computed(() => view.value === 'chart' ? 'Download as PNG' : 'Download the table as CSV (opens in Excel)')
+
 async function downloadPng() {
   const instance = chart.value
   if (!instance) return
@@ -97,16 +108,15 @@ async function downloadPng() {
             Table
           </UButton>
         </UFieldGroup>
-        <UTooltip :text="view === 'chart' ? 'Download as PNG' : 'Switch to the chart to download it'">
+        <UTooltip :text="downloadLabel">
           <UButton
             size="xs"
             color="neutral"
             variant="ghost"
-            icon="i-lucide-image-down"
-            :aria-label="`Download ${title} as PNG`"
-            :disabled="view !== 'chart'"
+            :icon="view === 'chart' ? 'i-lucide-image-down' : 'i-lucide-file-spreadsheet'"
+            :aria-label="view === 'chart' ? `Download ${title} as PNG` : `Download ${title} as CSV`"
             :loading="downloading"
-            @click="downloadPng"
+            @click="download"
           />
         </UTooltip>
         <UButton
@@ -140,6 +150,7 @@ async function downloadPng() {
     />
     <div
       v-else
+      ref="tableBox"
       class="overflow-auto"
       :style="{ maxHeight: `${height}px` }"
     >
@@ -176,6 +187,17 @@ async function downloadPng() {
               Table
             </UButton>
           </UFieldGroup>
+          <UTooltip :text="downloadLabel">
+            <UButton
+              size="xs"
+              color="neutral"
+              variant="ghost"
+              :icon="view === 'chart' ? 'i-lucide-image-down' : 'i-lucide-file-spreadsheet'"
+              :aria-label="view === 'chart' ? `Download ${title} as PNG` : `Download ${title} as CSV`"
+              :loading="downloading"
+              @click="download"
+            />
+          </UTooltip>
         </div>
         <VChart
           v-if="view === 'chart'"

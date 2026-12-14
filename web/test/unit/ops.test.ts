@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { formatMs, formatRate, k6Status, opsTrendChart, overall, P95_TARGET_MS, suiteStatus } from '~/utils/ops'
+import { checksHint, formatMs, formatRate, k6Hint, k6Status, opsTrendChart, overall, P95_TARGET_MS, suiteHint, suiteStatus } from '~/utils/ops'
 import type { OpsTrendPoint } from '~/types/api'
 
 type Formatter = (p: unknown) => string
@@ -57,5 +57,24 @@ describe('opsTrendChart', () => {
     expect(formatter([{ dataIndex: 1 }])).toContain('Spike p95 <strong>160 ms</strong>')
     expect(formatter([{ dataIndex: 1 }])).toContain('&lt;b&gt;bad')
     expect(formatter([{ dataIndex: 1 }])).not.toContain('<b>bad')
+  })
+})
+
+describe('badge hints', () => {
+  it('gives the counts behind a suite result', () => {
+    expect(suiteHint({ tests: 216, failed: 0, skipped: 2, seconds: 40.6 })).toBe('214 passed, 0 failed, 2 skipped · 41 s')
+    expect(suiteHint({ tests: 10, failed: 1 })).toBe('9 passed, 1 failed')
+    expect(suiteHint(null)).toBe('No results in the last report')
+  })
+
+  it('gives each k6 threshold with its measured value', () => {
+    expect(k6Hint({ passed: true, p95_ms: 69.4, error_rate: 0, requests: 100, max_vus: 80 }))
+      .toBe('p95 69 ms (target < 500 ms) · errors 0.00 % (target < 1 %) · 80 VUs')
+    expect(k6Hint(undefined)).toBe('Not run in the last report')
+  })
+
+  it('lists each check with its result in words', () => {
+    expect(checksHint([{ name: 'Trivy', status: 'pass' }, { name: 'composer audit', status: 'fail' }, { name: 'Gitleaks', status: null }]))
+      .toBe('Trivy: Passed · composer audit: Failed · Gitleaks: Not run')
   })
 })

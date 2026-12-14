@@ -46,6 +46,9 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await expect(tiles.filter({ hasText: 'API coverage' })).toContainText('99.1 %')
   // One failed scan fails the security tile, shown in words as well as colour.
   await expect(tiles.filter({ hasText: 'Security scans' }).getByTestId('ops-status')).toHaveText('Failed')
+  // Hovering a result says why: which check failed.
+  await tiles.filter({ hasText: 'Security scans' }).getByTestId('ops-status').hover()
+  await expect(page.getByRole('tooltip')).toContainText('composer audit: Failed')
 
   await expect(page.getByRole('row', { name: /composer audit/ })).toContainText('Failed')
   await expect(page.getByRole('img', { name: 'Nightly k6 p95' })).toBeVisible()
