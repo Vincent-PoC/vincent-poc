@@ -30,6 +30,13 @@ const narrow = useNarrow()
 const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value, narrow.value))
 const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
 const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
+const findings = computed(() => keyFindings({
+  states: stateRows.value,
+  operators: operatorData.value,
+  bands: bandData.value?.bands ?? [],
+  trend: trendPoints.value,
+  asOfMonth: overview.data.value?.meta.imported_at?.slice(0, 7),
+}))
 
 const num = (value: number) => formatInt(value)
 
@@ -140,6 +147,51 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           :detail="`in ${kpis.states} states and territories`"
         />
       </section>
+
+      <UCard
+        v-if="findings.length"
+        as="section"
+        aria-labelledby="findings-heading"
+        data-testid="key-findings"
+      >
+        <h2
+          id="findings-heading"
+          class="flex items-center gap-2 font-semibold text-highlighted"
+        >
+          <UIcon
+            name="i-lucide-lightbulb"
+            class="size-5 text-primary"
+            aria-hidden="true"
+          />
+          Key findings
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          What the numbers say, worked out again from the data on every import.
+        </p>
+        <ul class="mt-4 grid gap-3 md:grid-cols-2">
+          <li
+            v-for="f in findings"
+            :key="f.key"
+            class="rounded-md border border-default bg-elevated/40 p-3 text-sm"
+            data-testid="finding"
+          >
+            <p class="text-default">
+              {{ f.text }}
+            </p>
+            <ULink
+              :to="f.to"
+              class="mt-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
+            >
+              {{ f.link }}
+              <UIcon
+                name="i-lucide-arrow-right"
+                class="size-3.5"
+                aria-hidden="true"
+              />
+            </ULink>
+          </li>
+        </ul>
+      </UCard>
 
       <ChartCard
         title="How concentrated is the market?"
