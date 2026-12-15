@@ -61,8 +61,25 @@ export function digestSpan(d: OpsDigest): string {
 }
 
 /** evcs-ops-weekly-2026-12-14.md, dated by the end of the period. */
-export function digestFileName(d: OpsDigest): string {
-  return `evcs-ops-${d.period}-${d.to.slice(0, 10)}.md`
+export function digestFileName(d: OpsDigest, ext = 'md'): string {
+  return `evcs-ops-${d.period}-${d.to.slice(0, 10)}.${ext}`
+}
+
+/**
+ * Opens the print dialog on the report alone. Browsers name the saved PDF
+ * after the page title, so the title is the file name until printing ends.
+ */
+export function printDigest(d: OpsDigest): void {
+  const title = document.title
+  const done = () => {
+    document.body.classList.remove('print-digest')
+    document.title = title
+    window.removeEventListener('afterprint', done)
+  }
+  document.body.classList.add('print-digest')
+  document.title = digestFileName(d, 'pdf').replace(/\.pdf$/, '')
+  window.addEventListener('afterprint', done)
+  window.print()
 }
 
 export function downloadDigest(d: OpsDigest): void {

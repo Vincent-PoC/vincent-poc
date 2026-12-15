@@ -26,3 +26,35 @@
   --ui-error: var(--ui-color-error-400);
   --ui-text-dimmed: var(--ui-color-neutral-400);
 }
+
+/*
+ * Operations report as PDF: the print view stays hidden on screen; while
+ * printing it replaces the app, black on white whatever the colour mode.
+ */
+.digest-print {
+  display: none;
+}
+
+@media print {
+  body.print-digest > :not(.digest-print) {
+    display: none !important;
+  }
+
+  body.print-digest .digest-print {
+    display: block;
+    color: #000;
+    background: #fff;
+    font: 11pt/1.45 system-ui, sans-serif;
+  }
+
+  .digest-print h1 { font-size: 16pt; font-weight: 700; margin: 0 0 4pt; }
+  .digest-print h2 { font-size: 12pt; font-weight: 700; margin: 16pt 0 6pt; }
+  .digest-print .meta { color: #444; margin: 0; }
+  .digest-print ul { margin: 0; padding-left: 16pt; list-style: disc; }
+  .digest-print table { width: 100%; border-collapse: collapse; }
+  .digest-print thead th { font-weight: 600; }
+  .digest-print tbody th { font-weight: 600; }
+  .digest-print th, .digest-print td { text-align: left; padding: 4pt 8pt 4pt 0; border-bottom: 0.5pt solid #bbb; vertical-align: top; }
+  .digest-print .num { text-align: right; }
+  .digest-print tr { break-inside: avoid; }
+}
