@@ -321,7 +321,7 @@ export interface Breakdown {
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command' | 'import.file_downloaded'
   | 'import.row_edited' | 'import.row_excluded' | 'ops.digest_sent'
-  | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled'
+  | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled' | 'audit.exported' | 'user.password_changed'
 
 export interface AuditEntry {
   id: number

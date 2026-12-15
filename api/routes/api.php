@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogExportController;
 use App\Http\Controllers\Admin\AuditLogIndexController;
 use App\Http\Controllers\Admin\ImportConfirmController;
 use App\Http\Controllers\Admin\ImportDiscardController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\ImportStoreController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\MeController;
+use App\Http\Controllers\Admin\MePasswordController;
 use App\Http\Controllers\Admin\OpsDigestController;
 use App\Http\Controllers\Admin\OpsDigestSendController;
 use App\Http\Controllers\Admin\OpsSummaryController;
@@ -72,6 +74,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::middleware(['auth:sanctum', 'admin.active'])->group(function (): void {
         Route::post('/logout', LogoutController::class)->name('logout');
         Route::get('/me', MeController::class)->name('me');
+        Route::post('/me/password', MePasswordController::class)->middleware('throttle:5,10')->name('me.password');
         Route::middleware('page:imports')->group(function (): void {
             Route::get('/imports', ImportIndexController::class)->name('imports.index');
             Route::post('/imports', ImportStoreController::class)->name('imports.store');
@@ -93,6 +96,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // The main admin only, never given to another admin.
         Route::middleware('owner')->group(function (): void {
             Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
+            Route::get('/audit-logs/export', AuditLogExportController::class)->name('audit-logs.export');
             Route::get('/users', UserIndexController::class)->name('users.index');
             Route::post('/users', UserStoreController::class)->name('users.store');
             Route::patch('/users/{user}', UserUpdateController::class)->whereNumber('user')->name('users.update');

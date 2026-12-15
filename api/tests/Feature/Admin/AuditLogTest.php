@@ -113,8 +113,33 @@ it('lists the log newest first, filtered by action', function () {
     $this->getJson('/api/admin/audit-logs?action=deleted.everything')->assertUnprocessable()->assertJsonValidationErrors('action');
 });
 
+it('exports the log as CSV, filtered by action, and records the export', function () {
+    $this->postJson('/api/admin/login', ['email' => '=cmd@example.test', 'password' => 'x'])->assertUnprocessable();
+    $this->actingAs($this->admin, 'sanctum');
+    Audit::record(AuditAction::ImportRowEdited, $this->admin, target: 'import #3', details: ['source_row' => 7, 'changes' => ['state' => ['from' => 'Johor', 'to' => 'JOHOR']]]);
+
+    $response = $this->get('/api/admin/audit-logs/export')->assertOk()
+        ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    expect($response->headers->get('Cache-Control'))->toContain('no-store');
+    expect($response->headers->get('Content-Disposition'))->toContain('evcs-audit-log-');
+
+    $lines = explode("\n", trim(substr($response->streamedContent(), 3)));
+    expect($lines[0])->toBe('occurred_at,action,actor,target,details,ip,user_agent')
+        ->and($lines)->toHaveCount(4) // header, the export itself, the edit, the failed login
+        ->and($lines[1])->toContain('audit.exported')
+        ->and($lines[2])->toContain('import.row_edited,admin@example.test,"import #3","{""changes"":{""state"":{""to"":""JOHOR"",""from"":""Johor""}},""source_row"":7}"') // jsonb orders the keys
+        ->and($lines[3])->toContain("login.failed,'=cmd@example.test"); // a formula is defused
+
+    $filtered = $this->get('/api/admin/audit-logs/export?action=login.failed')->assertOk()->streamedContent();
+    expect(explode("\n", trim($filtered)))->toHaveCount(2)
+        ->and(AuditLog::where('action', 'audit.exported')->latest('id')->first()->details)->toBe(['action' => 'login.failed']);
+
+    $this->get('/api/admin/audit-logs/export?action=nope', ['Accept' => 'application/json'])->assertUnprocessable();
+});
+
 it('needs the admin token to read the log', function () {
     $this->getJson('/api/admin/audit-logs')->assertUnauthorized();
+    $this->getJson('/api/admin/audit-logs/export')->assertUnauthorized();
 });
 
 it('cannot change or delete an entry', function () {
