@@ -110,12 +110,20 @@ describe('concentration', () => {
   })
 
   it('lists every holder with units and share in the legend, and fits its height', () => {
+    type Legend = { data: string[], left: string | number, formatter: (n: string) => string }
     const rows = concentrationRows(data)
-    const legendFormatter = (concentrationChart(rows, LIGHT).legend as { formatter: (n: string) => string }).formatter
+    const wide = concentrationChart(rows, LIGHT).legend as Legend[]
+    const phone = concentrationChart(rows, LIGHT, true).legend as Legend[]
 
-    expect(legendFormatter('A')).toBe('{pct|30.0%}{units|30 units}{name|A}')
-    expect(legendFormatter('Other')).toBe('{pct|26.0%}{units|26 units}{name|Other (42 licence holders)}')
-    expect(concentrationHeight(rows)).toBe(92 + 6 * 22 + 4)
+    // Two columns side by side on a wide card, one on a phone; every name once.
+    expect(wide.map(l => l.left)).toEqual(['0%', '50%'])
+    expect(wide.flatMap(l => l.data)).toEqual(rows.map(r => r.name))
+    expect(phone).toHaveLength(1)
+    expect(phone[0]!.data).toEqual(rows.map(r => r.name))
+    expect(wide[0]!.formatter('A')).toBe('{pct|30.0%}{units|30 units}{name|A}')
+    expect(wide[1]!.formatter('Other')).toBe('{pct|26.0%}{units|26 units}{name|Other (42 licence holders)}')
+    expect(concentrationHeight(rows)).toBe(92 + 3 * 22 + 4)
+    expect(concentrationHeight(rows, true)).toBe(92 + 6 * 22 + 4)
   })
 })
 

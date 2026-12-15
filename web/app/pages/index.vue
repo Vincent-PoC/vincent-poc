@@ -81,9 +81,9 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
+  <UContainer class="py-6 space-y-5">
+    <div class="rounded-xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent px-5 py-5 ring ring-primary/15">
+      <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
         EV charging licensees in Malaysia
       </h1>
       <p class="mt-1 text-muted">
@@ -142,6 +142,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           :value="formatInt(kpis.licences)"
         />
         <KpiTile
+          class="col-span-2 md:col-span-1"
           label="Licence holders"
           :value="formatInt(kpis.holders)"
           :detail="`in ${kpis.states} states and territories`"
@@ -172,7 +173,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           <li
             v-for="f in findings"
             :key="f.key"
-            class="rounded-md border border-default bg-elevated/40 p-3 text-sm"
+            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm md:last:odd:col-span-2"
             data-testid="finding"
           >
             <p class="text-default">
@@ -197,7 +198,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         title="How concentrated is the market?"
         description="Share of all charging units: the top 5 licence holders and everyone else"
         :option="concentrationOption"
-        :height="concentrationHeight(shareRows)"
+        :height="concentrationHeight(shareRows, narrow)"
       >
         <template #table>
           <UTable
@@ -213,7 +214,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         </template>
       </ChartCard>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-5 lg:grid-cols-2">
         <ChartCard
           title="Where are the chargers?"
           description="Charging units per state, AC and DC"

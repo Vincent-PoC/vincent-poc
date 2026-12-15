@@ -167,7 +167,7 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
+  <UContainer class="py-6 space-y-5">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold text-highlighted">

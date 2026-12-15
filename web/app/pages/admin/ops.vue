@@ -164,7 +164,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
 <template>
   <UContainer
     v-if="session"
-    class="py-8 space-y-6"
+    class="py-6 space-y-5"
   >
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
