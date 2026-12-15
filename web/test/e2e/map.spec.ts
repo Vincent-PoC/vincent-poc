@@ -48,13 +48,16 @@ test('the map zooms and Reset view puts it back', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('a state drills down to its sites on the Sites page', async ({ page }) => {
+test('a state opens its own page, which leads on to its sites', async ({ page }) => {
   await page.goto('/map')
 
   const first = page.getByTestId('ranking-item').first().getByRole('link')
   const state = (await first.textContent())!.trim()
   await first.click()
 
+  await expect(page).toHaveURL(/\/state\?name=/)
+  await expect(page.getByRole('heading', { name: state, level: 1 })).toBeVisible()
+  await page.getByRole('link', { name: new RegExp(`^All [\\d,]+ sites in ${state}$`) }).click()
   await expect(page).toHaveURL(/\/explorer\?state=/)
   await expect(page.getByRole('button', { name: 'State' })).toContainText(state)
   const rows = page.locator('tbody tr:has(td:nth-child(3))')
@@ -62,13 +65,13 @@ test('a state drills down to its sites on the Sites page', async ({ page }) => {
   await expect(rows.filter({ hasNotText: state })).toHaveCount(0)
 })
 
-test('the table view links each state to the Sites page', async ({ page }) => {
+test('the table view links each state to its page', async ({ page }) => {
   await page.goto('/map')
   const card = page.getByRole('region', { name: 'Charging units by state' })
   await card.getByRole('button', { name: 'Table' }).click()
 
   const link = card.getByRole('table').getByRole('link').first()
-  await expect(link).toHaveAttribute('href', /\/explorer\?state=/)
+  await expect(link).toHaveAttribute('href', /\/state\?name=/)
 })
 
 test('hovering a ranking line shows its share of the total', async ({ page }) => {
