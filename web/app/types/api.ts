@@ -463,3 +463,33 @@ export interface OpsDigest {
   markdown: string
   mail_configured: boolean
 }
+
+// Ask the data (GET and POST /api/ask). The answer is AI generated.
+export interface AskStatus {
+  enabled: boolean
+  model: string | null
+  daily_limit: number
+  used_today: number
+  remaining_today: number
+}
+
+export interface AskBreakdownArgs {
+  by: BreakdownDimension
+  measure: BreakdownMeasure
+  state: string | null
+  band: string | null
+  limit: number
+}
+
+export type AskQuery
+  = | { tool: 'get_breakdown', args: AskBreakdownArgs, result: Breakdown }
+    | { tool: 'get_overview', args: Record<string, never>, result: { kpis: Overview, states_not_covered: string[] } }
+
+export interface AskAnswer {
+  question: string
+  answer: string
+  generated: true
+  model: string
+  cached: boolean
+  queries: AskQuery[]
+}

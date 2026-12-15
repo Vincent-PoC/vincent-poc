@@ -26,6 +26,8 @@ use App\Http\Controllers\Admin\OpsSummaryController;
 use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\UserStoreController;
 use App\Http\Controllers\Admin\UserUpdateController;
+use App\Http\Controllers\Ask\AskController;
+use App\Http\Controllers\Ask\AskStatusController;
 use App\Http\Controllers\DataQuality\DataQualityIssuesController;
 use App\Http\Controllers\DataQuality\DataQualitySummaryController;
 use App\Http\Controllers\Ops\OpsDigestDispatchController;
@@ -68,6 +70,11 @@ Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): v
 });
 
 Route::get('/sites/export', SiteExportController::class)->name('sites.export');
+
+// Ask the data: a chat model answers from the stats above. Never cached by
+// browsers; a few questions a minute per IP and a daily cap for everyone.
+Route::get('/ask', AskStatusController::class)->name('ask.status');
+Route::post('/ask', AskController::class)->middleware('throttle:ask')->name('ask');
 
 // Admin accounts, Sanctum bearer tokens. Never cached. The main admin (owner)
 // manages the other accounts, gives each the pages it may use (`page:`), and

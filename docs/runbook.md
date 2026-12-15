@@ -153,6 +153,14 @@ schedule after 60 days without repository activity.
 3. Supabase does not depend on the nightly alone: UptimeRobot's `/health` check queries the
    database every 30 minutes. Make sure both staging and production have a monitor.
 
+## The Ask page does not answer
+
+- **"not switched on"**: `AI_API_KEY` is not set on that Railway service. The rest of the site is unaffected.
+- **"used up" (429, `limit`)**: today's `AI_DAILY_LIMIT` model requests are spent; it resets at midnight Malaysia time (and on a redeploy). Raise `AI_DAILY_LIMIT` only while it stays below the model's daily limit in AI Studio.
+- **"busy" (429, `busy`)**: the provider's own rate limit. Wait a minute; if it lasts, check the quota in AI Studio, or set `AI_MODEL` to another free model.
+- **"could not answer" (503, `unavailable`)**: the provider failed or refused the key; Sentry has the status code. Check the key in AI Studio and rotate it if needed (see Rotating secrets).
+- A wrong answer: the figures under it come from the dashboard's own SQL, so check them; the answer text is the model's and is marked AI generated.
+
 ## A security scan fails
 
 Trivy (image), `composer audit` (PHP dependencies) and Gitleaks (secrets) run on every PR and
@@ -192,6 +200,7 @@ every night.
 | `ADMIN_PASSWORD` | Railway | Railway redeploys; the seeder updates the account |
 | `OPS_INGEST_TOKEN` | GitHub Secrets + both Railway services, same value | Re-run **Send the run summary** to check |
 | `GITHUB_ACTIONS_TOKEN` (optional) | GitHub fine-grained token, then Railway | Railway redeploys; the Ops page's **Run a load test** card lists the latest runs when it works. Revoke the old token on GitHub |
+| `AI_API_KEY` (optional) | Google AI Studio, then Railway (each service) | Railway redeploys; the Ops page's **Ask the data (AI)** card shows the model when it is on. Delete the old key in AI Studio |
 | `MAIL_PASSWORD` (Resend API key) | Resend, then Railway production | Railway redeploys; press **Email this report** on the Ops page to check. Delete the old key in Resend |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare (Account → Cloudflare Pages → Edit), GitHub Secrets | The next release uses it |
 | Sentry DSNs | Railway `SENTRY_LARAVEL_DSN`; Cloudflare Pages `NUXT_PUBLIC_SENTRY_DSN` and GitHub variable `PRODUCTION_WEB_SENTRY_DSN` | Redeploy the frontend (it is read at build time) |

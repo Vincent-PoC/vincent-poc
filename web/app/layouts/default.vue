@@ -7,6 +7,7 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'Map', to: '/map', icon: 'i-lucide-map' },
   { label: 'Data Quality', to: '/data-quality', icon: 'i-lucide-shield-check' },
   { label: 'Charts', to: '/charts', icon: 'i-lucide-chart-column' },
+  { label: 'Ask', to: '/ask', icon: 'i-lucide-sparkles' },
   { label: 'About', to: '/about', icon: 'i-lucide-info' },
 ]
 // Shown only to the logged-in admin.
