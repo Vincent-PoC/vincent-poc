@@ -43,12 +43,9 @@ class MePasswordController extends Controller
         $user->password = $data['password'];
         $user->save();
 
-        $others = $user->tokens();
-        $current = $user->currentAccessToken();
-        if ($current instanceof PersonalAccessToken) {
-            $others->whereKeyNot($current->getKey());
-        }
-        $others->delete();
+        // Sign out the account's other sessions, not this one.
+        $current = PersonalAccessToken::findToken((string) $request->bearerToken());
+        $user->tokens()->when($current, fn ($q, PersonalAccessToken $t) => $q->whereKeyNot($t->getKey()))->delete();
 
         Audit::record(AuditAction::PasswordChanged, $user, target: $user->email);
 
