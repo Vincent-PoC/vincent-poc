@@ -142,8 +142,8 @@ const editable = computed(() => meta.value?.editable ?? false)
           >({{ formatInt(meta.total) }})</span>
         </h3>
         <p class="text-xs text-muted">
-          Correct a row and the cleaning rules run on it again, or leave it out. Changes apply to this import only and
-          are in the audit log; the next export is read as it is.
+          Correct a row and the cleaning rules run on it again, or leave it out. Changes are in the audit log, and the
+          next import applies them again to rows that have not changed.
         </p>
       </div>
       <USelect

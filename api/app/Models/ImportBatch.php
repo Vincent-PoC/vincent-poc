@@ -44,7 +44,7 @@ class ImportBatch extends Model
 
     protected $fillable = [
         'filename', 'status', 'rows_read', 'rows_imported', 'issue_counts',
-        'health_score', 'error', 'file_hash', 'comparison', 'started_at', 'finished_at', 'confirmed_at',
+        'health_score', 'error', 'file_hash', 'comparison', 'carried_fixes', 'started_at', 'finished_at', 'confirmed_at',
     ];
 
     protected function casts(): array
@@ -55,6 +55,7 @@ class ImportBatch extends Model
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
             'comparison' => 'array',
+            'carried_fixes' => 'array',
             'confirmed_at' => 'datetime',
         ];
     }
@@ -78,6 +79,7 @@ class ImportBatch extends Model
             'started_at' => $batch->started_at->toIso8601String(),
             'finished_at' => $batch->finished_at?->toIso8601String(),
             'confirmed_at' => $batch->confirmed_at?->toIso8601String(),
+            'carried_fixes' => $batch->carried_fixes,
         ];
     }
 

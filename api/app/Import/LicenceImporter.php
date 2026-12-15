@@ -81,6 +81,9 @@ final class LicenceImporter
                     throw new InvalidSourceFile('The file has no data rows');
                 }
 
+                // The live import's corrections and left-out rows, where the row did not change.
+                $batch->update(['carried_fixes' => CarriedFixes::apply($batch, self::live())]);
+
                 (new DuplicateLicenceRule)->apply($batch->id);
                 (new HolderAliasRule)->apply($batch->id);
                 $this->finishStaging($batch, $sheet->rowsRead());

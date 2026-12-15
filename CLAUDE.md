@@ -59,7 +59,7 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/
 ## Data rules (do not change without recording it in docs/implementation.md)
 
 - Source columns are in Malay. Map them once, in the importer, to English snake_case columns. Never use Malay names past the import layer.
-- Every cleaning rule is its own class under `api/app/Cleaning/Rules/`, with at least one Pest unit test. A rule writes a row to `import_issues` with a stable code: `duplicate_licence`, `exact_duplicate`, `spec_unparsed`, `kw_mismatch`, `validity_format_fixed`, `date_invalid`, `licence_prefix_fixed`, `name_alias_applied`. Two more codes record what an admin did in the import preview, not a rule: `manual_fix` (row corrected, the rules ran again) and `row_excluded` (row left out, with a reason); both count as fixed (`App\Import\ImportRowEditor`).
+- Every cleaning rule is its own class under `api/app/Cleaning/Rules/`, with at least one Pest unit test. A rule writes a row to `import_issues` with a stable code: `duplicate_licence`, `exact_duplicate`, `spec_unparsed`, `kw_mismatch`, `validity_format_fixed`, `date_invalid`, `licence_prefix_fixed`, `name_alias_applied`. Two more codes record what an admin did in the import preview, not a rule: `manual_fix` (row corrected, the rules ran again) and `row_excluded` (row left out, with a reason); both count as fixed (`App\Import\ImportRowEditor`). The next upload applies them again to rows whose source values are unchanged (`App\Import\CarriedFixes`, result in `imports.carried_fixes`).
 - KPI definitions:
   - **sites** = rows after removing exact duplicates
   - **licences** = distinct normalised licence numbers
