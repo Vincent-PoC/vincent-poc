@@ -88,6 +88,7 @@ export type FlagCode
     | 'name_alias_applied'
     | 'manual_fix'
     | 'row_excluded'
+    | 'row_added'
 
 export interface Site {
   id: number
@@ -205,16 +206,18 @@ export interface ImportRun {
   has_file?: boolean
   /** The live import's corrections and left-out rows, applied again where the row did not change; null when there were none. */
   carried_fixes?: CarriedFixes | null
+  /** An edit of the live data: the import it was made from. Null for an uploaded file. */
+  edit_of?: number | null
 }
 
 export interface CarriedFix {
-  kind: 'corrected' | 'excluded'
+  kind: 'corrected' | 'excluded' | 'added'
   licence_no: string
   /** The row in the new import (applied fixes only). */
   source_row?: number
   /** Corrections: each field's value in the export and the admin's value. */
   fields?: Partial<Record<ImportRowField, { from: string, to: string }>>
-  /** Left-out rows: the admin's reason. */
+  /** Left-out and added rows: the admin's reason. */
   why?: string
   /** Not applied: why not. */
   reason?: string
@@ -341,7 +344,7 @@ export interface Breakdown {
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command' | 'import.file_downloaded'
-  | 'import.row_edited' | 'import.row_excluded' | 'ops.digest_sent'
+  | 'import.row_edited' | 'import.row_excluded' | 'import.row_added' | 'import.edit_started' | 'ops.digest_sent'
   | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled' | 'audit.exported' | 'user.password_changed'
 
 export interface AuditEntry {
@@ -393,6 +396,8 @@ export interface ImportRowsMeta {
   import_id: number
   editable: boolean
   code: FlagCode | null
+  /** The search, when rows were found by licence or holder. */
+  q: string | null
   page: number
   per_page: number
   total: number

@@ -21,6 +21,10 @@ enum AuditAction: string
     case ImportRowEdited = 'import.row_edited';
     /** A row of a pending import left out in the preview. */
     case ImportRowExcluded = 'import.row_excluded';
+    /** A row added to a pending import in the preview. */
+    case ImportRowAdded = 'import.row_added';
+    /** The live data opened for editing: its kept file staged again, with its fixes. */
+    case ImportEditStarted = 'import.edit_started';
     /** The daily or weekly operations report was emailed to the admin. */
     case OpsDigestSent = 'ops.digest_sent';
     /** The main admin added an admin account. */

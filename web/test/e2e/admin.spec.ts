@@ -17,6 +17,8 @@ const fixtureExport = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fi
 
 test('admin logs in, reviews a new export, imports it, rolls back and logs out', async ({ page }) => {
   test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
+  // Three uploads and an edit of the live data, each read and checked by the API.
+  test.setTimeout(120_000)
 
   await page.goto('/')
   const nav = page.getByRole('navigation')
@@ -103,11 +105,38 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await page.getByTestId('discard-import').click()
   await expect(page.getByTestId('import-result')).toContainText(/discarded/)
 
+  // Edit the live data: a copy of the live import, with its fixes kept, where any row can be found or added.
+  await page.getByTestId('edit-live').click()
+  await expect(review).toContainText('Edit the live data', { timeout: 60_000 })
+  await page.getByRole('combobox', { name: 'Show rows' }).click()
+  await page.getByRole('option', { name: 'Corrected by admin' }).click()
+  await expect(page.getByTestId('row-fix')).toHaveCount(1)
+  await page.getByLabel('Find any row by licence number or holder').fill('KINETA')
+  await expect(page.getByRole('heading', { name: 'Rows matching “KINETA”' })).toBeVisible()
+  await expect(page.getByTestId('row-fix').first()).toContainText('KINETA')
+  await page.getByLabel('Find any row by licence number or holder').fill('')
+  await page.getByTestId('add-row').click()
+  const addDialog = page.getByRole('dialog', { name: 'Add a row' })
+  for (const [label, value] of [
+    ['Licence no.', 'LA 12/1/16/99 (D-EVCS)'], ['Licence holder', 'E2E NEW CHARGE SDN BHD'], ['State', 'SELANGOR'],
+    ['District', 'PETALING'], ['Address', 'Lot 1, Jalan E2E'], ['Charger spec', '22kW AC : 2 unit'], ['AC units', '2'],
+    ['DC units', '0'], ['Installed capacity (kW)', '44'], ['Validity period', '1/3/2026 - 28/2/2036'],
+    ['Reason', 'Licence issued after the last export (E2E)'],
+  ]) await addDialog.getByLabel(label!, { exact: true }).fill(value!)
+  await addDialog.getByRole('button', { name: 'Add and check' }).click()
+  await expect(addDialog).toBeHidden()
+  await expect(page.getByTestId('row-fix').first()).toContainText('E2E NEW CHARGE SDN BHD')
+  await expect(page.getByTestId('row-fix').first()).toContainText('Added by admin')
+  await expect(page.getByTestId('review-licences')).toContainText('1 new')
+  await expect(page.getByTestId('confirm-import')).toHaveText(/Make these changes live/)
+  await page.getByTestId('discard-import').click()
+  await expect(page.getByTestId('import-result')).toContainText(/discarded/)
+
   // Roll back to the fixture import.
   await page.getByTestId('roll-back').click()
   await page.getByTestId('roll-back-confirm').click()
   await expect(page.getByTestId('import-result')).toContainText(/is live again/)
-  await expect(history.locator('tbody tr', { hasText: 'evcs-fixture-next.xlsx' }).first()).toContainText('Rolled back')
+  await expect(history.locator('tbody tr', { hasText: 'Rolled back' }).first()).toContainText('evcs-fixture-next.xlsx')
   await expect(history.locator('tbody tr', { hasText: 'Live' })).toHaveCount(1)
 
   // The audit log shows what just happened, newest first, failed log-in included.

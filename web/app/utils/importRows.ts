@@ -24,6 +24,7 @@ export const ROW_FILTERS: { value: FlagCode | 'flagged', label: string }[] = [
     .map(code => ({ value: code, label: FLAGS[code].label })),
   { value: 'manual_fix', label: FLAGS.manual_fix.label },
   { value: 'row_excluded', label: FLAGS.row_excluded.label },
+  { value: 'row_added', label: FLAGS.row_added.label },
 ]
 
 /** Only the fields that differ from the row's values, as the API takes them. */
@@ -50,11 +51,12 @@ export function openIssues(entry: ImportRowEntry) {
   return entry.issues.filter(i => !FLAGS[i.code]?.fixed)
 }
 
-/** One carried fix as a line: "Licence LA 12/1/16/0001: Installed capacity (kW) 220 → 22" or "… left out: reason". */
+/** One carried fix as a line: "Licence LA 12/1/16/0001: Installed capacity (kW) 220 → 22", "… left out: reason" or "… added: reason". */
 export function describeCarried(fix: CarriedFix): string {
   const who = fix.licence_no ? `Licence ${fix.licence_no}` : 'A row'
   const where = fix.source_row ? ` (row ${fix.source_row})` : ''
   if (fix.kind === 'excluded') return `${who}${where} left out${fix.why ? `: ${fix.why}` : ''}`
+  if (fix.kind === 'added') return `${who}${where} added${fix.why ? `: ${fix.why}` : ''}`
   const changes = Object.entries(fix.fields ?? {})
     .map(([field, c]) => `${ROW_FIELDS[field as ImportRowField]?.label ?? field} ${c!.from || '(empty)'} → ${c!.to || '(empty)'}`)
   return `${who}${where}: ${changes.join(', ') || 'corrected'}`

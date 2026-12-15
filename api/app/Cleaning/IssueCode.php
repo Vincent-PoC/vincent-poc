@@ -20,6 +20,8 @@ enum IssueCode: string
     case ManualFix = 'manual_fix';
     /** An admin left the row out of the import in the preview, before confirming it. */
     case RowExcluded = 'row_excluded';
+    /** An admin added the row, with a reason: it is not in the Energy Commission's export. */
+    case RowAdded = 'row_added';
 
     public function description(): string
     {
@@ -34,6 +36,7 @@ enum IssueCode: string
             self::NameAliasApplied => 'Holder or district spelling variant merged.',
             self::ManualFix => 'Corrected by an admin before the import was made live; the cleaning rules ran again on the corrected row.',
             self::RowExcluded => 'Left out of the import by an admin before it was made live, with a reason.',
+            self::RowAdded => 'Added by an admin, with a reason; not in the Energy Commission export. The cleaning rules ran on it.',
         };
     }
 
@@ -43,6 +46,6 @@ enum IssueCode: string
      */
     public function isFixed(): bool
     {
-        return in_array($this, [self::ValidityFormatFixed, self::LicencePrefixFixed, self::NameAliasApplied, self::ManualFix, self::RowExcluded], true);
+        return in_array($this, [self::ValidityFormatFixed, self::LicencePrefixFixed, self::NameAliasApplied, self::ManualFix, self::RowExcluded, self::RowAdded], true);
     }
 }

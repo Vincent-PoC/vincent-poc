@@ -91,4 +91,5 @@ export const FLAGS: Record<FlagCode, { label: string, fixed: boolean, descriptio
   name_alias_applied: { label: 'Name merged', fixed: true, description: 'A spelling variant of the holder or district name was merged.' },
   manual_fix: { label: 'Corrected by admin', fixed: true, description: 'An admin corrected this row before the import was made live; the cleaning rules ran again on it.' },
   row_excluded: { label: 'Left out by admin', fixed: true, description: 'An admin left this row out of the import before it was made live, with a reason.' },
+  row_added: { label: 'Added by admin', fixed: true, description: 'An admin added this row, with a reason. It is not in the Energy Commission export.' },
 }

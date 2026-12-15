@@ -11,6 +11,8 @@ const emit = defineEmits<{ confirm: [], discard: [], updated: [run: ImportRunDet
 
 // The live import's fixes, carried to this one where the row did not change.
 const carried = computed(() => props.run.carried_fixes ?? null)
+// An edit of the live data: a copy of the live import's rows, with its fixes.
+const editOf = computed(() => props.run.edit_of ?? null)
 
 const comparison = computed(() => props.run.comparison)
 const warnings = computed(() => comparison.value?.warnings ?? [])
@@ -71,13 +73,23 @@ const lists = computed(() => {
         id="review-heading"
         class="font-semibold text-highlighted"
       >
-        Review import #{{ run.id }}: {{ run.filename }}
+        <template v-if="editOf">
+          Edit the live data (import #{{ run.id }}, a copy of #{{ editOf }})
+        </template>
+        <template v-else>
+          Review import #{{ run.id }}: {{ run.filename }}
+        </template>
       </h2>
       <p
         class="mt-1 text-sm text-muted"
         data-testid="review-summary"
       >
-        Nothing has changed yet. Check the new file against the live data, correct or leave out rows with issues if needed, then import it or discard it.
+        <template v-if="editOf">
+          Nothing has changed yet. Earlier corrections, left-out and added rows are kept. Find a row to correct or leave out, or add a row, then make the changes live or discard them.
+        </template>
+        <template v-else>
+          Nothing has changed yet. Check the new file against the live data, correct or leave out rows with issues if needed, then import it or discard it.
+        </template>
         {{ formatInt(run.rows_read) }} rows read, {{ formatInt(run.rows_imported) }} kept after cleaning,
         Data Health Score {{ run.health_score?.toFixed(1) ?? '—' }}.
       </p>
@@ -135,7 +147,9 @@ const lists = computed(() => {
         :title="`${carried.applied.length} earlier ${carried.applied.length === 1 ? 'fix was' : 'fixes were'} applied again`"
       >
         <template #description>
-          <p>These rows are the same as in import #{{ carried.from_import }}, where an admin corrected or left them out, so the same was done here. To change a correction, show “Corrected by admin” in the list below.</p>
+          <p>
+            These rows are the same as in import #{{ carried.from_import }}, where an admin corrected, left out or added them, so the same was done here. To change a correction, show “Corrected by admin” in the list below.
+          </p>
           <ul class="mt-1 list-disc space-y-1 pl-5">
             <li
               v-for="(fix, i) in carried.applied"
@@ -155,7 +169,7 @@ const lists = computed(() => {
         :title="`${carried.not_applied.length} earlier ${carried.not_applied.length === 1 ? 'fix was' : 'fixes were'} not applied`"
       >
         <template #description>
-          <p>The Energy Commission changed these rows since import #{{ carried.from_import }}, so the new data stands. Check them, and correct or leave them out again if needed.</p>
+          <p>The Energy Commission changed these rows, or now lists a licence an admin had added, since import #{{ carried.from_import }}, so the new data stands. Check them, and correct, leave out or add them again if needed.</p>
           <ul class="mt-1 list-disc space-y-1 pl-5">
             <li
               v-for="(fix, i) in carried.not_applied"
@@ -250,7 +264,7 @@ const lists = computed(() => {
           data-testid="confirm-import"
           @click="emit('confirm')"
         >
-          {{ warnings.length ? 'Import anyway' : 'Import this file' }}
+          {{ editOf ? 'Make these changes live' : warnings.length ? 'Import anyway' : 'Import this file' }}
         </UButton>
         <UButton
           icon="i-lucide-x"

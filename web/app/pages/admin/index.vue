@@ -102,6 +102,28 @@ async function upload() {
   }
 }
 
+// Edit the live data: its kept file is staged again with its fixes, for rows to be changed.
+const startingEdit = ref(false)
+const editError = ref('')
+
+async function startEdit() {
+  startingEdit.value = true
+  editError.value = ''
+  actionError.value = ''
+  outcome.value = null
+  historyLoad++
+  try {
+    review.value = (await request<{ data: ImportRunDetail }>('/api/admin/imports/edit', { method: 'POST' })).data
+  }
+  catch (error) {
+    editError.value = apiErrorMessage(error)
+  }
+  finally {
+    startingEdit.value = false
+    await loadHistory()
+  }
+}
+
 const VISITOR_CACHE = 'Visitors\' browsers may keep the previous figures for up to 5 minutes.'
 
 /** Runs a confirm, discard or roll-back request, then refreshes the history and the public pages in this tab. */
@@ -398,6 +420,47 @@ const columns: TableColumn<ImportRun>[] = [
           </UButton>
         </form>
 
+        <div
+          v-if="historyMeta.live_id"
+          class="mt-6 border-t border-default pt-4"
+        >
+          <h3 class="text-sm font-semibold text-highlighted">
+            Change the live data
+          </h3>
+          <p class="mt-1 text-sm text-muted">
+            Correct, leave out or add a licence row without a new export. A copy of the live data opens for review below;
+            nothing changes until you make it live. The next upload keeps these changes for rows the Energy Commission has not changed.
+          </p>
+          <UButton
+            class="mt-3"
+            icon="i-lucide-file-pen"
+            color="neutral"
+            variant="outline"
+            :loading="startingEdit"
+            :disabled="!!review || uploading || acting"
+            data-testid="edit-live"
+            @click="startEdit"
+          >
+            {{ startingEdit ? 'Opening…' : 'Edit the live data' }}
+          </UButton>
+          <p
+            v-if="review"
+            class="mt-2 text-xs text-muted"
+          >
+            Import or discard the one under review first.
+          </p>
+          <UAlert
+            v-if="editError"
+            class="mt-3"
+            color="error"
+            variant="subtle"
+            icon="i-lucide-circle-alert"
+            title="The live data could not be opened for editing"
+            :description="editError"
+            role="alert"
+          />
+        </div>
+
         <UAlert
           v-if="uploadError"
           class="mt-4"
@@ -491,6 +554,10 @@ const columns: TableColumn<ImportRun>[] = [
         >
           <template #filename-cell="{ row }">
             <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
+            <span
+              v-if="row.original.edit_of"
+              class="block text-xs text-muted"
+            >Edit of #{{ row.original.edit_of }}</span>
             <span
               v-if="row.original.error"
               class="block max-w-80 whitespace-normal text-xs text-error"

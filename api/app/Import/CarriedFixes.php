@@ -13,6 +13,10 @@ use Illuminate\Support\Facades\DB;
  * exclusion is applied to it again. When no row matches, the Energy
  * Commission changed the row: its data stands and the fix is reported as not
  * applied, for the admin to look at.
+ *
+ * Rows an admin added are added again, as they are now (with any correction),
+ * unless the new export brings their licence number while the live export did
+ * not: the Energy Commission's row then stands instead.
  */
 final class CarriedFixes
 {
@@ -28,12 +32,14 @@ final class CarriedFixes
         }
 
         $fixes = DB::table('import_issues')->where('import_id', $live->id)
-            ->whereIn('code', [IssueCode::ManualFix->value, IssueCode::RowExcluded->value])
+            ->whereIn('code', [IssueCode::ManualFix->value, IssueCode::RowExcluded->value, IssueCode::RowAdded->value])
             ->orderBy('source_row')
             ->get(['source_row', 'code', 'context']);
         if ($fixes->isEmpty()) {
             return null;
         }
+        [$additions, $fixes] = $fixes->partition(fn (object $fix): bool => $fix->code === IssueCode::RowAdded->value);
+        $addedRows = $additions->pluck('source_row')->map(fn (mixed $row): int => (int) $row)->all();
 
         // The new import's rows by fingerprint (the first of identical rows).
         $rows = [];
@@ -44,6 +50,9 @@ final class CarriedFixes
         $applied = [];
         $notApplied = [];
         foreach ($fixes as $fix) {
+            if (in_array((int) $fix->source_row, $addedRows, true)) {
+                continue; // a correction of an added row is part of the row added again below
+            }
             $context = (array) json_decode((string) $fix->context, true);
             $excluded = $fix->code === IssueCode::RowExcluded->value;
             $about = [
@@ -73,7 +82,47 @@ final class CarriedFixes
             }
         }
 
+        [$applied, $notApplied] = self::addAgain($batch, $live, $additions->all(), $applied, $notApplied);
+
         return ['from_import' => $live->id, 'applied' => $applied, 'not_applied' => $notApplied];
+    }
+
+    /**
+     * @param  list<object>  $additions  the live import's row_added issues
+     * @param  list<array<string, mixed>>  $applied
+     * @param  list<array<string, mixed>>  $notApplied
+     * @return array{list<array<string, mixed>>, list<array<string, mixed>>}
+     */
+    private static function addAgain(ImportBatch $batch, ImportBatch $live, array $additions, array $applied, array $notApplied): array
+    {
+        if ($additions === []) {
+            return [$applied, $notApplied];
+        }
+        $addedRows = array_map(fn (object $fix): int => (int) $fix->source_row, $additions);
+        $wasExported = DB::table('site_rows')->where('import_id', $live->id)->whereNotIn('source_row', $addedRows)
+            ->distinct()->pluck('licence_no')->flip();
+        $isExported = DB::table('site_rows')->where('import_id', $batch->id)->distinct()->pluck('licence_no')->flip();
+
+        foreach ($additions as $fix) {
+            $row = DB::table('site_rows')->where('import_id', $live->id)->where('source_row', $fix->source_row)->first();
+            if ($row === null) {
+                continue;
+            }
+            $why = (string) (((array) json_decode((string) $fix->context, true))['reason'] ?? '');
+            $about = ['kind' => 'added', 'licence_no' => (string) $row->licence_no, 'why' => $why];
+
+            if ($isExported->has($row->licence_no) && ! $wasExported->has($row->licence_no)) {
+                $notApplied[] = $about + ['reason' => 'the new export has this licence'];
+
+                continue;
+            }
+
+            $values = array_intersect_key(RowCleaner::rawOf($row), ImportRowEditor::FIELDS);
+            $sourceRow = ImportRowEditor::applyAddition($batch->id, $values, $why, ['carried_from' => $live->id]);
+            $applied[] = $about + ['source_row' => $sourceRow];
+        }
+
+        return [$applied, $notApplied];
     }
 
     /**
