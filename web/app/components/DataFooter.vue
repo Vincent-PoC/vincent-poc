@@ -12,6 +12,11 @@ const importedAt = computed(() => data.value?.meta.imported_at)
       <p>
         Source: Suruhanjaya Tenaga (Energy Commission), EVCS licence register.
         <span data-testid="data-as-of">Data as of {{ importedAt ? formatDate(importedAt) : "—" }} (last import).</span>
+        ·
+        <ULink
+          to="/about"
+          class="underline"
+        >About this data</ULink>
       </p>
       <p>Sabah and Sarawak are not included: their electricity supply is outside the Energy Commission's jurisdiction.</p>
     </UContainer>
