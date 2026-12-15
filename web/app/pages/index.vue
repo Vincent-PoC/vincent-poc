@@ -105,12 +105,17 @@ const trendColumns: TableColumn<TrendPoint>[] = [
     <template v-if="kpis && hasData">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
+        class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7"
       >
         <KpiTile
           label="Charging units"
           :value="formatInt(kpis.units)"
           :detail="`AC ${formatInt(kpis.units_ac)} · DC ${formatInt(kpis.units_dc)}`"
+        />
+        <KpiTile
+          label="Charging bays"
+          :value="formatInt(kpis.bays)"
+          :detail="`AC ${formatInt(kpis.bays_ac)} · DC ${formatInt(kpis.bays_dc)}`"
         />
         <KpiTile
           label="DC (fast) share"

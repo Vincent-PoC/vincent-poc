@@ -146,12 +146,12 @@ Before the first import they return zeros and empty lists.
 
 | Endpoint | Returns |
 | --- | --- |
-| `GET /api/stats/overview` | sites, licences, units (AC/DC), DC share, installed MW, holders, states |
+| `GET /api/stats/overview` | sites, licences, units (AC/DC), DC share, charging bays (AC/DC), installed MW, holders, states |
 | `GET /api/stats/states` | the same totals per state, largest first |
-| `GET /api/stats/operators?by=units\|kw&limit=10` | top licence holders plus "others" |
+| `GET /api/stats/operators?by=units\|kw&limit=10` | top licence holders (units with AC/DC) plus "others" |
 | `GET /api/stats/power-bands` | units in 8 power bands, plus units of rows whose spec could not be parsed |
 | `GET /api/stats/trend` | new licences per month by validity start date |
-| `GET /api/stats/breakdown?by=&measure=&state=&band=&limit=` | chart builder: `measure` (`units`, `units_ac`, `units_dc`, `installed_mw`, `sites`, `licences`) grouped `by` `state`, `district`, `holder`, `band` or `month`, optionally for one state and/or sites with a charger in one band. District and holder: the top `limit` (3–30, default 15) and the rest in `other`. Bands allow unit measures only (422 otherwise) and leave out `spec_unparsed` rows; months leave out rows without a valid start date and fill empty months |
+| `GET /api/stats/breakdown?by=&measure=&state=&band=&limit=` | chart builder: `measure` (`units`, `units_ac`, `units_dc`, `bays`, `bays_ac`, `bays_dc`, `installed_mw`, `sites`, `licences`) grouped `by` `state`, `district`, `holder`, `band` or `month`, optionally for one state and/or sites with a charger in one band. District and holder: the top `limit` (3–30, default 15) and the rest in `other`. Bands allow unit measures only (422 otherwise) and leave out `spec_unparsed` rows; months leave out rows without a valid start date and fill empty months |
 | `GET /api/sites?q=&state=&district=&holder=&band=&sort=&dir=&page=&per_page=` | Explorer: sites with their cleaning flags, paginated (25 per page, max 100). `q` matches every word in licence no., holder, address or district |
 | `GET /api/sites/filters` | filter options: states, districts per state, holders with site counts, power bands |
 | `GET /api/sites/export?…` | the same filters as a CSV download (UTF-8 with BOM, flags joined by `;`, formula cells prefixed with `'`) |
@@ -210,7 +210,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | --- | --- |
 | `/` Overview | key figures; market concentration (top 5 licence holders' share of units); units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
 | `/explorer` Sites (was Explorer) | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
-| `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Sites page filtered to it; below it, why Sabah and Sarawak are not in the data and who licenses chargers there |
+| `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, bays, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Sites page filtered to it; below it, why Sabah and Sarawak are not in the data and who licenses chargers there |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site on the Sites page; a table reconciles the units with the Energy Commission's own report (the exact duplicates it counts twice) |
 | `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; a chart type (bars, columns, line, cumulative line, share of total; types that do not suit the data are disabled with the reason), table view, expand, CSV download and PNG download. The choices are in the URL (`?by=holder&measure=sites&limit=10&chart=share`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export, review how it compares with the live data, correct or leave out rows with issues (the cleaning rules run again; recorded as `manual_fix` / `row_excluded` and in the audit log), then import or discard it; import history with the live import marked, and roll back to the previous import. The token is kept in `sessionStorage` and is gone when the tab closes |

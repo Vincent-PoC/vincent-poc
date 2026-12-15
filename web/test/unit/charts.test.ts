@@ -9,8 +9,8 @@ type Series = { name?: string, data: (number | null)[], itemStyle: { color: stri
 type Formatter = (p: unknown) => string
 
 const states: StateTotals[] = [
-  { state: 'WILAYAH PERSEKUTUAN', sites: 4, licences: 4, units: 11, units_ac: 7, units_dc: 4, dc_share_pct: 36.4, installed_mw: 0.36 },
-  { state: 'JOHOR', sites: 3, licences: 3, units: 4, units_ac: 4, units_dc: 0, dc_share_pct: 0, installed_mw: 0.25 },
+  { state: 'WILAYAH PERSEKUTUAN', sites: 4, licences: 4, units: 11, units_ac: 7, units_dc: 4, dc_share_pct: 36.4, bays: 11, bays_ac: 7, bays_dc: 4, installed_mw: 0.36 },
+  { state: 'JOHOR', sites: 3, licences: 3, units: 4, units_ac: 4, units_dc: 0, dc_share_pct: 0, bays: 4, bays_ac: 4, bays_dc: 0, installed_mw: 0.25 },
 ]
 
 const series = (option: { series?: unknown }) => option.series as Series[]
@@ -164,6 +164,7 @@ describe('stateMapChart', () => {
     expect(ramp('units_ac', LIGHT)).toEqual(LIGHT.ramps.blue)
     expect(ramp('units_dc', LIGHT)).toEqual(LIGHT.ramps.orange)
     expect(ramp('units', DARK)).toEqual(DARK.ramps.violet)
+    expect(ramp('bays', LIGHT)).toEqual(LIGHT.ramps.magenta)
     const hues = (Object.keys(MAP_METRICS) as MapMetric[]).map(m => ramp(m, LIGHT)[3])
     expect(new Set(hues).size).toBe(hues.length)
     // Dark mode: low values sit near the dark surface, high values are light.
@@ -176,6 +177,12 @@ describe('stateMapChart', () => {
     expect(s.roam).toBe(true)
     expect(s.data.map(d => d.value)).toEqual(states.map(r => r.units_ac))
     expect(mapAccent('units_dc', LIGHT)).toBe(LIGHT.ramps.orange[3])
+  })
+
+  it('maps charging bays, and names them in every tooltip', () => {
+    const option = stateMapChart(states, 'bays', LIGHT)
+    expect((option.series as MapSeries[])[0]!.data.map(d => d.value)).toEqual([11, 4])
+    expect((option.tooltip as { formatter: Formatter }).formatter({ name: 'JOHOR' })).toContain('4 bays')
   })
 
   it('escapes names in the tooltip and handles states without data', () => {

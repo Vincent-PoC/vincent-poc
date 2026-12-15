@@ -23,7 +23,7 @@ final class DashboardStats
     }
 
     /**
-     * @return array{sites: int, licences: int, units: int, units_ac: int, units_dc: int, dc_share_pct: float, installed_mw: float, holders: int, states: int}
+     * @return array{sites: int, licences: int, units: int, units_ac: int, units_dc: int, dc_share_pct: float, bays: int, bays_ac: int, bays_dc: int, installed_mw: float, holders: int, states: int}
      */
     public function kpis(): array
     {
@@ -31,6 +31,7 @@ final class DashboardStats
             $row = DB::table('sites')->selectRaw(
                 'count(*) as sites, count(distinct licence_no) as licences,
                  coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc,
+                 coalesce(sum(bays_ac), 0) as bays_ac, coalesce(sum(bays_dc), 0) as bays_dc,
                  coalesce(sum(capacity_kw), 0) as capacity_kw,
                  count(distinct holder_name) as holders, count(distinct state) as states'
             )->first();
@@ -45,6 +46,9 @@ final class DashboardStats
                 'units_ac' => $ac,
                 'units_dc' => $dc,
                 'dc_share_pct' => $this->pct($dc, $ac + $dc),
+                'bays' => (int) $row->bays_ac + (int) $row->bays_dc,
+                'bays_ac' => (int) $row->bays_ac,
+                'bays_dc' => (int) $row->bays_dc,
                 'installed_mw' => round((float) $row->capacity_kw / 1000, 2),
                 'holders' => (int) $row->holders,
                 'states' => (int) $row->states,
@@ -53,14 +57,15 @@ final class DashboardStats
     }
 
     /**
-     * @return list<array{state: string, sites: int, licences: int, units: int, units_ac: int, units_dc: int, dc_share_pct: float, installed_mw: float}>
+     * @return list<array{state: string, sites: int, licences: int, units: int, units_ac: int, units_dc: int, dc_share_pct: float, bays: int, bays_ac: int, bays_dc: int, installed_mw: float}>
      */
     public function states(): array
     {
         return $this->cached('states', fn (): array => DB::table('sites')
             ->selectRaw(
                 'state, count(*) as sites, count(distinct licence_no) as licences,
-                 sum(units_ac) as units_ac, sum(units_dc) as units_dc, sum(capacity_kw) as capacity_kw'
+                 sum(units_ac) as units_ac, sum(units_dc) as units_dc,
+                 sum(bays_ac) as bays_ac, sum(bays_dc) as bays_dc, sum(capacity_kw) as capacity_kw'
             )
             ->groupBy('state')
             ->orderByRaw('sum(units_ac + units_dc) desc, state')
@@ -73,6 +78,9 @@ final class DashboardStats
                 'units_ac' => (int) $row->units_ac,
                 'units_dc' => (int) $row->units_dc,
                 'dc_share_pct' => $this->pct((int) $row->units_dc, (int) $row->units_ac + (int) $row->units_dc),
+                'bays' => (int) $row->bays_ac + (int) $row->bays_dc,
+                'bays_ac' => (int) $row->bays_ac,
+                'bays_dc' => (int) $row->bays_dc,
                 'installed_mw' => round((float) $row->capacity_kw / 1000, 2),
             ])
             ->values()

@@ -32,6 +32,13 @@ describe('with an import', function () {
         expect(collect($response->json('data.rows'))->pluck('value', 'key')->all())->toEqual($states);
     });
 
+    it('groups bays by state like the states endpoint', function (string $measure) {
+        $states = collect($this->getJson('/api/stats/states')->json('data'))->pluck($measure, 'state')->all();
+        $rows = breakdown("by=state&measure={$measure}")->assertOk()->json('data.rows');
+
+        expect(collect($rows)->pluck('value', 'key')->all())->toEqual($states);
+    })->with(['bays', 'bays_ac', 'bays_dc']);
+
     it('uses the capacity column for installed MW', function () {
         breakdown('by=state&measure=installed_mw')->assertOk()->assertJsonPath('data.total', 1.23);
     });
@@ -69,7 +76,7 @@ describe('with an import', function () {
 
     it('refuses band groupings that are not units', function (string $measure) {
         breakdown("by=band&measure={$measure}")->assertUnprocessable()->assertJsonValidationErrors('measure');
-    })->with(['sites', 'licences', 'installed_mw']);
+    })->with(['sites', 'licences', 'installed_mw', 'bays', 'bays_ac', 'bays_dc']);
 
     it('lists months in order with empty months filled in, without invalid dates', function () {
         $trend = $this->getJson('/api/stats/trend')->json('data');
@@ -92,7 +99,7 @@ describe('with an import', function () {
     })->with([
         'no dimension' => ['measure=units', 'by'],
         'unknown dimension' => ['by=address', 'by'],
-        'unknown measure' => ['by=state&measure=bays', 'measure'],
+        'unknown measure' => ['by=state&measure=parking', 'measure'],
         'unknown band' => ['by=state&band=ac_1000', 'band'],
         'limit too large' => ['by=holder&limit=500', 'limit'],
     ]);
