@@ -6,6 +6,8 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Sanctum\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use Spatie\Health\Checks\Checks\DatabaseCheck;
 use Spatie\Health\Checks\Checks\UsedDiskSpaceCheck;
 use Spatie\Health\Facades\Health;
@@ -25,6 +27,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Logged out after inactivity: a token unused for sanctum.idle_timeout
+        // minutes no longer works. Checked before Sanctum records this use.
+        Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $token, bool $isValid): bool {
+            $idle = (int) config('sanctum.idle_timeout');
+            $lastUse = $token->last_used_at ?? $token->created_at;
+
+            return $isValid && ($idle <= 0 || $lastUse === null || $lastUse->gt(now()->subMinutes($idle)));
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute((int) config('app.api_rate_limit'))->by($request->ip());
         });

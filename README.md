@@ -129,8 +129,9 @@ batch is marked `failed` and the current data stays.
 From the browser (Import page) an upload is checked first: the file is staged (`pending`),
 compared with the live data (headline numbers, units per state, licences added, removed and
 changed, and warnings when it looks wrong), and only replaces the data once the admin confirms
-it. A file identical to the live import is refused. The previous import is kept, so the admin
-can roll back one step. Each import's rows are in `site_rows`; `sites` is a view of the live
+it. A file identical to the live import is refused. The last 5 confirmed imports are kept, with
+their original Excel file (stored in the database, `import_files`): the admin can download each
+file again and roll back to any of them. Each import's rows are in `site_rows`; `sites` is a view of the live
 import (the latest `completed` one), so every read query sees only the live data. A column added
 to `site_rows` must be added to that view too.
 
@@ -163,12 +164,14 @@ The main admin account (role `owner`) is created or updated on every API start b
 from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (set them in `.env` locally, in Railway variables on
 staging and production). Without them there is no admin. The main admin adds other admin
 accounts on the **Users** page (initial password of at least 12 characters, handed over by the
-main admin), chooses which admin pages each can open (**Import**, **Audit log**, **Ops**; a new
-admin gets Import and Audit log unless chosen otherwise), sets new passwords and disables or
+main admin), chooses which admin pages each can open (**Import**, **Ops**; a new
+admin gets Import unless chosen otherwise), sets new passwords and disables or
 enables them. Changing an admin's pages only saves after typing `CONFIRM`. The API enforces the
-pages (403 otherwise); **Users** is the main admin's only. Disabling an account or setting a new password signs it out
+pages (403 otherwise); **Users** and **Audit log** are the main admin's only. Disabling an account or setting a new password signs it out
 everywhere; a disabled account cannot log in. Login returns a Sanctum bearer token, valid for 8 hours
-(`SANCTUM_EXPIRATION`, minutes); send it as `Authorization: Bearer <token>`.
+(`SANCTUM_EXPIRATION`, minutes); send it as `Authorization: Bearer <token>`. A token not used for
+30 minutes (`SANCTUM_IDLE_TIMEOUT`, minutes; 0 turns it off) is refused: the web warns after 28
+minutes without activity and logs out at 30.
 
 | Endpoint | Returns |
 | --- | --- |
@@ -180,11 +183,12 @@ everywhere; a disabled account cannot log in. Login returns a Sanctum bearer tok
 | `GET /api/admin/imports/{id}` | one import with its `comparison` |
 | `POST /api/admin/imports/{id}/confirm` | makes a pending import live (keeps the one it replaces); 409 unless pending |
 | `POST /api/admin/imports/{id}/discard` | drops a pending import; 409 unless pending |
-| `POST /api/admin/imports/rollback` | makes the previous import live again; 409 when there is none or an import is pending |
+| `POST /api/admin/imports/rollback` | makes an earlier import live again: `to` (any of the kept imports in `meta.roll_back_ids` of the history), or the previous one without it; later imports are marked rolled back; 409 when there is none, `to` is not kept, or an import is pending |
+| `GET /api/admin/imports/{id}/file` | the uploaded Excel of one of the last 5 confirmed imports (or a pending one); 404 when no longer kept; recorded in the audit log |
 | `GET /api/admin/imports/{id}/rows?code=&page=` | rows of an import with issues (default: still flagged), each with all its issues and the source values that can be corrected; `meta.editable` is true for a pending import |
 | `PATCH /api/admin/imports/{id}/rows/{row}` | corrects source values of a row of a pending import (`licence_no`, `holder_name`, `address`, `state`, `district`, `charger_spec`, `units_ac`, `units_dc`, `capacity_kw`, `validity`); the cleaning rules run again and the import is recounted (`data.import`); 409 unless pending, 404 for a row not in the import |
 | `POST /api/admin/imports/{id}/rows/{row}/exclude` | leaves a row of a pending import out, with a `reason`; recounted the same way |
-| `GET /api/admin/audit-logs?action=&page=&per_page=` | the audit log, newest first: log-ins (failed ones too), log-outs and every import action, with who, what, when, IP and browser; `meta.actions` lists the action codes |
+| `GET /api/admin/audit-logs?action=&page=&per_page=` | main admin only: the audit log, newest first: log-ins (failed ones too), log-outs and every import action, with who, what, when, IP and browser; `meta.actions` lists the action codes |
 | `GET /api/admin/ops` | CloudOps: the latest `main` and nightly CI reports, and the last 30 nightly k6 results (`trend`, oldest first) |
 | `GET /api/admin/ops/digest?period=daily\|weekly` | the operations report for the last 24 hours or 7 days: what needs attention, CI runs, tests, k6, every scan and health check, imports and admin log-ins, the same report as Markdown, and `mail_configured` |
 | `GET /api/admin/users` | main admin only: the admin accounts (name, email, `role` owner/admin, `disabled_at`) |
@@ -211,7 +215,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; a chart type (bars, columns, line, cumulative line, share of total; types that do not suit the data are disabled with the reason), table view, expand, CSV download and PNG download. The choices are in the URL (`?by=holder&measure=sites&limit=10&chart=share`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export, review how it compares with the live data, correct or leave out rows with issues (the cleaning rules run again; recorded as `manual_fix` / `row_excluded` and in the audit log), then import or discard it; import history with the live import marked, and roll back to the previous import. The token is kept in `sessionStorage` and is gone when the tab closes |
 | `/admin/users` Users (main admin only) | the admin accounts and the pages each can open; add an admin, change their pages (type `CONFIRM` to save), set a new password, disable or enable. Other admins see only their pages in the nav |
-| `/admin/audit` Audit log (admin only) | who logged in (or failed to), logged out, uploaded, confirmed, discarded or rolled back an import, corrected or left out a row, and every emailed operations report, when and from which IP; filter by action. Entries cannot be changed and are kept for a year |
+| `/admin/audit` Audit log (main admin only) | who logged in (or failed to), logged out, uploaded, confirmed, discarded or rolled back an import, corrected or left out a row, and every emailed operations report, when and from which IP; filter by action. Entries cannot be changed and are kept for a year |
 | `/admin/ops` Ops (main admin, and admins given Ops; **Ops** in the nav once logged in) | the CloudOps status page: test counts, API coverage, k6 p95 and error rates, Trivy / composer audit / Gitleaks, staging and production `/health`, as CI last reported them, and the nightly k6 p95 trend against the 500 ms target; below them the daily / weekly operations report, as a Markdown download or an email to the admin. Empty until `OPS_INGEST_TOKEN` is set (see CloudOps below) |
 
 Every chart has a **Table** view with the same numbers, an expand button and a download button, in the card and in the expanded dialog: **PNG** in the chart view (the image carries the title, description, source and data date, in the current light or dark mode) and **CSV** in the table view (UTF-8 with BOM, plain numbers, opens in Excel). Chart colours (AC blue, DC orange) come from

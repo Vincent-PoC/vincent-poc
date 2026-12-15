@@ -83,7 +83,7 @@ export function useAdmin() {
   const isOwner = computed(() => session.value?.user.role === 'owner')
 
   /** The admin pages this account may open (the main admin gave them). */
-  const pages = computed<AdminPage[]>(() => (isOwner.value ? ['imports', 'audit', 'ops'] : session.value?.user.permissions ?? []))
+  const pages = computed<AdminPage[]>(() => (isOwner.value ? ['imports', 'ops'] : session.value?.user.permissions ?? []))
 
   /** Whether the account is known: a session saved before roles and pages existed is not, until refreshRole. */
   const knowsAccess = computed(() => !!session.value?.user.role && !!session.value.user.permissions)

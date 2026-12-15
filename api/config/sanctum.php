@@ -54,6 +54,12 @@ return [
     'expiration' => (int) env('SANCTUM_EXPIRATION', 480),
 
     /*
+    | Minutes without an API request after which an admin token stops working
+    | (the admin is logged out after 30 minutes of inactivity). 0 turns it off.
+    */
+    'idle_timeout' => (int) env('SANCTUM_IDLE_TIMEOUT', 30),
+
+    /*
     |--------------------------------------------------------------------------
     | Token Prefix
     |--------------------------------------------------------------------------

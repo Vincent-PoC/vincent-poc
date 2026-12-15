@@ -16,10 +16,16 @@ const links = computed(() => {
   if (!session.value) return PUBLIC_LINKS
   const admin: NavigationMenuItem[] = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
     .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon, exact: p === 'imports' }))
-  if (isOwner.value) admin.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
+  if (isOwner.value) {
+    admin.push({ label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' })
+    admin.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
+  }
   return [...PUBLIC_LINKS, ...admin]
 })
 onMounted(refreshRole)
+
+// Admins: logged out after 30 minutes without activity, warned 2 minutes before.
+const { warning: idleWarning, left: idleLeft, stayLoggedIn } = useIdleLogout()
 
 async function logOut() {
   await logout()
@@ -104,5 +110,30 @@ watch(() => route.path, showActiveTab)
     </main>
 
     <DataFooter />
+
+    <UModal
+      :open="idleWarning"
+      title="Still there?"
+      :description="`You will be logged out in ${idleLeft} because nothing happened for a while.`"
+      :dismissible="false"
+      :close="false"
+    >
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            label="Log out"
+            @click="logOut"
+          />
+          <UButton
+            icon="i-lucide-log-in"
+            label="Stay logged in"
+            data-testid="stay-logged-in"
+            @click="stayLoggedIn"
+          />
+        </div>
+      </template>
+    </UModal>
   </div>
 </template>

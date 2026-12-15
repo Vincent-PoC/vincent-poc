@@ -174,8 +174,8 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           Users
         </h1>
         <p class="mt-1 max-w-3xl text-muted">
-          Admin accounts, and which admin pages each one can open: Import, Audit log, Ops.
-          Only you, the main admin, manage accounts; you have every page. Your own account is set with
+          Admin accounts, and which admin pages each one can open: Import, Ops.
+          Only you, the main admin, manage accounts and read the audit log; you have every page. Your own account is set with
           <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> on Railway.
         </p>
       </div>
@@ -447,7 +447,7 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
     <UModal
       v-model:open="pagesOpen"
       :title="changingPages ? `Pages ${changingPages.name} can open` : 'Pages'"
-      description="The change applies from their next page load. Users stays yours only."
+      description="The change applies from their next page load. Users and the Audit log stay yours only."
     >
       <template #body>
         <form

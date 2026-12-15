@@ -1,5 +1,8 @@
 <?php
 
+use App\Audit\AuditAction;
+use App\Import\LicenceImporter;
+use App\Models\AuditLog;
 use App\Models\ImportBatch;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,16 +107,79 @@ it('confirms a pending import and keeps the one it replaces', function () {
     $this->postJson("/api/admin/imports/{$first->id}/confirm")->assertConflict();
 });
 
-it('keeps the rows of the live import and the previous one only', function () {
+it('keeps the rows and files of the last five confirmed imports only', function () {
     $first = importFixture();
-    foreach ([17, 16] as $row) {
+    foreach ([17, 16, 15, 14, 13] as $row) {
         $data = stage(editedFixture(fn (Worksheet $sheet) => $sheet->removeRow($row)));
         $this->postJson("/api/admin/imports/{$data['id']}/confirm")->assertOk();
     }
 
     $kept = DB::table('site_rows')->distinct()->orderBy('import_id')->pluck('import_id')->all();
-    expect($kept)->toHaveCount(2)->not->toContain($first->id)
-        ->and(DB::table('import_issues')->where('import_id', $first->id)->exists())->toBeFalse();
+    expect($kept)->toHaveCount(5)->not->toContain($first->id)
+        ->and(DB::table('import_issues')->where('import_id', $first->id)->exists())->toBeFalse()
+        ->and(DB::table('import_files')->orderBy('import_id')->pluck('import_id')->all())->toBe($kept);
+
+    $history = $this->getJson('/api/admin/imports')->assertOk();
+    expect(collect($history->json('data'))->firstWhere('id', $first->id)['has_file'])->toBeFalse()
+        ->and($history->json('meta.roll_back_ids'))->toHaveCount(4);
+});
+
+it('rolls back to any kept earlier import', function () {
+    $first = importFixture();
+    $ids = [];
+    foreach ([17, 16] as $row) {
+        $ids[] = stage(editedFixture(fn (Worksheet $sheet) => $sheet->removeRow($row)))['id'];
+        $this->postJson('/api/admin/imports/'.end($ids).'/confirm')->assertOk();
+    }
+    $this->getJson('/api/admin/imports')->assertJsonPath('meta.roll_back_ids', [$ids[0], $first->id]);
+
+    $this->postJson('/api/admin/imports/rollback', ['to' => $first->id])->assertOk()->assertJsonPath('data.id', $first->id);
+
+    expect(ImportBatch::whereIn('id', $ids)->pluck('status')->unique()->all())->toBe(['rolled_back']);
+    $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', $first->id)->assertJsonPath('data.sites', 15);
+    $this->getJson('/api/admin/imports')->assertJsonPath('meta.live_id', $first->id)->assertJsonPath('meta.roll_back_ids', []);
+});
+
+it('refuses to roll back to an import that is not kept or not earlier', function () {
+    $first = importFixture();
+    $data = stage(editedFixture(fn (Worksheet $sheet) => $sheet->removeRow(17)));
+    $this->postJson("/api/admin/imports/{$data['id']}/confirm")->assertOk();
+
+    foreach ([$data['id'], 999999] as $to) {
+        $this->postJson('/api/admin/imports/rollback', ['to' => $to])
+            ->assertConflict()->assertJsonPath('message', 'That import is not one of the kept earlier imports');
+    }
+    $this->postJson('/api/admin/imports/rollback', ['to' => 'x'])->assertUnprocessable();
+    expect(LicenceImporter::live()->id)->toBe($data['id']);
+});
+
+it('downloads the uploaded file of a kept import, and records it', function () {
+    importFixture();
+    $upload = editedFixture(fn (Worksheet $sheet) => $sheet->removeRow(17), 'Export Dec 2026.xlsx');
+    $bytes = file_get_contents($upload->getRealPath());
+    $data = stage($upload);
+
+    $response = $this->get("/api/admin/imports/{$data['id']}/file")->assertOk()
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        ->assertHeader('Content-Disposition', 'attachment; filename="Export Dec 2026.xlsx"');
+    expect($response->getContent())->toBe($bytes);
+
+    $log = AuditLog::where('action', AuditAction::ImportFileDownloaded)->sole();
+    expect($log->target)->toBe("import #{$data['id']}")->and($log->details)->toEqual(['filename' => 'Export Dec 2026.xlsx']);
+});
+
+it('drops the file of a discarded import', function () {
+    importFixture();
+    $data = stage(editedFixture(fn (Worksheet $sheet) => $sheet->removeRow(17)));
+    $this->postJson("/api/admin/imports/{$data['id']}/discard")->assertOk();
+
+    $this->getJson("/api/admin/imports/{$data['id']}/file")->assertNotFound();
+});
+
+it('lets only admins with the Import page download a file', function () {
+    $live = importFixture();
+    $this->actingAs(User::factory()->create(['permissions' => ['ops']]), 'sanctum')
+        ->get("/api/admin/imports/{$live->id}/file")->assertForbidden();
 });
 
 it('discards a pending import without touching the live data', function () {
@@ -144,14 +210,14 @@ it('rolls back to the previous import', function () {
     $data = stage(editedFixture(fn (Worksheet $sheet) => $sheet->removeRow(17)));
     $this->postJson("/api/admin/imports/{$data['id']}/confirm")->assertOk();
     $this->getJson('/api/admin/imports')->assertJsonPath('meta', [
-        'live_id' => $data['id'], 'pending_id' => null, 'roll_back_to_id' => $first->id,
+        'live_id' => $data['id'], 'pending_id' => null, 'roll_back_to_id' => $first->id, 'roll_back_ids' => [$first->id],
     ]);
 
     $this->postJson('/api/admin/imports/rollback')->assertOk()->assertJsonPath('data.id', $first->id);
 
     expect(ImportBatch::find($data['id'])->status)->toBe('rolled_back');
     $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', $first->id)->assertJsonPath('data.sites', 15);
-    // Only one step back: the import before the first one is gone.
+    // Nothing before the first import.
     $this->postJson('/api/admin/imports/rollback')->assertConflict();
 });
 
