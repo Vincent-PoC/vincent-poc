@@ -2,6 +2,7 @@
 
 use App\Models\ImportBatch;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
 
@@ -36,6 +37,23 @@ describe('with an import', function () {
             ])
             ->and($response->json('data.rules.0.description'))->toBeString()->not->toBeEmpty()
             ->and($response->json('meta.import_id'))->toBe($this->batch->id);
+    });
+
+    it('reconciles the totals with the source: imported units plus the duplicates left out', function () {
+        $data = $this->getJson('/api/data-quality')->assertOk()->json('data.reconciliation');
+        $first = DB::table('import_issues')->where('import_id', $this->batch->id)->where('code', 'exact_duplicate')->value('context');
+        $original = DB::table('site_rows')->where('import_id', $this->batch->id)
+            ->where('source_row', json_decode($first, true)['duplicate_of_row'])->first();
+
+        expect($data['imported'])->toBe([
+            'units_ac' => (int) DB::table('sites')->sum('units_ac'),
+            'units_dc' => (int) DB::table('sites')->sum('units_dc'),
+        ])
+            ->and($data['duplicates'])->toBe([
+                'rows' => 1,
+                'units_ac' => (int) $original->units_ac,
+                'units_dc' => (int) $original->units_dc,
+            ]);
     });
 
     it('lists every issue in source row order', function () {
@@ -79,6 +97,7 @@ describe('before the first import', function () {
         $this->getJson('/api/data-quality')->assertOk()
             ->assertJsonPath('data.health_score', null)
             ->assertJsonPath('data.rows_read', 0)
+            ->assertJsonPath('data.reconciliation.duplicates.rows', 0)
             ->assertJsonCount(10, 'data.rules')
             ->assertJsonPath('data.rules.0.rows', 0);
 

@@ -69,6 +69,8 @@ describe('with an import', function () {
                 'holder_name' => 'EV CONNECTION SDN BHD',
                 'sites' => 3,
                 'units' => 8,
+                'units_ac' => 6,
+                'units_dc' => 2,
                 'installed_kw' => 500,
                 'share_pct' => 27.6,
             ])
@@ -76,6 +78,8 @@ describe('with an import', function () {
                 'holders' => 4,
                 'sites' => 6,
                 'units' => 8,
+                'units_ac' => 6,
+                'units_dc' => 2,
                 'installed_kw' => 367,
                 'share_pct' => 27.6,
             ]);

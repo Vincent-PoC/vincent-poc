@@ -81,7 +81,7 @@ const columns: TableColumn<StateTotals>[] = [
         Map
       </h1>
       <p class="mt-1 text-muted">
-        Charging infrastructure by state. Click a state to see its sites in the Explorer.
+        Charging infrastructure by state. Click a state to see its sites.
       </p>
     </div>
 
@@ -153,8 +153,11 @@ const columns: TableColumn<StateTotals>[] = [
         </template>
         <template #footer>
           <p data-testid="map-coverage-note">
-            Sabah and Sarawak are not shown: their electricity supply is outside the Energy Commission's
-            jurisdiction, so they are not in the data. Labuan has no licences in this export.
+            Sabah and Sarawak are not shown: they license electricity themselves, so they are not in the
+            Energy Commission's data (<a
+              href="#east-malaysia"
+              class="underline"
+            >why</a>). Labuan has no licences in this export.
             Kuala Lumpur and Putrajaya are small: zoom in, or see the ranking.
           </p>
         </template>
@@ -209,5 +212,7 @@ const columns: TableColumn<StateTotals>[] = [
         </ol>
       </UCard>
     </div>
+
+    <EastMalaysiaNote />
   </UContainer>
 </template>

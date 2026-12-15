@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { MAP_METRICS, MAP_NAME, concentrationChart, concentrationRows, mapAccent, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
+import { MAP_METRICS, MAP_NAME, concentrationChart, concentrationHeight, concentrationRows, mapAccent, operatorsChart, powerBandsChart, stateMapChart, statesChart, trendChart } from '~/utils/charts'
 import type { MapMetric } from '~/utils/charts'
 import type { OperatorRow, Operators, PowerBand, StateTotals } from '~/types/api'
 
@@ -39,24 +39,35 @@ describe('statesChart', () => {
 
 describe('operatorsChart', () => {
   const rows: OperatorRow[] = [
-    { holder_name: '<b>EVIL</b> SDN BHD', sites: 3, units: 8, installed_kw: 500, share_pct: 27.6 },
+    { holder_name: '<b>EVIL</b> SDN BHD', sites: 3, units: 8, units_ac: 6, units_dc: 2, installed_kw: 500, share_pct: 27.6 },
   ]
 
   it('escapes holder names in the tooltip', () => {
     const formatter = (operatorsChart(rows, LIGHT).tooltip as { formatter: Formatter }).formatter
 
-    expect(formatter({ dataIndex: 0 })).toContain('&lt;b&gt;EVIL&lt;/b&gt; SDN BHD')
-    expect(formatter({ dataIndex: 0 })).not.toContain('<b>')
+    expect(formatter([{ dataIndex: 0 }])).toContain('&lt;b&gt;EVIL&lt;/b&gt; SDN BHD')
+    expect(formatter([{ dataIndex: 0 }])).not.toContain('<b>')
+    expect(formatter([{ dataIndex: 0 }])).toContain('AC 6 · DC 2')
+  })
+
+  it('stacks AC and DC per holder, with the total at the tip', () => {
+    const s = series(operatorsChart(rows, LIGHT))
+
+    expect(s.map(x => x.name)).toEqual(['AC', 'DC'])
+    expect(s.map(x => x.data)).toEqual([[6], [2]])
+    expect(s[0]!.itemStyle.color).toBe(LIGHT.ac)
+    expect(s[1]!.itemStyle.color).toBe(LIGHT.dc)
+    expect((s[1] as unknown as { label: { formatter: Formatter } }).label.formatter({ dataIndex: 0 })).toBe('8')
   })
 })
 
 describe('concentration', () => {
-  const row = (name: string, units: number): OperatorRow => ({ holder_name: name, sites: 1, units, installed_kw: 0, share_pct: 0 })
+  const row = (name: string, units: number): OperatorRow => ({ holder_name: name, sites: 1, units, units_ac: units, units_dc: 0, installed_kw: 0, share_pct: 0 })
   const data: Operators = {
     by: 'units',
     total: 100,
     top: [row('A', 30), row('<b>B</b>', 20), row('C', 10), row('D', 8), row('E', 6), row('F', 5), row('G', 4)],
-    others: { holders: 40, sites: 10, units: 17, installed_kw: 0, share_pct: 17 },
+    others: { holders: 40, sites: 10, units: 17, units_ac: 17, units_dc: 0, installed_kw: 0, share_pct: 17 },
   }
 
   it('keeps the top 5 holders and folds the rest into Other', () => {
@@ -88,6 +99,23 @@ describe('concentration', () => {
 
     expect(formatter({ seriesIndex: 1 })).toContain('&lt;b&gt;B&lt;/b&gt;')
     expect(formatter({ seriesIndex: 5 })).toContain('Other (42 licence holders)')
+  })
+
+  it('labels only the wide segments on a phone', () => {
+    type Labelled = Series & { label: { show: boolean } }
+    const shown = (narrow: boolean) => (series(concentrationChart(concentrationRows(data), LIGHT, narrow)) as Labelled[]).map(x => x.label.show)
+
+    expect(shown(false)).toEqual([true, true, true, true, true, true])
+    expect(shown(true)).toEqual([true, true, false, false, false, true]) // 30, 20 and Other 26 are 15 % or more
+  })
+
+  it('lists every holder with units and share in the legend, and fits its height', () => {
+    const rows = concentrationRows(data)
+    const legendFormatter = (concentrationChart(rows, LIGHT).legend as { formatter: (n: string) => string }).formatter
+
+    expect(legendFormatter('A')).toBe('{pct|30.0%}{units|30 units}{name|A}')
+    expect(legendFormatter('Other')).toBe('{pct|26.0%}{units|26 units}{name|Other (42 licence holders)}')
+    expect(concentrationHeight(rows)).toBe(92 + 6 * 22 + 4)
   })
 })
 
