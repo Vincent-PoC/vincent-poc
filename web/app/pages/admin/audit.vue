@@ -48,6 +48,31 @@ async function load() {
 }
 watch([() => session.value?.token, action, page], load, { immediate: true })
 
+// The whole log (same action filter) as CSV, fetched with the admin token.
+const exporting = ref(false)
+
+async function downloadCsv() {
+  exporting.value = true
+  error.value = ''
+  try {
+    const query = action.value === 'all' ? '' : `?action=${encodeURIComponent(action.value)}`
+    const blob = await request<Blob>(`/api/admin/audit-logs/export${query}`, { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `evcs-audit-log-${new Date().toISOString().slice(0, 10).replaceAll('-', '')}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    load() // the download is itself an entry
+  }
+  catch (e) {
+    error.value = apiErrorMessage(e)
+  }
+  finally {
+    exporting.value = false
+  }
+}
+
 const columns: TableColumn<AuditEntry>[] = [
   { accessorKey: 'occurred_at', header: 'When', cell: ({ row }) => formatDateTime(row.original.occurred_at) },
   { accessorKey: 'action', header: 'Action' },
@@ -87,13 +112,26 @@ const columns: TableColumn<AuditEntry>[] = [
               class="font-normal text-muted"
             >({{ formatInt(data.meta.total) }})</span>
           </h2>
-          <USelect
-            v-model="action"
-            :items="actionItems"
-            class="w-56"
-            aria-label="Action"
-            data-testid="audit-action"
-          />
+          <div class="flex flex-wrap items-center gap-2">
+            <USelect
+              v-model="action"
+              :items="actionItems"
+              class="w-56"
+              aria-label="Action"
+              data-testid="audit-action"
+            />
+            <UButton
+              icon="i-lucide-download"
+              color="neutral"
+              variant="outline"
+              :loading="exporting"
+              :disabled="!data?.meta.total"
+              data-testid="audit-export"
+              @click="downloadCsv"
+            >
+              Download CSV
+            </UButton>
+          </div>
         </div>
       </template>
 
