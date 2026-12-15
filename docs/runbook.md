@@ -158,7 +158,7 @@ schedule after 60 days without repository activity.
 - **"not switched on"**: `AI_API_KEY` is not set on that Railway service. The rest of the site is unaffected.
 - **"used up" (429, `limit`)**: today's `AI_DAILY_LIMIT` model requests are spent; it resets at midnight Malaysia time (and on a redeploy). Raise `AI_DAILY_LIMIT` only while it stays below the model's daily limit in AI Studio.
 - **"busy" (429, `busy`)**: the provider's own rate limit. Wait a minute; if it lasts, check the quota in AI Studio, or set `AI_MODEL` to another free model.
-- **"could not answer" (503, `unavailable`)**: the provider failed or refused the key; Sentry has the status code. Check the key in AI Studio and rotate it if needed (see Rotating secrets).
+- **"could not answer" (503, `unavailable`)**: the provider failed or refused the request; Sentry and the Railway logs have its status code and its own error message (`AI provider returned …`). Check the key in AI Studio and rotate it if needed (see Rotating secrets).
 - A wrong answer: the figures under it come from the dashboard's own SQL, so check them; the answer text is the model's and is marked AI generated.
 
 ## A security scan fails

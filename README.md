@@ -456,7 +456,7 @@ run's results reach the Ops page like any nightly's, and it does not email the d
 only there, never in a commit or chat. Optional: `AI_MODEL` (default `gemini-3.5-flash-lite`), `AI_DAILY_LIMIT`
 (model requests a day for all visitors together, default 200; keep it below the model's requests-per-day limit
 shown in AI Studio, as each question uses up to 3), and `AI_BASE_URL` for another OpenAI-compatible provider.
-The Ops page shows whether it is on and today's count. On Gemini's free tier Google may use the questions to
+The Ops page shows whether it is on and today's count. Locally, put a key in `.env` as `AI_API_KEY` and run `docker compose up -d api` (the Ask E2E test expects it off, so leave it empty when running E2E). On Gemini's free tier Google may use the questions to
 improve its products, so the Ask page asks visitors not to type personal information.
 
 #### Daily and weekly report by email (Resend)
