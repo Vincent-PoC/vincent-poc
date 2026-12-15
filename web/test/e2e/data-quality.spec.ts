@@ -12,7 +12,7 @@ test('data quality shows the score, every rule and the issue records', async ({ 
 
   await expect(page.getByRole('heading', { name: 'Data Quality', level: 1 })).toBeVisible()
   await expect(page.getByTestId('kpi').first()).toContainText(/Data Health Score\s*\d+\.\d/)
-  await expect(page.getByTestId('rule')).toHaveCount(10)
+  await expect(page.getByTestId('rule')).toHaveCount(11)
   // The duplicates explain the gap to the source's own totals.
   await expect(page.getByTestId('reconciliation')).toContainText('Every row, as in the source report')
   await expect(page.getByTestId('issue-range')).toContainText(/^1–\d+ of [\d,]+ issues$/)
