@@ -172,6 +172,9 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.1.0` | 2026-12-11 | 成功（验证步骤重跑一次）：带上 v1.0.1 之后的改动（Header logo 与 Log in / Log out、卡片放大与表格滚动、地图 AC 与配色缩放、市场集中度图、CloudOps 页 `/admin/ops` 与 `ops_reports` 表）。检查、部署通过，`/api/ping` 返回 `caaefab`、`/health` 正常；k6 smoke 第一次 p95 571 ms（0 错误），原因是刚部署完的冷启动加上 runner（美国）到新加坡的网络往返，只重跑验证步骤后 p95 264 ms 通过。之后 smoke 先预热再计时（见决定表「smoke 预热」）。CI 摘要随后成功送到 staging（200）和 production（201） |
 | `v1.2.0` | 2026-12-13 | 成功，一次通过：带上 smoke 预热和 Charts 页（`/api/stats/breakdown`）。smoke 先预热 10 次再计时，p95 287 ms |
 | `v1.3.0` | 2026-12-14 | 成功，一次通过（`release` → `18d92f9`）：带上导入预览、比对与回滚（`sites` 改为 `site_rows` 上的 view，migration 在 production 上执行后原有导入照常显示）、audit logs、信任代理取真实 IP、Charts 图表类型与 PNG 下载、无障碍修正与加载画面、「服务器正在唤醒」提示、架构图、runbook、Cloud Run 迁移路径。smoke p95 239 ms。冻结前的最后一个版本 |
+| `v1.4.0` | 2026-12-15 | 成功：带上 v1.3.0 之后的改动（运维日报与周报邮件、多个 admin 账号与页面权限、导入前修正问题行、充电位数据、Overview key findings、运维报告 PDF 等，PR #44–#56） |
+| `v1.4.1` | 2026-12-15 | 成功：带上设计更新与新 logo（PR #57） |
+| `v1.5.0` | 2026-12-15 | 成功，一次通过（`release` → `5f6df10`）：带上更多 key findings、审计日志 CSV、admin 自己改密码、About 页、CSV 上传、州详情页与两州比较、修正带到下次导入、编辑上线数据与新增行（PR #58–#65）。两个新 migration（`imports.carried_fixes`、`imports.edit_of`）在 production 上自动执行。验证：`/api/ping` 返回该 commit、`/health` 200、前端 200，k6 smoke p95 346 ms |
 
 ## 还没做
 
