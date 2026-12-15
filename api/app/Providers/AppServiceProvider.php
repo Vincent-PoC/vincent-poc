@@ -45,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
+        // Ask the data: each question costs model requests from a shared daily quota.
+        RateLimiter::for('ask', function (Request $request) {
+            return Limit::perMinute(5)->by($request->ip());
+        });
+
         Health::checks([
             DatabaseCheck::new(),
             UsedDiskSpaceCheck::new(),

@@ -46,4 +46,14 @@ return [
         'github_repo' => env('GITHUB_REPO', 'Vincent-PoC/vincent-poc'),
     ],
 
+    // "Ask the data": a chat model behind an OpenAI-compatible endpoint
+    // (Gemini by default). The key is the Railway variable AI_API_KEY; empty: off.
+    // daily_limit caps the model requests a day for all visitors together.
+    'ai' => [
+        'key' => env('AI_API_KEY', ''),
+        'base_url' => rtrim((string) env('AI_BASE_URL', 'https://generativelanguage.googleapis.com/v1beta/openai'), '/'),
+        'model' => env('AI_MODEL', 'gemini-3.5-flash-lite'),
+        'daily_limit' => (int) env('AI_DAILY_LIMIT', 200),
+    ],
+
 ];

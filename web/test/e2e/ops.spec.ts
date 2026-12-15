@@ -91,6 +91,7 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
 
   // No GITHUB_ACTIONS_TOKEN on this stack: load tests cannot be started here, and the card says what to set.
   await expect(page.getByTestId('load-test-off')).toContainText('GITHUB_ACTIONS_TOKEN')
+  await expect(page.getByTestId('ask-status-off')).toContainText('AI_API_KEY')
   await expect(report).toContainText('Email is not set up on this server')
 
   await page.getByRole('button', { name: 'Log out' }).click()
