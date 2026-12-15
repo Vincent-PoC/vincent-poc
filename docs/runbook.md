@@ -172,6 +172,8 @@ every night.
 - **Another admin forgot the password, or left:** the main admin opens **Users** and sets a new
   password, or disables the account (it is signed out at once and cannot log in). Every change
   is in the Audit log.
+- **Another admin wants a new password:** they can change it themselves: **Change password** on
+  the `/admin` page, with their current password. Their other sessions are signed out.
 - **An admin cannot see a page (Import or Ops):** the main admin has not given it. On **Users**, press **Pages** for that admin, tick the page, type `CONFIRM` and save; it shows on their next page load. **Users** and **Audit log** are for the main admin (`ADMIN_EMAIL`) only and cannot be given.
 - **"Too many attempts":** 5 login tries a minute per email and IP. Wait a minute.
 - **Logged out unexpectedly:** after 30 minutes without activity the admin is logged out (the

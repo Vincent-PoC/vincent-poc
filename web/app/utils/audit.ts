@@ -23,6 +23,8 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'user.permissions_changed': { label: 'Access changed', icon: 'i-lucide-shield-check', color: 'warning' },
   'user.disabled': { label: 'Admin disabled', icon: 'i-lucide-user-x', color: 'error' },
   'user.enabled': { label: 'Admin enabled', icon: 'i-lucide-user-check', color: 'success' },
+  'audit.exported': { label: 'Audit log downloaded', icon: 'i-lucide-file-down', color: 'neutral' },
+  'user.password_changed': { label: 'Own password changed', icon: 'i-lucide-key-round', color: 'neutral' },
 }
 
 /** The details of an entry as one line, e.g. "next.xlsx · 15 rows read · 14 imported · score 40.0 · 2 warnings". */
@@ -48,6 +50,7 @@ export function describeDetails(entry: AuditEntry): string {
   if (entry.action === 'user.updated' && typeof d.from === 'string' && typeof d.to === 'string') parts.push(`Name: ${d.from} → ${d.to}`)
   if (d.reason) parts.push(String(d.reason))
   if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
+  if (entry.action === 'audit.exported' && d.action) parts.push(`only "${AUDIT_ACTIONS[d.action as AuditActionCode]?.label ?? String(d.action)}"`)
   if (d.status === 'ok') parts.push('all clear')
   if (d.status === 'attention') parts.push('needs attention')
   return parts.join(' · ')

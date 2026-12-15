@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Sites;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SiteFilterRequest;
 use App\Stats\SiteSearch;
+use App\Support\Csv;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SiteExportController extends Controller
@@ -36,7 +37,7 @@ class SiteExportController extends Controller
                 $site = SiteSearch::present($row);
                 $site['flags'] = implode(';', $site['flags']);
                 fputcsv($out, array_map(
-                    fn (string $column): string => self::cell($site[$column]),
+                    fn (string $column): string => Csv::cell($site[$column]),
                     self::HEADERS,
                 ), escape: '');
             }
@@ -46,16 +47,5 @@ class SiteExportController extends Controller
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'public, max-age=300',
         ]);
-    }
-
-    /**
-     * Text starting with = + - @ would run as a formula in a spreadsheet:
-     * prefix it with an apostrophe (CSV injection).
-     */
-    private static function cell(mixed $value): string
-    {
-        $text = is_scalar($value) ? (string) $value : '';
-
-        return preg_match('/^[=+\-@\t\r]/', $text) ? "'".$text : $text;
     }
 }
