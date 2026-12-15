@@ -208,7 +208,7 @@ A static Nuxt SPA (`web/`) that reads the public API.
 
 | Page | Shows |
 | --- | --- |
-| `/` Overview | key figures; market concentration (top 5 licence holders' share of units); units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
+| `/` Overview | key figures (incl. charging bays); key findings (five sentences worked out from the data, each with a link); market concentration (top 5 licence holders' share of units); units per state (AC/DC), top 10 licence holders (AC/DC), units per power band, new licences per month |
 | `/explorer` Sites (was Explorer) | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
 | `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, bays, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Sites page filtered to it; below it, why Sabah and Sarawak are not in the data and who licenses chargers there |
 | `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site on the Sites page; a table reconciles the units with the Energy Commission's own report (the exact duplicates it counts twice) |
