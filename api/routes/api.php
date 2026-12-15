@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogExportController;
 use App\Http\Controllers\Admin\AuditLogIndexController;
 use App\Http\Controllers\Admin\ImportConfirmController;
 use App\Http\Controllers\Admin\ImportDiscardController;
@@ -93,6 +94,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
         // The main admin only, never given to another admin.
         Route::middleware('owner')->group(function (): void {
             Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
+            Route::get('/audit-logs/export', AuditLogExportController::class)->name('audit-logs.export');
             Route::get('/users', UserIndexController::class)->name('users.index');
             Route::post('/users', UserStoreController::class)->name('users.store');
             Route::patch('/users/{user}', UserUpdateController::class)->whereNumber('user')->name('users.update');

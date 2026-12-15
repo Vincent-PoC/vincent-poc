@@ -33,4 +33,6 @@ enum AuditAction: string
     case UserPermissionsChanged = 'user.permissions_changed';
     case UserDisabled = 'user.disabled';
     case UserEnabled = 'user.enabled';
+    /** The main admin downloaded the audit log as CSV. */
+    case AuditExported = 'audit.exported';
 }
