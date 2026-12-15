@@ -412,13 +412,13 @@ Laravel's usual non-errors (404, 401, 422, 429) are not reported. The API's envi
 is `staging` (`SENTRY_ENVIRONMENT` in the Dockerfile), the web's too
 (`NUXT_PUBLIC_SENTRY_ENVIRONMENT`).
 
-**UptimeRobot** (free plan), one HTTP(s) monitor:
+**UptimeRobot** (free plan), one HTTP(s) monitor per environment:
 
-| Setting | Value |
-| --- | --- |
-| URL | `https://vincent-poc-production.up.railway.app/health` |
-| Interval | 30 minutes |
-| Alert contact | the admin's email |
+| Setting | Staging | Production |
+| --- | --- | --- |
+| URL | `https://vincent-poc-production.up.railway.app/health` | `https://steadfast-creativity-production-5d1c91d0.up.railway.app/health` |
+| Interval | 30 minutes | 30 minutes |
+| Alert contact | the admin's email | the admin's email |
 
 `/health` returns 503 when the database or disk check fails. A shorter interval would
 keep Railway from ever sleeping and use more of its credit.

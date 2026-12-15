@@ -14,7 +14,7 @@ demo. Setup and normal deploys are in the [README](../README.md); the decisions 
 | Test, load and security results | **Ops** page (log in, then Ops in the nav): last merge, last nightly, k6 trend |
 | Who did what in the admin | **Audit log** page: logins, failed logins, uploads, confirms, discards, rollbacks |
 | Errors | Sentry projects `evcs-api` and `evcs-web` (environment `staging` or `production`) |
-| Uptime alerts | UptimeRobot (email to the admin), `/health` every 30 minutes |
+| Uptime alerts | UptimeRobot (email to the admin), `/health` every 30 minutes, on staging and production |
 | Deploy and runtime logs | Railway → service → Deployments (build and deploy logs) and Observability (runtime logs) |
 | Database | Supabase → project → Table editor / Logs; staging and production are separate projects |
 | CI runs | GitHub → Actions (`pr.yml`, `main.yml`, `release.yml`, `nightly.yml`, `ops-report.yml`) |
