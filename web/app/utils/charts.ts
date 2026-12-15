@@ -152,21 +152,23 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   const last = rows.length - 1
   const radius = (i: number): number[] => [i === 0 ? 4 : 0, i === last ? 4 : 0, i === last ? 4 : 0, i === 0 ? 4 : 0]
   const byName = new Map(rows.map(r => [r.name, r]))
-  const legendText = { color: theme.muted, overflow: 'truncate' as const, width: narrow ? 300 : 900 }
+  const legendText = { color: theme.muted, overflow: 'truncate' as const, width: narrow ? 300 : 380 }
 
   return {
     grid: { top: 8, left: 0, right: 0, height: 40 },
     // A hairline between the bar (with its labels) and the legend under it.
     graphic: [{ type: 'rect', left: 0, top: 78, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
     // One row per holder: share and units first (fixed columns), then the name,
-    // which is what gets cut short on a narrow screen.
-    legend: {
+    // which is what gets cut short on a narrow screen. Wide cards split the
+    // rows into two columns side by side, so the legend fills the card.
+    legend: legendColumns(rows, narrow).map((names, col, all) => ({
       ...legend(theme),
       top: 92,
-      left: 0,
-      orient: 'vertical',
+      left: all.length > 1 ? `${col * 50}%` : 0,
+      orient: 'vertical' as const,
       itemGap: 8,
       selectedMode: false,
+      data: names,
       textStyle: {
         ...legendText,
         rich: {
@@ -181,7 +183,7 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
         const who = r.name === 'Other' ? `Other (${formatInt(r.holders)} licence holders)` : r.name
         return `{pct|${formatPct(r.share_pct)}}{units|${formatInt(r.units)} units}{name|${who}}`
       },
-    },
+    })),
     tooltip: {
       ...tooltip(theme),
       trigger: 'item',
@@ -214,9 +216,17 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   }
 }
 
-/** Height that fits the bar, its labels and one legend row per segment. */
-export function concentrationHeight(rows: ShareRow[]): number {
-  return 92 + rows.length * 22 + 4
+/** Legend names per column: one column on a phone, two on a wider card. */
+function legendColumns(rows: ShareRow[], narrow: boolean): string[][] {
+  const names = rows.map(r => r.name)
+  if (narrow || names.length < 2) return [names]
+  const half = Math.ceil(names.length / 2)
+  return [names.slice(0, half), names.slice(half)]
+}
+
+/** Height that fits the bar, its labels and the legend rows (one or two columns). */
+export function concentrationHeight(rows: ShareRow[], narrow = false): number {
+  return 92 + Math.max(...legendColumns(rows, narrow).map(c => c.length), 0) * 22 + 4
 }
 
 /** Units per power band, in band order (ordered categories), AC and DC told apart by colour and legend. */

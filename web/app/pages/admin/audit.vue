@@ -59,7 +59,7 @@ const columns: TableColumn<AuditEntry>[] = [
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
+  <UContainer class="py-6 space-y-5">
     <div>
       <h1 class="text-2xl font-semibold text-highlighted">
         Audit log
