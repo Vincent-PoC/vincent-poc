@@ -199,6 +199,8 @@ minutes without activity and logs out at 30.
 | `POST /api/admin/users` | main admin only: add an admin (`name`, `email`, `password` ≥ 12 characters, optional `permissions`: any of `imports`, `audit`, `ops`; default `imports`, `audit`) |
 | `PATCH /api/admin/users/{id}` | main admin only: `name`, a new `password`, `disabled` true/false, or `permissions` (needs `"confirm": "CONFIRM"`); not for the main admin's own account (422) |
 | `POST /api/admin/ops/digest/send` | emails that report to `ADMIN_EMAIL` now (body `{"period": "daily"}`); 503 while email is not set up; 5 per 10 minutes |
+| `GET /api/admin/ops/load-test` | whether load tests can be started here (`configured`: `GITHUB_ACTIONS_TOKEN` is set), the VU limits (10–200) and nightly defaults, and the latest 5 nightly runs on GitHub Actions |
+| `POST /api/admin/ops/load-test` | starts `nightly.yml` on `main` now with `load_vus` and `spike_vus` (10–200 each); 202, 409 while a nightly run is queued or running, 503 when the token is not set or GitHub refuses; recorded as `ops.load_test_started`; at most 3 per 10 minutes |
 
 Without a valid token these return 401. The uploaded file itself is not kept.
 
@@ -439,6 +441,12 @@ Secrets (Settings → Secrets and variables → Actions):
 | `OPS_INGEST_TOKEN` | A random token, e.g. `openssl rand -hex 32`. Set the **same value** as the Railway variable `OPS_INGEST_TOKEN` on the staging and the production service. Without it nothing is sent and the Ops page stays empty |
 | `CLOUDFLARE_API_TOKEN` | For `release.yml` (production frontend). Cloudflare → My Profile → API Tokens → Create token → Custom token, permission **Account · Cloudflare Pages · Edit** |
 | `CLOUDFLARE_ACCOUNT_ID` | The Account ID on the Cloudflare dashboard (Workers & Pages overview, right-hand side) |
+
+**Load tests from the Ops page** (optional). Create a fine-grained token on GitHub (Settings → Developer
+settings → Fine-grained tokens): resource owner `Vincent-PoC`, only the `vincent-poc` repository, permission
+**Actions: Read and write** (nothing else). Set it as the Railway variable `GITHUB_ACTIONS_TOKEN` on the services
+whose Ops page should have the **Run load test** button. The button starts `nightly.yml` with the chosen VUs; the
+run's results reach the Ops page like any nightly's, and it does not email the daily report.
 
 #### Daily and weekly report by email (Resend)
 

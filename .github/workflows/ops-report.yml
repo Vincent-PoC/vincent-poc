@@ -16,6 +16,10 @@ on:
         description: main or nightly
         type: string
         required: true
+      email:
+        description: After a nightly, email the daily (and weekly) report
+        type: boolean
+        default: true
   pull_request:
     paths:
       - scripts/ops-summary.mjs
@@ -108,7 +112,7 @@ jobs:
       # sends nothing while MAIL_PASSWORD is not set on Railway.
       - name: Email the daily and weekly operations report
         if: >-
-          inputs.source == 'nightly' && env.OPS_INGEST_TOKEN != '' && env.PRODUCTION_API_URL != '' &&
+          inputs.source == 'nightly' && inputs.email && env.OPS_INGEST_TOKEN != '' && env.PRODUCTION_API_URL != '' &&
           (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           periods=daily

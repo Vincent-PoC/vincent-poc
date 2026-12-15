@@ -191,6 +191,7 @@ every night.
 | `DB_URL` / database password | Supabase, then Railway | Railway redeploys |
 | `ADMIN_PASSWORD` | Railway | Railway redeploys; the seeder updates the account |
 | `OPS_INGEST_TOKEN` | GitHub Secrets + both Railway services, same value | Re-run **Send the run summary** to check |
+| `GITHUB_ACTIONS_TOKEN` (optional) | GitHub fine-grained token, then Railway | Railway redeploys; the Ops page's **Run a load test** card lists the latest runs when it works. Revoke the old token on GitHub |
 | `MAIL_PASSWORD` (Resend API key) | Resend, then Railway production | Railway redeploys; press **Email this report** on the Ops page to check. Delete the old key in Resend |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare (Account → Cloudflare Pages → Edit), GitHub Secrets | The next release uses it |
 | Sentry DSNs | Railway `SENTRY_LARAVEL_DSN`; Cloudflare Pages `NUXT_PUBLIC_SENTRY_DSN` and GitHub variable `PRODUCTION_WEB_SENTRY_DSN` | Redeploy the frontend (it is read at build time) |

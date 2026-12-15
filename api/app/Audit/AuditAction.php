@@ -27,6 +27,8 @@ enum AuditAction: string
     case ImportEditStarted = 'import.edit_started';
     /** The daily or weekly operations report was emailed to the admin. */
     case OpsDigestSent = 'ops.digest_sent';
+    /** An admin started the nightly load test from the Ops page. */
+    case OpsLoadTestStarted = 'ops.load_test_started';
     /** The main admin added an admin account. */
     case UserCreated = 'user.created';
     /** The main admin renamed an admin account. */

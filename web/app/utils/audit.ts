@@ -19,6 +19,7 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.row_added': { label: 'Row added', icon: 'i-lucide-plus', color: 'warning' },
   'import.edit_started': { label: 'Live data opened for editing', icon: 'i-lucide-file-pen', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
+  'ops.load_test_started': { label: 'Load test started', icon: 'i-lucide-gauge', color: 'primary' },
   'user.created': { label: 'Admin added', icon: 'i-lucide-user-plus', color: 'primary' },
   'user.updated': { label: 'Admin renamed', icon: 'i-lucide-user-pen', color: 'neutral' },
   'user.password_reset': { label: 'Password reset', icon: 'i-lucide-key-round', color: 'warning' },
@@ -55,6 +56,7 @@ export function describeDetails(entry: AuditEntry): string {
   if (d.reason) parts.push(String(d.reason))
   if (d.sent_by) parts.push(`sent by ${String(d.sent_by)}`)
   if (entry.action === 'audit.exported' && d.action) parts.push(`only "${AUDIT_ACTIONS[d.action as AuditActionCode]?.label ?? String(d.action)}"`)
+  if (typeof d.load_vus === 'number' && typeof d.spike_vus === 'number') parts.push(`${d.load_vus} load / ${d.spike_vus} spike VUs`)
   if (d.status === 'ok') parts.push('all clear')
   if (d.status === 'attention') parts.push('needs attention')
   return parts.join(' · ')
