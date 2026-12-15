@@ -23,11 +23,16 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(page.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
 
   await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill('not-the-password')
+  await page.getByLabel('Password', { exact: true }).fill('not-the-password')
+  // The eye button shows what was typed, and hides it again.
+  await page.getByRole('button', { name: 'Show password' }).click()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Hide password' }).click()
+  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password')
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByRole('alert')).toContainText('do not match')
 
-  await page.getByLabel('Password').fill(password!)
+  await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Log in' }).click()
   await expect(page.getByTestId('signed-in')).toContainText(email!)
   // Logged in: the header offers Import and Log out instead of Log in.

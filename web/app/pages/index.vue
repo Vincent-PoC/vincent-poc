@@ -26,7 +26,8 @@ const statesOption = computed(() => statesChart(stateRows.value, theme.value))
 const operatorsOption = computed(() => operatorsChart(operatorData.value?.top ?? [], theme.value))
 const shareRows = computed(() => concentrationRows(operatorData.value))
 const topShare = computed(() => shareRows.value.filter(r => r.name !== 'Other').reduce((sum, r) => sum + r.share_pct, 0))
-const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value))
+const narrow = useNarrow()
+const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value, narrow.value))
 const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
 const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
 
@@ -45,6 +46,8 @@ const stateColumns: TableColumn<StateTotals>[] = [
 const operatorColumns: TableColumn<OperatorRow>[] = [
   { accessorKey: 'holder_name', header: 'Licence holder' },
   { accessorKey: 'units', header: 'Units', cell: ({ row }) => num(row.original.units) },
+  { accessorKey: 'units_ac', header: 'AC', cell: ({ row }) => num(row.original.units_ac) },
+  { accessorKey: 'units_dc', header: 'DC', cell: ({ row }) => num(row.original.units_dc) },
   { accessorKey: 'share_pct', header: 'Share', cell: ({ row }) => formatPct(row.original.share_pct) },
   { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => num(row.original.sites) },
   { accessorKey: 'installed_kw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_kw / 1000) },
@@ -137,7 +140,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         title="How concentrated is the market?"
         description="Share of all charging units: the top 5 licence holders and everyone else"
         :option="concentrationOption"
-        :height="220"
+        :height="concentrationHeight(shareRows)"
       >
         <template #table>
           <UTable
@@ -167,13 +170,19 @@ const trendColumns: TableColumn<TrendPoint>[] = [
             />
           </template>
           <template #footer>
-            Sabah and Sarawak are not in the data: their electricity supply is outside the Energy Commission's jurisdiction.
+            Sabah and Sarawak are not in the data: they license electricity themselves.
+            <NuxtLink
+              to="/map#east-malaysia"
+              class="underline"
+            >
+              Why, and who licenses them
+            </NuxtLink>
           </template>
         </ChartCard>
 
         <ChartCard
           title="Who is building them?"
-          description="Top 10 licence holders by charging units"
+          description="Top 10 licence holders by charging units, AC and DC"
           :option="operatorsOption"
           :height="400"
         >

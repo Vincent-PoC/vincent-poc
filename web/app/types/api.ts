@@ -38,6 +38,8 @@ export interface OperatorRow {
   holder_name: string
   sites: number
   units: number
+  units_ac: number
+  units_dc: number
   installed_kw: number
   share_pct: number
 }
@@ -132,6 +134,11 @@ export interface DataQualitySummary {
   health_score: number | null
   rows_read: number
   rows_imported: number
+  /** Imported units, and the units in the exact-duplicate rows left out: together the source's totals. */
+  reconciliation?: {
+    imported: { units_ac: number, units_dc: number }
+    duplicates: { rows: number, units_ac: number, units_dc: number }
+  }
   rules: RuleCount[]
 }
 

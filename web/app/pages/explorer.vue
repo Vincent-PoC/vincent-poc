@@ -3,7 +3,7 @@ import type { TableColumn } from '@nuxt/ui'
 import type { ApiResponse, Site, SiteFilterOptions, SitePage } from '~/types/api'
 import type { ExplorerFilters, SortField } from '~/utils/explorer'
 
-useHead({ title: 'Explorer · EVCS Licensees' })
+useHead({ title: 'Sites · EVCS Licensees' })
 
 const route = useRoute()
 const router = useRouter()
@@ -127,7 +127,7 @@ watch(filters, () => {
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold text-highlighted">
-          Explorer
+          Sites
         </h1>
         <p class="mt-1 text-muted">
           Every licensed charging site, with the cleaning flags raised during import.

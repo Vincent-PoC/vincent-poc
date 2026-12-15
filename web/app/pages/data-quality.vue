@@ -28,6 +28,24 @@ const issues = useApi<IssuePage>('data-quality-issues', '/api/data-quality/issue
 const dq = computed(() => summary.data.value?.data)
 const hasData = computed(() => summary.data.value?.meta.import_id != null)
 const totals = computed(() => dq.value ? ruleTotals(dq.value.rules, dq.value.rows_read, dq.value.rows_imported) : undefined)
+
+interface ReconcileRow { label: string, ac: number, dc: number }
+// This dashboard's units + the units in the duplicate rows = the source's totals.
+const reconcileRows = computed<ReconcileRow[]>(() => {
+  const r = dq.value?.reconciliation
+  if (!r) return []
+  return [
+    { label: 'This dashboard (duplicates kept once)', ac: r.imported.units_ac, dc: r.imported.units_dc },
+    { label: `Duplicate rows counted again (${formatInt(r.duplicates.rows)})`, ac: r.duplicates.units_ac, dc: r.duplicates.units_dc },
+    { label: 'Every row, as in the source report', ac: r.imported.units_ac + r.duplicates.units_ac, dc: r.imported.units_dc + r.duplicates.units_dc },
+  ]
+})
+const reconcileColumns: TableColumn<ReconcileRow>[] = [
+  { accessorKey: 'label', header: '' },
+  { accessorKey: 'ac', header: 'AC units', cell: ({ row }) => formatInt(row.original.ac) },
+  { accessorKey: 'dc', header: 'DC units', cell: ({ row }) => formatInt(row.original.dc) },
+  { id: 'total', header: 'All units', cell: ({ row }) => formatInt(row.original.ac + row.original.dc) },
+]
 const groups = computed(() => ruleGroups(dq.value?.rules ?? []))
 
 const issueRange = computed(() => {
@@ -125,6 +143,30 @@ function showRule(code: FlagCode) {
           detail="repaired; they do not lower the score"
         />
       </section>
+
+      <UCard
+        v-if="dq.reconciliation?.duplicates.rows"
+        as="section"
+        aria-labelledby="reconcile-heading"
+        data-testid="reconciliation"
+      >
+        <h2
+          id="reconcile-heading"
+          class="font-semibold text-highlighted"
+        >
+          Why the totals differ from the Energy Commission's own report
+        </h2>
+        <p class="mt-2 text-sm text-muted">
+          The Energy Commission's public report adds up every row of the register. {{ formatInt(dq.reconciliation.duplicates.rows) }}
+          rows repeat an earlier row exactly (only the running number BIL. differs), so their chargers are counted twice
+          there. This dashboard keeps one of each; the Exact duplicate rule below lists them.
+        </p>
+        <UTable
+          class="mt-3"
+          :data="reconcileRows"
+          :columns="reconcileColumns"
+        />
+      </UCard>
 
       <UCard
         as="section"

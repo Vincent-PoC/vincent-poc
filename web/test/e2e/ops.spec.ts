@@ -33,7 +33,7 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await page.goto('/admin/ops')
   await expect(page.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
   await page.getByLabel('Email').fill(email!)
-  await page.getByLabel('Password').fill(password!)
+  await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Log in' }).click()
 
   await page.getByRole('navigation').getByRole('link', { name: 'Ops' }).click()

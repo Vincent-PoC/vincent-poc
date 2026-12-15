@@ -209,9 +209,9 @@ A static Nuxt SPA (`web/`) that reads the public API.
 | Page | Shows |
 | --- | --- |
 | `/` Overview | key figures; market concentration (top 5 licence holders' share of units); units per state (AC/DC), top 10 licence holders, units per power band, new licences per month |
-| `/explorer` Explorer | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
-| `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Explorer filtered to it |
-| `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site in the Explorer |
+| `/explorer` Sites (was Explorer) | every site: search, filters (state, district, holder, power band), server-side sort and paging, cleaning flags per row, row details, CSV export of the filtered rows |
+| `/map` Map | Peninsular Malaysia coloured by units, AC units, DC units, capacity or sites per state (one colour per metric), zoomable with a Reset view, with a ranked list; a click on a state (or its name) opens the Sites page filtered to it; below it, why Sabah and Sarawak are not in the data and who licenses chargers there |
+| `/data-quality` Data Quality | Data Health Score, rows read and imported, rows per cleaning rule (still flagged / fixed during import), and the issue records, filterable by rule (`?code=`), each linked to its site on the Sites page; a table reconciles the units with the Energy Commission's own report (the exact duplicates it counts twice) |
 | `/charts` Charts | the chart builder: pick a measure, a grouping, optionally a state, a power band and how many groups to show; a chart type (bars, columns, line, cumulative line, share of total; types that do not suit the data are disabled with the reason), table view, expand, CSV download and PNG download. The choices are in the URL (`?by=holder&measure=sites&limit=10&chart=share`), so a chart can be shared as a link |
 | `/admin` Import (**Log in** button in the header; once logged in, **Import** in the nav and **Log out** in the header) | log in with the seeded admin account, upload an `.xlsx` export, review how it compares with the live data, correct or leave out rows with issues (the cleaning rules run again; recorded as `manual_fix` / `row_excluded` and in the audit log), then import or discard it; import history with the live import marked, and roll back to the previous import. The token is kept in `sessionStorage` and is gone when the tab closes |
 | `/admin/users` Users (main admin only) | the admin accounts and the pages each can open; add an admin, change their pages (type `CONFIRM` to save), set a new password, disable or enable. Other admins see only their pages in the nav |
@@ -226,7 +226,7 @@ While the JavaScript loads, a loading screen shows the logo; when an API read ta
 3 seconds (Railway waking from idle), a "The server is waking up" notice appears under the header
 until every pending read has answered.
 
-The Explorer keeps its filters in the URL (`/explorer?state=SELANGOR&band=dc_over_180&sort=units&dir=desc`),
+The Sites page keeps its filters in the URL (`/explorer?state=SELANGOR&band=dc_over_180&sort=units&dir=desc`),
 so a view can be shared, and the Map links into it.
 
 The state outlines (`web/public/maps/peninsular-malaysia.json`, 21 KB) come from Natural Earth's

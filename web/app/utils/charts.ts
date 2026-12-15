@@ -80,16 +80,20 @@ export function statesChart(rows: StateTotals[], theme: ChartTheme): EChartsOpti
   }
 }
 
-/** Top licence holders by charging units, one hue, value at the bar tip. */
+/** Top licence holders by charging units, AC and DC stacked, the total at the bar tip. */
 export function operatorsChart(rows: OperatorRow[], theme: ChartTheme): EChartsOption {
+  const segment = (color: string, radius: number[]) => ({ color, borderRadius: radius, borderColor: theme.surface, borderWidth: 1 })
   return {
-    grid: { top: 8, left: 8, right: 48, bottom: 8, containLabel: true },
+    grid: { top: 32, left: 8, right: 48, bottom: 8, containLabel: true },
+    legend: legend(theme),
     tooltip: {
       ...tooltip(theme),
-      trigger: 'item',
-      formatter: (p) => {
-        const r = rows[(p as { dataIndex: number }).dataIndex]!
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params) => {
+        const r = rows[(Array.isArray(params) ? params[0]! : params).dataIndex]!
         return `<strong>${formatInt(r.units)}</strong> units (${formatPct(r.share_pct)})<br>${escapeHtml(r.holder_name)}<br>`
+          + `AC ${formatInt(r.units_ac)} · DC ${formatInt(r.units_dc)}<br>`
           + `${formatInt(r.sites)} sites · ${formatMw(r.installed_kw / 1000)}`
       },
     },
@@ -99,13 +103,19 @@ export function operatorsChart(rows: OperatorRow[], theme: ChartTheme): EChartsO
       ...categoryAxis(theme, rows.map(r => r.holder_name)),
       axisLabel: { ...axisText(theme), color: theme.text, width: 260, overflow: 'truncate' },
     },
-    series: [{
-      type: 'bar',
-      barMaxWidth: BAR_MAX,
-      itemStyle: { color: theme.ac, borderRadius: END_RADIUS_H },
-      label: { show: true, position: 'right', color: theme.text, formatter: p => formatInt(p.value as number) },
-      data: rows.map(r => r.units),
-    }],
+    series: [
+      { name: 'AC', type: 'bar', stack: 'units', barMaxWidth: BAR_MAX, itemStyle: segment(theme.ac, [0, 0, 0, 0]), data: rows.map(r => r.units_ac) },
+      {
+        name: 'DC',
+        type: 'bar',
+        stack: 'units',
+        barMaxWidth: BAR_MAX,
+        itemStyle: segment(theme.dc, END_RADIUS_H),
+        // The holder's total at the tip of the stack, in text colour.
+        label: { show: true, position: 'right', color: theme.text, formatter: p => formatInt(rows[p.dataIndex]!.units) },
+        data: rows.map(r => r.units_dc),
+      },
+    ],
   }
 }
 
@@ -134,21 +144,43 @@ export function concentrationRows(data: Operators | undefined, n = 5): ShareRow[
  * holders and "Other" (part-to-whole, so a segmented bar rather than a pie).
  * Each segment is labelled with its share when wide enough; the legend names
  * every segment with its share, so identity never rests on colour alone.
+ * `narrow`: a phone-width card, where only wide segments get a label and
+ * names are cut shorter.
  */
-export function concentrationChart(rows: ShareRow[], theme: ChartTheme): EChartsOption {
+export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow = false): EChartsOption {
   const color = (i: number) => (rows[i]!.name === 'Other' ? theme.other : theme.categorical[i] ?? theme.other)
   const last = rows.length - 1
   const radius = (i: number): number[] => [i === 0 ? 4 : 0, i === last ? 4 : 0, i === last ? 4 : 0, i === 0 ? 4 : 0]
   const byName = new Map(rows.map(r => [r.name, r]))
+  const legendText = { color: theme.muted, overflow: 'truncate' as const, width: narrow ? 300 : 900 }
 
   return {
     grid: { top: 8, left: 0, right: 0, height: 40 },
+    // A hairline between the bar (with its labels) and the legend under it.
+    graphic: [{ type: 'rect', left: 0, top: 78, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
+    // One row per holder: share and units first (fixed columns), then the name,
+    // which is what gets cut short on a narrow screen.
     legend: {
       ...legend(theme),
-      top: 76,
+      top: 92,
+      left: 0,
       orient: 'vertical',
+      itemGap: 8,
       selectedMode: false,
-      formatter: (name: string) => `${name}  ${formatPct(byName.get(name)?.share_pct ?? 0)}`,
+      textStyle: {
+        ...legendText,
+        rich: {
+          pct: { width: 48, fontWeight: 600, color: theme.text },
+          units: { width: 88, color: theme.muted },
+          name: { color: theme.text },
+        },
+      },
+      formatter: (name: string) => {
+        const r = byName.get(name)
+        if (!r) return name
+        const who = r.name === 'Other' ? `Other (${formatInt(r.holders)} licence holders)` : r.name
+        return `{pct|${formatPct(r.share_pct)}}{units|${formatInt(r.units)} units}{name|${who}}`
+      },
     },
     tooltip: {
       ...tooltip(theme),
@@ -167,11 +199,12 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme): ECharts
       stack: 'share',
       barWidth: 40,
       itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
-      // Share under segments of 10 % or more (wide enough even on a phone), in
-      // text colour, never on the fill. The legend lists every share.
+      // A share under every segment; on a phone only under the wide ones.
+      // The legend always lists every number.
       label: {
-        show: r.share_pct >= 10,
+        show: !narrow || r.share_pct >= 15,
         position: 'bottom' as const,
+        distance: 8,
         color: theme.text,
         fontSize: 12,
         formatter: () => formatPct(r.share_pct),
@@ -179,6 +212,11 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme): ECharts
       data: [r.units],
     })),
   }
+}
+
+/** Height that fits the bar, its labels and one legend row per segment. */
+export function concentrationHeight(rows: ShareRow[]): number {
+  return 92 + rows.length * 22 + 4
 }
 
 /** Units per power band, in band order (ordered categories), AC and DC told apart by colour and legend. */

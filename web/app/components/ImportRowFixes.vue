@@ -172,8 +172,11 @@ const editable = computed(() => meta.value?.editable ?? false)
 
     <ul
       v-else
-      class="divide-y divide-default rounded-md border border-default"
+      class="max-h-[60vh] divide-y divide-default overflow-y-auto rounded-md border border-default"
       :aria-busy="loading"
+      aria-label="Rows with issues on this page"
+      tabindex="0"
+      data-testid="row-fix-list"
     >
       <li
         v-for="entry in rows"

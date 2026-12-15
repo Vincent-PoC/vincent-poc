@@ -351,11 +351,9 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
             required
             help="At least 12 characters."
           >
-            <UInput
+            <PasswordInput
               v-model="addForm.password"
-              type="password"
               autocomplete="new-password"
-              class="w-full"
             />
           </UFormField>
           <UFormField label="Pages they can open">
@@ -409,11 +407,9 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
             required
             help="At least 12 characters."
           >
-            <UInput
+            <PasswordInput
               v-model="newPassword"
-              type="password"
               autocomplete="new-password"
-              class="w-full"
             />
           </UFormField>
         </form>

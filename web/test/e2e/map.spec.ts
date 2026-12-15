@@ -14,6 +14,10 @@ test('map shows the states, the coverage note and a ranking', async ({ page }) =
   await expect(page.getByRole('heading', { name: 'Map', level: 1 })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Charging units by state' })).toBeVisible()
   await expect(page.getByTestId('map-coverage-note')).toContainText('Sabah and Sarawak are not shown')
+  // The page explains why, and who licenses chargers there.
+  const note = page.getByTestId('east-malaysia-note')
+  await expect(note).toContainText('Energy Commission of Sabah (ECoS)')
+  await expect(note).toContainText('Electricity Ordinance (Cap. 50)')
   await expect(page.getByTestId('ranking-item').first()).toContainText(/\d/)
   expect(errors).toEqual([])
 })
@@ -44,7 +48,7 @@ test('the map zooms and Reset view puts it back', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test('a state drills down to its sites in the Explorer', async ({ page }) => {
+test('a state drills down to its sites on the Sites page', async ({ page }) => {
   await page.goto('/map')
 
   const first = page.getByTestId('ranking-item').first().getByRole('link')
@@ -58,7 +62,7 @@ test('a state drills down to its sites in the Explorer', async ({ page }) => {
   await expect(rows.filter({ hasNotText: state })).toHaveCount(0)
 })
 
-test('the table view links each state to the Explorer', async ({ page }) => {
+test('the table view links each state to the Sites page', async ({ page }) => {
   await page.goto('/map')
   const card = page.getByRole('region', { name: 'Charging units by state' })
   await card.getByRole('button', { name: 'Table' }).click()

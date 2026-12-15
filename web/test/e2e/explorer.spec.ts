@@ -10,10 +10,10 @@ test('explorer lists sites with paging and flags', async ({ page }) => {
   page.on('console', msg => msg.type() === 'error' && errors.push(msg.text()))
 
   await page.goto('/')
-  await page.getByRole('link', { name: 'Explorer' }).click()
+  await page.getByRole('link', { name: 'Sites', exact: true }).click()
 
   await expect(page).toHaveURL(/\/explorer$/)
-  await expect(page.getByRole('heading', { name: 'Explorer' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sites', level: 1 })).toBeVisible()
   await expect(rows(page).first()).toContainText(/LA \d+/)
   await expect(page.getByTestId('result-range')).toContainText(/^1–\d+ of [\d,]+ sites$/)
   await expect(page.getByTestId('flag').first()).toBeVisible()

@@ -160,7 +160,8 @@ const lists = computed(() => {
           Units by state ({{ states.length }} changed)
         </summary>
         <UTable
-          class="mt-2"
+          class="mt-2 max-h-96 overflow-auto"
+          sticky
           :data="states"
           :columns="stateColumns"
         />

@@ -84,7 +84,7 @@ final class DashboardStats
      * summed up as "others" so shares add up to 100 %.
      *
      * @param  'units'|'kw'  $by
-     * @return array{by: string, total: float, top: list<array{holder_name: string, sites: int, units: int, installed_kw: float, share_pct: float}>, others: array{holders: int, sites: int, units: int, installed_kw: float, share_pct: float}}
+     * @return array{by: string, total: float, top: list<array{holder_name: string, sites: int, units: int, units_ac: int, units_dc: int, installed_kw: float, share_pct: float}>, others: array{holders: int, sites: int, units: int, units_ac: int, units_dc: int, installed_kw: float, share_pct: float}}
      */
     public function operators(string $by, int $limit): array
     {
@@ -92,7 +92,7 @@ final class DashboardStats
             $measure = $by === 'kw' ? 'sum(capacity_kw)' : 'sum(units_ac + units_dc)';
 
             $rows = DB::table('sites')
-                ->selectRaw('holder_name, count(*) as sites, sum(units_ac + units_dc) as units, sum(capacity_kw) as installed_kw')
+                ->selectRaw('holder_name, count(*) as sites, sum(units_ac + units_dc) as units, sum(units_ac) as units_ac, sum(units_dc) as units_dc, sum(capacity_kw) as installed_kw')
                 ->groupBy('holder_name')
                 ->orderByRaw("{$measure} desc, holder_name")
                 ->get();
@@ -104,6 +104,8 @@ final class DashboardStats
                 'holder_name' => (string) $row->holder_name,
                 'sites' => (int) $row->sites,
                 'units' => (int) $row->units,
+                'units_ac' => (int) $row->units_ac,
+                'units_dc' => (int) $row->units_dc,
                 'installed_kw' => round((float) $row->installed_kw, 2),
                 'share_pct' => $this->pct($value($row), $total),
             ];
@@ -118,6 +120,8 @@ final class DashboardStats
                     'holders' => $rest->count(),
                     'sites' => (int) $rest->sum('sites'),
                     'units' => (int) $rest->sum('units'),
+                    'units_ac' => (int) $rest->sum('units_ac'),
+                    'units_dc' => (int) $rest->sum('units_dc'),
                     'installed_kw' => round((float) $rest->sum('installed_kw'), 2),
                     'share_pct' => $this->pct($rest->sum($value), $total),
                 ],

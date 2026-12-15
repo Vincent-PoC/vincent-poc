@@ -247,12 +247,10 @@ const columns: TableColumn<ImportRun>[] = [
           label="Password"
           name="password"
         >
-          <UInput
+          <PasswordInput
             v-model="password"
-            type="password"
             autocomplete="current-password"
             required
-            class="w-full"
           />
         </UFormField>
         <UAlert
@@ -470,7 +468,11 @@ const columns: TableColumn<ImportRun>[] = [
           :data="history"
           :columns="columns"
           :loading="loadingHistory"
-          :ui="{ td: 'align-top' }"
+          sticky="header"
+          class="max-h-[60vh]"
+          tabindex="0"
+          aria-label="Import history table"
+          :ui="{ td: 'align-top', thead: 'bg-default' }"
         >
           <template #filename-cell="{ row }">
             <span class="block max-w-64 truncate">{{ row.original.filename }}</span>
