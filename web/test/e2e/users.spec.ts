@@ -20,6 +20,8 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await page.getByRole('button', { name: 'Log in' }).click()
   const nav = page.getByRole('navigation')
   await expect(nav.getByRole('link', { name: 'Ops' })).toBeVisible()
+  // The main admin's password is ADMIN_PASSWORD: no button to change it here.
+  await expect(page.getByTestId('change-password')).toHaveCount(0)
   await nav.getByRole('link', { name: 'Users' }).click()
   await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible()
   await expect(page.getByTestId('users-table')).toContainText('Main admin')
@@ -62,6 +64,20 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await second.goto('/admin/audit')
   await expect(second).toHaveURL(/\/admin$/)
 
+  // The new admin changes their own password; the current one has to be right.
+  const changedPassword = 'a long second password'
+  await second.getByTestId('change-password').click()
+  const own = second.getByRole('dialog')
+  await own.getByLabel('Current password').fill('not my password')
+  await own.getByLabel('New password', { exact: true }).fill(changedPassword)
+  await own.getByLabel('New password again').fill(changedPassword)
+  await own.getByTestId('save-password').click()
+  await expect(own.getByRole('alert')).toContainText('current password is not right')
+  await own.getByLabel('Current password').fill(newPassword)
+  await own.getByTestId('save-password').click()
+  await expect(own.getByTestId('password-changed')).toBeVisible()
+  await own.getByRole('button', { name: 'Done' }).click()
+
   // The main admin gives Ops and takes Import away: saving needs CONFIRM typed.
   await row.getByRole('button', { name: 'Change the pages E2E Admin can open' }).click()
   const pages = page.getByRole('dialog')
@@ -91,7 +107,7 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await second.goto('/admin/audit')
   await expect(second.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
   await second.getByLabel('Email').fill(newEmail)
-  await second.getByLabel('Password', { exact: true }).fill(newPassword)
+  await second.getByLabel('Password', { exact: true }).fill(changedPassword)
   await second.getByRole('button', { name: 'Log in' }).click()
   await expect(second.getByRole('alert')).toContainText('do not match')
   await other.close()
@@ -102,6 +118,7 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(log).toContainText('Admin added')
   await expect(log).toContainText('Access changed')
   await expect(log).toContainText('Admin disabled')
+  await expect(log).toContainText('Own password changed')
   await page.getByRole('button', { name: 'Log out' }).click()
 })
 

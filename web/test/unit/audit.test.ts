@@ -37,7 +37,7 @@ describe('describeDetails', () => {
 
 describe('AUDIT_ACTIONS', () => {
   it('labels every action the API knows', () => {
-    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.permissions_changed', 'user.disabled', 'user.enabled', 'audit.exported', 'import.file_downloaded', 'import.row_edited', 'import.row_excluded', 'ops.digest_sent']
+    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.permissions_changed', 'user.disabled', 'user.enabled', 'audit.exported', 'user.password_changed', 'import.file_downloaded', 'import.row_edited', 'import.row_excluded', 'ops.digest_sent']
     for (const code of codes) {
       expect(AUDIT_ACTIONS[code].label).not.toBe('')
       expect(AUDIT_ACTIONS[code].icon).toMatch(/^i-lucide-/)

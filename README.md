@@ -178,6 +178,7 @@ minutes without activity and logs out at 30.
 | `POST /api/admin/login` `{email, password}` | `{ token, expires_at, user }`; 422 on wrong credentials, 5 tries a minute |
 | `POST /api/admin/logout` | 204, revokes the token |
 | `GET /api/admin/me` | the signed-in admin (to check a stored token) |
+| `POST /api/admin/me/password` | an admin (not the main admin) changes their own password with `current_password`, `password`, `password_confirmation` (12+ characters); their other sessions are signed out; 5 tries per 10 minutes |
 | `POST /api/admin/imports` (multipart `file`, `.xlsx`, max 20 MB) | 201 with the staged (`pending`) batch and its `comparison` with the live import; reads and checks the file within the request (~6 s for the full export); nothing public changes yet. 422 for a wrong file or one identical to the live import, 409 while another import action runs |
 | `GET /api/admin/imports` | the last 50 imports, newest first, failed ones included; `meta`: `live_id`, `pending_id`, `roll_back_to_id` |
 | `GET /api/admin/imports/{id}` | one import with its `comparison` |
