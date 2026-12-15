@@ -3,7 +3,7 @@ import type { OpsDigest, OpsDigestPeriod, OpsStatus } from '~/types/api'
 
 /**
  * The daily or weekly operations report: what needs attention and the
- * numbers behind it, as a Markdown download or an email to the admin.
+ * numbers behind it, as a Markdown or PDF download or an email to the admin.
  */
 const { session, request } = useAdmin()
 
@@ -210,6 +210,14 @@ defineExpose({ load })
           Download report (.md)
         </UButton>
         <UButton
+          icon="i-lucide-printer"
+          color="neutral"
+          variant="outline"
+          @click="printDigest(digest)"
+        >
+          Download PDF
+        </UButton>
+        <UButton
           icon="i-lucide-mail"
           :color="digest.mail_configured ? 'primary' : 'neutral'"
           :variant="digest.mail_configured ? 'solid' : 'subtle'"
@@ -250,5 +258,12 @@ defineExpose({ load })
     >
       Loading the report…
     </p>
+
+    <Teleport
+      v-if="digest"
+      to="body"
+    >
+      <OpsDigestPrint :digest="digest" />
+    </Teleport>
   </UCard>
 </template>
