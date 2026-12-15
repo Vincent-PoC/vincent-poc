@@ -161,7 +161,7 @@ function rollBack() {
   }), { to: rollBackTo.value })
 }
 
-// The kept Excel file of an import, fetched with the admin token and saved.
+// The kept uploaded file (Excel or CSV) of an import, fetched with the admin token and saved.
 const downloading = ref<number | null>(null)
 
 async function downloadFile(run: ImportRun) {
@@ -368,7 +368,7 @@ const columns: TableColumn<ImportRun>[] = [
             Import a licence export
           </h2>
           <p class="mt-1 text-sm text-muted">
-            The .xlsx export of the EVCS licence register, at most 20 MB. Reading and checking it takes about 10 seconds.
+            The export of the EVCS licence register, as Excel (.xlsx) or CSV, at most 20 MB. Reading and checking it takes about 10 seconds.
             Nothing changes until you confirm it below.
           </p>
         </template>
@@ -379,14 +379,14 @@ const columns: TableColumn<ImportRun>[] = [
         >
           <UFileUpload
             v-model="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            label="Drop the Excel file here"
+            accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+            label="Drop the Excel or CSV file here"
             description="or click to choose it"
             icon="i-lucide-file-spreadsheet"
             layout="list"
             :disabled="uploading"
             class="w-full"
-            aria-label="Excel file"
+            aria-label="Excel or CSV file"
           />
           <UButton
             type="submit"
@@ -455,7 +455,7 @@ const columns: TableColumn<ImportRun>[] = [
           <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
             <p class="text-sm text-muted">
               The last 50 imports, newest first. The pages show the one marked Live. The last 5 confirmed imports keep
-              their Excel file to download, and you can roll back to any of them.
+              their uploaded file to download, and you can roll back to any of them.
             </p>
             <UButton
               v-if="historyMeta.roll_back_to_id"
@@ -522,8 +522,8 @@ const columns: TableColumn<ImportRun>[] = [
                 color="neutral"
                 variant="outline"
                 icon="i-lucide-download"
-                label="Excel"
-                :aria-label="`Download the Excel file of import #${row.original.id}`"
+                label="File"
+                :aria-label="`Download the uploaded file of import #${row.original.id}`"
                 :loading="downloading === row.original.id"
                 @click="downloadFile(row.original)"
               />
@@ -550,7 +550,7 @@ const columns: TableColumn<ImportRun>[] = [
       <UModal
         v-model:open="rollBackOpen"
         title="Roll back the live data?"
-        :description="`The pages will show import #${rollBackTo} again. ${rolledBackBy.length === 1 ? `Import ${rolledBackBy[0]} is` : `Imports ${rolledBackBy.join(', ')} are`} marked rolled back; to use one again, download its Excel file and upload it again.`"
+        :description="`The pages will show import #${rollBackTo} again. ${rolledBackBy.length === 1 ? `Import ${rolledBackBy[0]} is` : `Imports ${rolledBackBy.join(', ')} are`} marked rolled back; to use one again, download its file and upload it again.`"
       >
         <template #footer>
           <div class="flex gap-3">

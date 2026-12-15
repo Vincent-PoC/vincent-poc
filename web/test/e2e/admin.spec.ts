@@ -86,9 +86,9 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(newest).toContainText('Completed')
   await expect(newest).toContainText('Live')
 
-  // Its Excel file is kept and can be downloaded again.
+  // Its file is kept and can be downloaded again.
   const download = page.waitForEvent('download')
-  await newest.getByRole('button', { name: /Download the Excel file of import #\d+/ }).click()
+  await newest.getByRole('button', { name: /Download the uploaded file of import #\d+/ }).click()
   expect((await download).suggestedFilename()).toBe('evcs-fixture-next.xlsx')
 
   // Roll back to the fixture import.
@@ -102,7 +102,7 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await nav.getByRole('link', { name: 'Audit log' }).click()
   const audit = page.getByTestId('audit-table')
   await expect(audit.locator('tbody tr').first()).toContainText('Rolled back')
-  await expect(audit).toContainText('Excel downloaded')
+  await expect(audit).toContainText('File downloaded')
   await expect(audit).toContainText('Import made live')
   await expect(audit).toContainText('Uploaded for review')
   await expect(audit).toContainText('Row corrected')
