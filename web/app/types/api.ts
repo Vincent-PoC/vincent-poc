@@ -203,6 +203,27 @@ export interface ImportRun {
   confirmed_at: string | null
   /** In the history list only: the uploaded file is kept and can be downloaded (last 5 confirmed imports, and a pending one). */
   has_file?: boolean
+  /** The live import's corrections and left-out rows, applied again where the row did not change; null when there were none. */
+  carried_fixes?: CarriedFixes | null
+}
+
+export interface CarriedFix {
+  kind: 'corrected' | 'excluded'
+  licence_no: string
+  /** The row in the new import (applied fixes only). */
+  source_row?: number
+  /** Corrections: each field's value in the export and the admin's value. */
+  fields?: Partial<Record<ImportRowField, { from: string, to: string }>>
+  /** Left-out rows: the admin's reason. */
+  why?: string
+  /** Not applied: why not. */
+  reason?: string
+}
+
+export interface CarriedFixes {
+  from_import: number
+  applied: CarriedFix[]
+  not_applied: CarriedFix[]
 }
 
 export interface ImportRunList {

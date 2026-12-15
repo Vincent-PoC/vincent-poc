@@ -1,4 +1,4 @@
-import type { FlagCode, ImportRowEntry, ImportRowField } from '~/types/api'
+import type { CarriedFix, FlagCode, ImportRowEntry, ImportRowField } from '~/types/api'
 import { FLAGS } from '~/utils/explorer'
 
 /** The source values an admin can correct, in form order, with the Malay source column. */
@@ -48,4 +48,14 @@ export function describeFix(entry: ImportRowEntry): string[] {
 /** Issues still flagged on the row (not repaired during import or by an admin). */
 export function openIssues(entry: ImportRowEntry) {
   return entry.issues.filter(i => !FLAGS[i.code]?.fixed)
+}
+
+/** One carried fix as a line: "Licence LA 12/1/16/0001: Installed capacity (kW) 220 → 22" or "… left out: reason". */
+export function describeCarried(fix: CarriedFix): string {
+  const who = fix.licence_no ? `Licence ${fix.licence_no}` : 'A row'
+  const where = fix.source_row ? ` (row ${fix.source_row})` : ''
+  if (fix.kind === 'excluded') return `${who}${where} left out${fix.why ? `: ${fix.why}` : ''}`
+  const changes = Object.entries(fix.fields ?? {})
+    .map(([field, c]) => `${ROW_FIELDS[field as ImportRowField]?.label ?? field} ${c!.from || '(empty)'} → ${c!.to || '(empty)'}`)
+  return `${who}${where}: ${changes.join(', ') || 'corrected'}`
 }

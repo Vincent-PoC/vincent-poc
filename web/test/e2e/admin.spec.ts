@@ -13,6 +13,7 @@ const password = process.env.E2E_ADMIN_PASSWORD
 // register (one licence gone, one capacity changed). The test ends by rolling
 // back, so the other tests still see the fixture.
 const nextExport = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fixture-next.xlsx', import.meta.url))
+const fixtureExport = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fixture.xlsx', import.meta.url))
 
 test('admin logs in, reviews a new export, imports it, rolls back and logs out', async ({ page }) => {
   test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
@@ -91,11 +92,22 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await newest.getByRole('button', { name: /Download the uploaded file of import #\d+/ }).click()
   expect((await download).suggestedFilename()).toBe('evcs-fixture-next.xlsx')
 
+  // The next upload applies the live import's fixes again to rows that did not change.
+  await page.locator('input[type="file"]').setInputFiles(fixtureExport)
+  await page.getByRole('button', { name: 'Upload and check' }).click()
+  await expect(review).toContainText('evcs-fixture.xlsx', { timeout: 60_000 })
+  const carried = page.getByTestId('carried-applied')
+  await expect(carried).toContainText('2 earlier fixes were applied again')
+  await expect(carried).toContainText('Installed capacity (kW) 220 → 22')
+  await expect(carried).toContainText('left out: Spec cannot be confirmed (E2E)')
+  await page.getByTestId('discard-import').click()
+  await expect(page.getByTestId('import-result')).toContainText(/discarded/)
+
   // Roll back to the fixture import.
   await page.getByTestId('roll-back').click()
   await page.getByTestId('roll-back-confirm').click()
   await expect(page.getByTestId('import-result')).toContainText(/is live again/)
-  await expect(newest).toContainText('Rolled back')
+  await expect(history.locator('tbody tr', { hasText: 'evcs-fixture-next.xlsx' }).first()).toContainText('Rolled back')
   await expect(history.locator('tbody tr', { hasText: 'Live' })).toHaveCount(1)
 
   // The audit log shows what just happened, newest first, failed log-in included.

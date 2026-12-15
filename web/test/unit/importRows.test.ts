@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ImportRowEntry, ImportRowField } from '~/types/api'
-import { changedValues, describeFix, openIssues, ROW_FIELD_ORDER, ROW_FILTERS } from '~/utils/importRows'
+import { changedValues, describeCarried, describeFix, openIssues, ROW_FIELD_ORDER, ROW_FIELDS, ROW_FILTERS } from '~/utils/importRows'
 import { AUDIT_ACTIONS, describeDetails } from '~/utils/audit'
 
 const values = Object.fromEntries(ROW_FIELD_ORDER.map(f => [f, ''])) as Record<ImportRowField, string>
@@ -46,5 +46,14 @@ describe('audit log', () => {
     expect(describeDetails(edited)).toBe('row 8 · Installed capacity (kW): 220 → 22')
     const excluded = { id: 2, occurred_at: '', action: 'import.row_excluded', actor: 'a', target: 'import #3 row 6', details: { source_row: 6, reason: 'Test site', licence_no: 'LA 1' }, ip: null, user_agent: null } as never
     expect(describeDetails(excluded)).toBe('row 6 · Test site')
+  })
+})
+
+describe('describeCarried', () => {
+  it('describes a carried correction and a left-out row', () => {
+    expect(describeCarried({ kind: 'corrected', licence_no: 'LA 1', source_row: 8, fields: { capacity_kw: { from: '220', to: '22' }, district: { from: '', to: 'Ipoh' } } }))
+      .toBe(`Licence LA 1 (row 8): ${ROW_FIELDS.capacity_kw.label} 220 → 22, ${ROW_FIELDS.district.label} (empty) → Ipoh`)
+    expect(describeCarried({ kind: 'excluded', licence_no: 'LA 2', why: 'Test site' })).toBe('Licence LA 2 left out: Test site')
+    expect(describeCarried({ kind: 'excluded', licence_no: '' })).toBe('A row left out')
   })
 })

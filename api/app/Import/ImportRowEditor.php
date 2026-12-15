@@ -13,7 +13,8 @@ use Illuminate\Support\Facades\DB;
  * then the rules that need the whole import, the health score and the
  * comparison. The row keeps a manual_fix issue with every value it had before;
  * a row left out keeps a row_excluded issue with the reason and what it held.
- * Corrections apply to this import only: the next export is read as it is.
+ * Both remember the row's fingerprint (its source values as exported), so the
+ * next import can apply them again to an unchanged row (CarriedFixes).
  */
 final class ImportRowEditor
 {
@@ -44,7 +45,46 @@ final class ImportRowEditor
     {
         $this->assertPending($batch);
         $row = $this->row($batch, $sourceRow);
+
+        $changes = DB::transaction(function () use ($batch, $row, $values): array {
+            $changes = self::applyCorrection($batch->id, $row, $values);
+            if ($changes !== []) {
+                $this->importer->refresh($batch);
+            }
+
+            return $changes;
+        });
+
+        return $changes;
+    }
+
+    /**
+     * The fingerprint of a row as exported: every source value except the
+     * running number (BIL.), which shifts between exports.
+     *
+     * @param  array<string, string>  $raw  as RowCleaner::rawOf gives it
+     */
+    public static function fingerprint(array $raw): string
+    {
+        unset($raw['source_no']);
+
+        return sha1((string) json_encode($raw));
+    }
+
+    /**
+     * Corrects a row and runs the row rules on it again; the caller refreshes
+     * the whole-import rules. Used by correct() and when an earlier correction
+     * is carried to a new import.
+     *
+     * @param  array<string, string|int|float|null>  $values
+     * @param  array<string, mixed>  $context  more to keep on the manual_fix issue
+     * @return array<string, array{from: string, to: string}>
+     */
+    public static function applyCorrection(int $importId, object $row, array $values, array $context = []): array
+    {
+        $sourceRow = (int) $row->source_row;
         $raw = RowCleaner::rawOf($row);
+        $fingerprint = self::fingerprint($raw);
 
         $changes = [];
         foreach (array_intersect_key($values, self::FIELDS) as $field => $value) {
@@ -61,20 +101,17 @@ final class ImportRowEditor
             $raw['units_total'] = (string) ((int) $raw['units_ac'] + (int) $raw['units_dc']);
         }
 
-        DB::transaction(function () use ($batch, $sourceRow, $raw, $changes): void {
-            $cleaned = RowCleaner::clean($batch->id, new SiteRecord($sourceRow, $raw), LicenceImporter::rowRules(exactDuplicates: false));
+        $cleaned = RowCleaner::clean($importId, new SiteRecord($sourceRow, $raw), LicenceImporter::rowRules(exactDuplicates: false));
 
-            // The row's own issues are found again; the whole-import ones by refresh().
-            DB::table('import_issues')->where('import_id', $batch->id)->where('source_row', $sourceRow)
-                ->whereNotIn('code', [IssueCode::DuplicateLicence->value, IssueCode::ManualFix->value])
-                ->whereRaw("not (code = ? and coalesce(context->>'field', '') = 'holder_name')", [IssueCode::NameAliasApplied->value])
-                ->delete();
-            DB::table('import_issues')->insert($cleaned['issues']);
-            DB::table('site_rows')->where('import_id', $batch->id)->where('source_row', $sourceRow)->update($cleaned['row'] ?? []);
+        // The row's own issues are found again; the whole-import ones by refresh().
+        DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)
+            ->whereNotIn('code', [IssueCode::DuplicateLicence->value, IssueCode::ManualFix->value])
+            ->whereRaw("not (code = ? and coalesce(context->>'field', '') = 'holder_name')", [IssueCode::NameAliasApplied->value])
+            ->delete();
+        DB::table('import_issues')->insert($cleaned['issues']);
+        DB::table('site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->update($cleaned['row'] ?? []);
 
-            $this->recordFix($batch, $sourceRow, $changes);
-            $this->importer->refresh($batch);
-        });
+        self::recordFix($importId, $sourceRow, $changes, ['fingerprint' => $fingerprint] + $context);
 
         return $changes;
     }
@@ -89,6 +126,24 @@ final class ImportRowEditor
     {
         $this->assertPending($batch);
         $row = $this->row($batch, $sourceRow);
+
+        return DB::transaction(function () use ($batch, $row, $reason): array {
+            $held = self::applyExclusion($batch->id, $row, $reason);
+            $this->importer->refresh($batch);
+
+            return $held;
+        });
+    }
+
+    /**
+     * Leaves a row out; the caller refreshes the whole-import rules.
+     *
+     * @param  array<string, mixed>  $context  more to keep on the row_excluded issue
+     * @return array{licence_no: string, holder_name: string, state: string, units: int}
+     */
+    public static function applyExclusion(int $importId, object $row, string $reason, array $context = []): array
+    {
+        $sourceRow = (int) $row->source_row;
         $held = [
             'licence_no' => (string) $row->licence_no,
             'holder_name' => (string) $row->holder_name,
@@ -96,50 +151,51 @@ final class ImportRowEditor
             'units' => (int) $row->units_ac + (int) $row->units_dc,
         ];
 
-        DB::transaction(function () use ($batch, $sourceRow, $reason, $held): void {
-            DB::table('import_issues')->where('import_id', $batch->id)->where('source_row', $sourceRow)->delete();
-            DB::table('site_rows')->where('import_id', $batch->id)->where('source_row', $sourceRow)->delete();
-            DB::table('import_issues')->insert([
-                'import_id' => $batch->id,
-                'source_row' => $sourceRow,
-                'code' => IssueCode::RowExcluded->value,
-                'message' => mb_substr("Left out by an admin: {$reason}", 0, 255),
-                'context' => json_encode(['reason' => $reason] + $held),
-                'created_at' => now(),
-            ]);
-            $this->importer->refresh($batch);
-        });
+        DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
+        DB::table('site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
+        DB::table('import_issues')->insert([
+            'import_id' => $importId,
+            'source_row' => $sourceRow,
+            'code' => IssueCode::RowExcluded->value,
+            'message' => mb_substr("Left out by an admin: {$reason}", 0, 255),
+            'context' => json_encode(['reason' => $reason] + $held + ['fingerprint' => self::fingerprint(RowCleaner::rawOf($row))] + $context),
+            'created_at' => now(),
+        ]);
 
         return $held;
     }
 
     /**
      * One manual_fix issue per row; a second correction adds to it and keeps
-     * the first "from" of each field.
+     * the first "from" of each field and the fingerprint of the row as exported.
      *
      * @param  array<string, array{from: string, to: string}>  $changes
+     * @param  array<string, mixed>  $context
      */
-    private function recordFix(ImportBatch $batch, int $sourceRow, array $changes): void
+    private static function recordFix(int $importId, int $sourceRow, array $changes, array $context): void
     {
-        $existing = DB::table('import_issues')->where('import_id', $batch->id)->where('source_row', $sourceRow)
+        $existing = DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)
             ->where('code', IssueCode::ManualFix->value)->first();
-        $fields = $existing === null ? [] : (json_decode((string) $existing->context, true)['fields'] ?? []);
+        $before = $existing === null ? [] : (array) json_decode((string) $existing->context, true);
+        $fields = $before['fields'] ?? [];
         foreach ($changes as $field => $change) {
             $fields[$field] = ['from' => $fields[$field]['from'] ?? $change['from'], 'to' => $change['to']];
         }
         $message = mb_substr('Corrected by an admin: '.implode(', ', array_keys($fields)), 0, 255);
 
+        $context = ['fields' => $fields] + $before + $context; // the first fingerprint stays
+
         if ($existing === null) {
             DB::table('import_issues')->insert([
-                'import_id' => $batch->id,
+                'import_id' => $importId,
                 'source_row' => $sourceRow,
                 'code' => IssueCode::ManualFix->value,
                 'message' => $message,
-                'context' => json_encode(['fields' => $fields]),
+                'context' => json_encode($context),
                 'created_at' => now(),
             ]);
         } else {
-            DB::table('import_issues')->where('id', $existing->id)->update(['message' => $message, 'context' => json_encode(['fields' => $fields])]);
+            DB::table('import_issues')->where('id', $existing->id)->update(['message' => $message, 'context' => json_encode($context)]);
         }
     }
 

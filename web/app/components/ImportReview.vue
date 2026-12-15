@@ -9,6 +9,9 @@ const props = defineProps<{
 
 const emit = defineEmits<{ confirm: [], discard: [], updated: [run: ImportRunDetail] }>()
 
+// The live import's fixes, carried to this one where the row did not change.
+const carried = computed(() => props.run.carried_fixes ?? null)
+
 const comparison = computed(() => props.run.comparison)
 const warnings = computed(() => comparison.value?.warnings ?? [])
 const firstImport = computed(() => comparison.value?.against_import_id === null)
@@ -122,6 +125,47 @@ const lists = computed(() => {
         icon="i-lucide-circle-check"
         title="No warnings: the new file is in line with the live data."
       />
+
+      <UAlert
+        v-if="carried?.applied.length"
+        color="info"
+        variant="subtle"
+        icon="i-lucide-history"
+        data-testid="carried-applied"
+        :title="`${carried.applied.length} earlier ${carried.applied.length === 1 ? 'fix was' : 'fixes were'} applied again`"
+      >
+        <template #description>
+          <p>These rows are the same as in import #{{ carried.from_import }}, where an admin corrected or left them out, so the same was done here. To change a correction, show “Corrected by admin” in the list below.</p>
+          <ul class="mt-1 list-disc space-y-1 pl-5">
+            <li
+              v-for="(fix, i) in carried.applied"
+              :key="i"
+            >
+              {{ describeCarried(fix) }}
+            </li>
+          </ul>
+        </template>
+      </UAlert>
+      <UAlert
+        v-if="carried?.not_applied.length"
+        color="warning"
+        variant="subtle"
+        icon="i-lucide-git-compare"
+        data-testid="carried-not-applied"
+        :title="`${carried.not_applied.length} earlier ${carried.not_applied.length === 1 ? 'fix was' : 'fixes were'} not applied`"
+      >
+        <template #description>
+          <p>The Energy Commission changed these rows since import #{{ carried.from_import }}, so the new data stands. Check them, and correct or leave them out again if needed.</p>
+          <ul class="mt-1 list-disc space-y-1 pl-5">
+            <li
+              v-for="(fix, i) in carried.not_applied"
+              :key="i"
+            >
+              {{ describeCarried(fix) }} <span class="text-muted">({{ fix.reason }})</span>
+            </li>
+          </ul>
+        </template>
+      </UAlert>
 
       <ImportRowFixes
         :import-id="run.id"
