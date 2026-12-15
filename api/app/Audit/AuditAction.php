@@ -33,4 +33,6 @@ enum AuditAction: string
     case UserPermissionsChanged = 'user.permissions_changed';
     case UserDisabled = 'user.disabled';
     case UserEnabled = 'user.enabled';
+    /** An admin changed their own password. */
+    case PasswordChanged = 'user.password_changed';
 }
