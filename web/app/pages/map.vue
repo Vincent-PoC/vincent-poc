@@ -49,11 +49,12 @@ const mapHeight = computed(() => (narrow.value ? 420 : 560))
 const colorMode = useColorMode()
 const scaleHint = computed(() => colorMode.value === 'dark' ? 'Brighter means more.' : 'Darker means more.')
 
-const explorerLink = (state: string) => ({ path: '/explorer', query: { state } })
+// A state opens its own page (figures, holders, districts, and a comparison).
+const stateLink = (state: string) => ({ path: '/state', query: { name: state } })
 
 function drillDown(params: { name: string }) {
   if (rows.value.some(r => r.state === params.name)) {
-    navigateTo(explorerLink(params.name))
+    navigateTo(stateLink(params.name))
   }
 }
 
@@ -63,7 +64,7 @@ const columns: TableColumn<StateTotals>[] = [
   {
     accessorKey: 'state',
     header: 'State',
-    cell: ({ row }) => h(ULink, { to: explorerLink(row.original.state), class: 'underline' }, () => titleCase(row.original.state)),
+    cell: ({ row }) => h(ULink, { to: stateLink(row.original.state), class: 'underline' }, () => titleCase(row.original.state)),
   },
   { accessorKey: 'units', header: 'Units', cell: ({ row }) => formatInt(row.original.units) },
   { accessorKey: 'units_ac', header: 'AC units', cell: ({ row }) => formatInt(row.original.units_ac) },
@@ -82,7 +83,7 @@ const columns: TableColumn<StateTotals>[] = [
         Map
       </h1>
       <p class="mt-1 text-muted">
-        Charging infrastructure by state. Click a state to see its sites.
+        Charging infrastructure by state. Click a state for its own page, and to compare it with another.
       </p>
     </div>
 
@@ -188,7 +189,7 @@ const columns: TableColumn<StateTotals>[] = [
           >
             <div class="flex items-baseline justify-between gap-3 text-sm">
               <ULink
-                :to="explorerLink(item.state)"
+                :to="stateLink(item.state)"
                 class="text-default hover:underline"
               >
                 {{ titleCase(item.state) }}
