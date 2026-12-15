@@ -25,6 +25,9 @@ describe('with an import', function () {
                     'units_ac' => 23,
                     'units_dc' => 6,
                     'dc_share_pct' => 20.7,
+                    'bays' => 30,
+                    'bays_ac' => 23,
+                    'bays_dc' => 7,
                     'installed_mw' => 1.23,
                     'holders' => 7,
                     'states' => 9,
@@ -52,6 +55,9 @@ describe('with an import', function () {
                 'units_ac' => 7,
                 'units_dc' => 4,
                 'dc_share_pct' => 36.4,
+                'bays' => 11,
+                'bays_ac' => 7,
+                'bays_dc' => 4,
                 'installed_mw' => 0.36,
             ])
             ->and($response->json('meta.states_not_covered'))->toBe(['SABAH', 'SARAWAK']);

@@ -18,7 +18,7 @@ describe('URL state', () => {
     expect(readBuilder({})).toEqual(DEFAULT_STATE)
     expect(readBuilder({ by: 'holder', measure: 'sites', limit: '10', state: 'JOHOR' }))
       .toEqual({ by: 'holder', measure: 'sites', state: 'JOHOR', band: '', limit: 10, chart: '' })
-    expect(readBuilder({ by: 'address', measure: 'bays', limit: '999' })).toEqual(DEFAULT_STATE)
+    expect(readBuilder({ by: 'address', measure: 'parking', limit: '999' })).toEqual(DEFAULT_STATE)
   })
 
   it('only allows unit measures for power bands', () => {

@@ -286,13 +286,14 @@ export function trendChart(points: TrendPoint[], theme: ChartTheme): EChartsOpti
 
 export const MAP_NAME = 'peninsular-malaysia'
 
-export type MapMetric = 'units' | 'units_ac' | 'units_dc' | 'installed_mw' | 'sites'
+export type MapMetric = 'units' | 'units_ac' | 'units_dc' | 'bays' | 'installed_mw' | 'sites'
 
 /** Each metric has its own hue: AC blue and DC orange as on the Overview, the rest distinct. */
 export const MAP_METRICS: Record<MapMetric, { label: string, short: string, format: (v: number) => string, ramp: RampHue }> = {
   units: { label: 'Charging units', short: 'Units', format: formatInt, ramp: 'violet' },
   units_ac: { label: 'AC units', short: 'AC units', format: formatInt, ramp: 'blue' },
   units_dc: { label: 'DC (fast) units', short: 'DC units', format: formatInt, ramp: 'orange' },
+  bays: { label: 'Charging bays', short: 'Bays', format: formatInt, ramp: 'magenta' },
   installed_mw: { label: 'Installed capacity', short: 'Capacity', format: formatMw, ramp: 'green' },
   sites: { label: 'Sites', short: 'Sites', format: formatInt, ramp: 'aqua' },
 }
@@ -322,7 +323,7 @@ export function stateMapChart(rows: StateTotals[], metric: MapMetric, theme: Cha
         if (!r) return `${escapeHtml(titleCase(p.name))}<br>No licences in the data`
         return `<strong>${escapeHtml(titleCase(r.state))}</strong><br>`
           + `${label}: <strong>${format(r[metric])}</strong><br>`
-          + `${formatInt(r.units)} units (AC ${formatInt(r.units_ac)} · DC ${formatInt(r.units_dc)}) · ${formatInt(r.sites)} sites<br>`
+          + `${formatInt(r.units)} units (AC ${formatInt(r.units_ac)} · DC ${formatInt(r.units_dc)}) · ${formatInt(r.bays)} bays · ${formatInt(r.sites)} sites<br>`
           + `<span style="color:${theme.muted}">Click to see these sites</span>`
       },
     },

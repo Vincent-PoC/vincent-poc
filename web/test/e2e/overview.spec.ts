@@ -13,8 +13,9 @@ test('overview shows the key figures, four charts and the data notes', async ({ 
   await expect(page.getByRole('heading', { name: 'EV charging licensees in Malaysia' })).toBeVisible()
 
   const kpis = page.getByTestId('kpi')
-  await expect(kpis).toHaveCount(6)
+  await expect(kpis).toHaveCount(7)
   await expect(kpis.first()).toContainText(/Charging units\s*[\d,]+/)
+  await expect(kpis.nth(1)).toContainText(/Charging bays\s*[\d,]+/)
 
   for (const title of ['How concentrated is the market?', 'Where are the chargers?', 'Who is building them?', 'How fast are they?', 'New licences per month']) {
     await expect(page.getByRole('heading', { name: title })).toBeVisible()

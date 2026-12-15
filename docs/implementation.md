@@ -45,6 +45,7 @@
 | Sabah / Sarawak 说明 | 只说明「不在 ST 管辖范围」 | Map 页底部新增「Why are Sabah and Sarawak not here?」：ST 管 Peninsular Malaysia 和 Labuan；Sabah 由 Energy Commission of Sabah（ECoS，2023 年成立，依 Electricity Supply Enactment 2024 发 EVCS 执照，2024 年 8 月首批给 EV Connection / JomCharge 和 Gentari）；Sarawak 依州的 Electricity Ordinance（Cap. 50），由 Ministry of Utilities and Telecommunication Sarawak 管理，SESCO（Sarawak Energy）是唯一供电商。Overview 的州图也链接过去 | 用户 2026-12-15 要求「不只说没有 Sabah 和 Sarawak，要给更多知识：为什么、归谁管」。资料 2026-12-15 查证（ECoS 新闻稿、Sarawak LawNet） | 2026-12-15 |
 | 和 ST 报表对账 | — | Data Quality 页新增「Why the totals differ from the Energy Commission's own report」：本看板的 AC/DC 台数 + 完全重复行里的台数 = ST 报表的数字（现有数据：4,901 + 45 = 4,946 AC，1,186 + 1 = 1,187 DC，完全对上）。`/api/data-quality` 多了 `reconciliation`（SQL：`exact_duplicate` 的问题记录接回它重复的那一行） | 用户 2026-12-15 提到「和原始来源比对时数据有缺」：差额全部来自 ST 报表把 18 行重复数据算了两次 | 2026-12-15 |
 | 持牌人资料照常公开 | — | 公开页面照样显示持牌人名称、地址和执照号，不隐藏 | 用户 2026-12-15 决定：资料本来就由 ST 公开，持牌人都是公司 | 2026-12-15 |
+| 充电 bay 数字 | KPI 没有 bay | 导入本来就把 JUMLAH BAY、AC BAY、DC BAY 存进 `bays_total` / `bays_ac` / `bays_dc`，现在加进统计：Overview 关键数字「Charging bays」（AC / DC 分开），`/api/stats/overview` 和 `/api/stats/states` 多了 `bays`、`bays_ac`、`bays_dc`；地图多了「Bays」指标（自己的品红色阶，和其他指标的颜色都不同）和表格栏；Charts 多了 Charging bays、AC bays、DC bays 三个数字（不能按功率档分组，因为功率档来自规格文字，没有 bay）。bay 合计 = AC bay + DC bay，和台数一样用去掉完全重复后的行：现有数据 7,342（4,959 AC + 2,383 DC）；ST 报表的 7,389 多了 18 行重复里的 47 个 bay | 用户 2026-12-15 要求（之前记在「还没做」） | 2026-12-15 |
 | 信任代理取真实 IP | 未提出 | `trustProxies(at: '*')`：信任直接连进来的那一层（Railway 的 edge），客户端 IP 取它追加在 `X-Forwarded-For` 最右边的值，左边伪造的会被忽略。之前所有请求的 IP 都是 Railway 代理的，审计日志的 IP 没有意义，登录限流（5 次 / 分钟，按邮箱 + IP）也等于只按邮箱。前提是 API 只能经由 Railway 的代理访问 | 审计日志需要真实 IP | 2026-12-13 |
 | Charts 选图表类型、下载 PNG | 未提出 | Charts 页加「As」选单：Bars、Columns、Line、Cumulative line、Share of total（一条分段长条，6 组以内）。不适合当前数据的类型变灰并写明原因（例如月份不能用横向长条，执照数不能相加所以不能看占比），也不提供堆叠 AC/DC、饼图、双 Y 轴。选择保存在网址 `?chart=`，换分组后不适用就回到默认。每张图卡（Overview、Map、Charts、Ops）加「下载 PNG」：图片按当前浅色或深色模式，印上标题、说明和来源与数据日期，单独发出去也看得懂；表格视图时按钮停用 | 用户 2026-12-13 要求让访客自己选图表、并能下载图片而不只是 CSV；不堆叠 AC/DC 是用户的决定 | 2026-12-13 |
 | 无障碍与首屏加载 | 未提出 | 文字对比度按 WCAG AA（4.5:1）：浅色模式的主色和状态色改用 700 色阶（绿、黄用 800），下拉框提示文字改深；深色模式维持 400 色阶。`<html lang="en">`、meta description、导航和分页各有名称、Explorer 展开列有表头、Audit 表格的滚动区可用键盘聚焦。加一个 SPA 加载画面（`app/spa-loading-template.html`），JS 下载完之前不再是空白页。`main` 预留一屏高度，页脚不会在加载时跳动。结果见「无障碍与性能检查」 | 冻结前的质量检查（用户 2026-12-13 同意）；只用一次性的 Lighthouse 和 axe，不加新的依赖 | 2026-12-13 |
@@ -166,7 +167,6 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 ## 还没做
 
 - 暂无必须交付的项目；剩下的是 Future work 和 repo 公开后要开的设置
-- **Bay 数字（用户 2026-12-15 决定要做，稍后再做）**：导出里本来就有 `JUMLAH BAY`、`AC BAY`、`DC BAY` 三栏，导入时没有用到。要做的是：在导入层映射成英文栏位（例如 `bays_total`、`bays_ac`、`bays_dc`），加到 Overview 的关键数字，以及地图和 Charts 的指标；KPI 定义与 units 一样，用去掉完全重复后的行。原始导出的合计是 7,389 / 5,004 / 2,385，去掉 18 行重复后是 7,342 / 4,959 / 2,383。约半天。
 
 ## 数据源核对（2026-12-15）
 

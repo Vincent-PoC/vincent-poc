@@ -18,6 +18,9 @@ export interface Overview {
   units_ac: number
   units_dc: number
   dc_share_pct: number
+  bays: number
+  bays_ac: number
+  bays_dc: number
   installed_mw: number
   holders: number
   states: number
@@ -31,6 +34,9 @@ export interface StateTotals {
   units_ac: number
   units_dc: number
   dc_share_pct: number
+  bays: number
+  bays_ac: number
+  bays_dc: number
   installed_mw: number
 }
 
@@ -295,7 +301,7 @@ export interface OpsData {
 
 // Chart builder (GET /api/stats/breakdown).
 export type BreakdownDimension = 'state' | 'district' | 'holder' | 'band' | 'month'
-export type BreakdownMeasure = 'units' | 'units_ac' | 'units_dc' | 'installed_mw' | 'sites' | 'licences'
+export type BreakdownMeasure = 'units' | 'units_ac' | 'units_dc' | 'bays' | 'bays_ac' | 'bays_dc' | 'installed_mw' | 'sites' | 'licences'
 
 export interface BreakdownRow {
   key: string
