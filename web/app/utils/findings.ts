@@ -120,5 +120,34 @@ export function keyFindings(input: FindingInput): Finding[] {
     }
   }
 
+  // 6. Fast charging outside the cities: the state whose units are most often DC.
+  if (states.length >= 4 && dc > 0) {
+    const ranked = states.filter(r => r.units >= 50) // too few units make a share meaningless
+      .sort((a, b) => b.units_dc / b.units - a.units_dc / a.units || a.state.localeCompare(b.state))
+    const best = ranked[0]
+    if (best && !KLANG_VALLEY.includes(best.state)) {
+      out.push({
+        key: 'dc-share',
+        text: `${titleCase(best.state)} has the highest share of DC fast chargers: ${formatPct(pct(best.units_dc, best.units))} of its units,`
+          + ` against ${formatPct(pct(dc, units))} nationally.`,
+        to: { path: '/explorer', query: { state: best.state } },
+        link: `Sites in ${titleCase(best.state)}`,
+      })
+    }
+  }
+
+  // 7. The average site: units and bays per site.
+  const sites = states.reduce((s, r) => s + r.sites, 0)
+  const bays = states.reduce((s, r) => s + r.bays, 0)
+  if (sites > 0 && units > 0) {
+    const per = (n: number) => (Math.round((n / sites) * 10) / 10).toLocaleString('en-MY', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    out.push({
+      key: 'per-site',
+      text: `On average, a site has ${per(units)} charging units` + (bays > 0 ? ` and ${per(bays)} parking bays.` : '.'),
+      to: '/explorer',
+      link: 'Browse the sites',
+    })
+  }
+
   return out
 }
