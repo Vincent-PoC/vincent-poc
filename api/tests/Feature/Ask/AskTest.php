@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 uses(RefreshDatabase::class);
@@ -170,6 +171,16 @@ it('fails softly when the provider errors', function () {
         ->assertStatus(503)
         ->assertJsonPath('reason', 'unavailable')
         ->assertJsonMissingPath('trace');
+});
+
+it('reports the provider\'s own error message, not the request', function () {
+    Exceptions::fake();
+    Http::fake([AI_URL => Http::response([['error' => ['code' => 400, 'message' => 'Function call is missing a thought_signature.']]], 400)]);
+
+    $this->postJson('/api/ask', ['question' => 'How many sites?'])->assertStatus(503);
+
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'AI provider returned 400: Function call is missing a thought_signature.'
+        && ! str_contains($e->getMessage(), 'test-key'));
 });
 
 it('validates the question', function (mixed $question) {

@@ -39,6 +39,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       OPS_INGEST_TOKEN: ${OPS_INGEST_TOKEN:-}
+      # Ask the data: off unless AI_API_KEY is set in .env.
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-gemini-3.5-flash-lite}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-200}
       LOG_CHANNEL: stderr
       # Run migrations on start, but never cache config/routes in dev (tests need the live env).
       AUTORUN_ENABLED: "true"
