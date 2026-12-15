@@ -14,11 +14,30 @@ name: Nightly
 #   then k6 smoke on staging.
 # - Then sends the results to the CloudOps page (ops-report.yml).
 # About 16 runner minutes a night.
+#
+# Started by hand, it takes other VUs. The Ops page starts it that way through
+# the GitHub API (App\Ops\LoadTestRunner, with requested_by set); those runs
+# do not email the daily report.
+
+run-name: ${{ inputs.requested_by && format('Load test ({0} / {1} VUs) from the Ops page, {2}', inputs.load_vus, inputs.spike_vus, inputs.requested_by) || 'Nightly' }}
 
 on:
   schedule:
     - cron: "0 18 * * *"
   workflow_dispatch:
+    inputs:
+      load_vus:
+        description: VUs for the k6 load test (10-200)
+        type: number
+        default: 80
+      spike_vus:
+        description: Peak VUs for the k6 spike test (10-200)
+        type: number
+        default: 120
+      requested_by:
+        description: Set by the Ops page (the admin account); leave empty
+        type: string
+        default: ""
   # Also when a PR changes the load test setup, so it is checked before merging.
   pull_request:
     paths:
@@ -66,12 +85,16 @@ jobs:
 
       - uses: grafana/setup-k6-action@v1
       - name: k6 load
+        env:
+          LOAD_VUS: ${{ inputs.load_vus || 80 }}
         run: |
           mkdir -p reports
-          k6 run -e LOAD_VUS=80 tests/k6/load.js
+          k6 run -e LOAD_VUS="$LOAD_VUS" tests/k6/load.js
       - name: k6 spike
         if: ${{ !cancelled() }}
-        run: k6 run -e SPIKE_VUS=120 tests/k6/spike.js
+        env:
+          SPIKE_VUS: ${{ inputs.spike_vus || 120 }}
+        run: k6 run -e SPIKE_VUS="$SPIKE_VUS" tests/k6/spike.js
 
       - name: Compose logs
         if: failure()
@@ -183,4 +206,6 @@ jobs:
     uses: ./.github/workflows/ops-report.yml
     with:
       source: nightly
+      # A load test started from the Ops page does not email the daily report.
+      email: ${{ !inputs.requested_by }}
     secrets: inherit

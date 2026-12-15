@@ -39,6 +39,11 @@ return [
     // (GitHub secret OPS_INGEST_TOKEN, and the same value in Railway). Empty: off.
     'ops' => [
         'ingest_token' => env('OPS_INGEST_TOKEN', ''),
+        // The Ops page starts the nightly with other load-test VUs through the
+        // GitHub API: a fine-grained token for this repo with Actions read and
+        // write (Railway variable GITHUB_ACTIONS_TOKEN). Empty: off.
+        'github_token' => env('GITHUB_ACTIONS_TOKEN', ''),
+        'github_repo' => env('GITHUB_REPO', 'Vincent-PoC/vincent-poc'),
     ],
 
 ];

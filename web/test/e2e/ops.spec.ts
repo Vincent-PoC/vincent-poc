@@ -88,6 +88,9 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await expect(sheet).toBeHidden()
   // No MAIL_PASSWORD on this stack: emailing is off, and says why.
   await expect(report.getByRole('button', { name: 'Email this report' })).toBeDisabled()
+
+  // No GITHUB_ACTIONS_TOKEN on this stack: load tests cannot be started here, and the card says what to set.
+  await expect(page.getByTestId('load-test-off')).toContainText('GITHUB_ACTIONS_TOKEN')
   await expect(report).toContainText('Email is not set up on this server')
 
   await page.getByRole('button', { name: 'Log out' }).click()

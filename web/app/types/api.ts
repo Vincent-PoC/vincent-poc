@@ -317,6 +317,26 @@ export interface OpsTrendPoint {
   spike_error_rate: number | null
 }
 
+// Load test from the Ops page (GET /api/admin/ops/load-test)
+export interface OpsLoadTestRun {
+  id: number
+  event: string
+  status: string
+  conclusion: string | null
+  title: string
+  url: string
+  created_at: string
+}
+
+export interface OpsLoadTest {
+  configured: boolean
+  min_vus: number
+  max_vus: number
+  defaults: { load_vus: number, spike_vus: number }
+  runs: OpsLoadTestRun[]
+  error: string | null
+}
+
 export interface OpsData {
   main: OpsReport | null
   nightly: OpsReport | null
@@ -344,7 +364,7 @@ export interface Breakdown {
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command' | 'import.file_downloaded'
-  | 'import.row_edited' | 'import.row_excluded' | 'import.row_added' | 'import.edit_started' | 'ops.digest_sent'
+  | 'import.row_edited' | 'import.row_excluded' | 'import.row_added' | 'import.edit_started' | 'ops.digest_sent' | 'ops.load_test_started'
   | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled' | 'audit.exported' | 'user.password_changed'
 
 export interface AuditEntry {

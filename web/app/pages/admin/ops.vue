@@ -357,5 +357,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
     </template>
 
     <OpsDigestCard ref="digestCard" />
+
+    <OpsLoadTestCard />
   </UContainer>
 </template>

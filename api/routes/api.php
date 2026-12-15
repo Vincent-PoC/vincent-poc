@@ -20,6 +20,8 @@ use App\Http\Controllers\Admin\MeController;
 use App\Http\Controllers\Admin\MePasswordController;
 use App\Http\Controllers\Admin\OpsDigestController;
 use App\Http\Controllers\Admin\OpsDigestSendController;
+use App\Http\Controllers\Admin\OpsLoadTestIndexController;
+use App\Http\Controllers\Admin\OpsLoadTestStoreController;
 use App\Http\Controllers\Admin\OpsSummaryController;
 use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\UserStoreController;
@@ -95,6 +97,8 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/ops', OpsSummaryController::class)->name('ops');
             Route::get('/ops/digest', OpsDigestController::class)->name('ops.digest');
             Route::post('/ops/digest/send', OpsDigestSendController::class)->middleware('throttle:5,10')->name('ops.digest.send');
+            Route::get('/ops/load-test', OpsLoadTestIndexController::class)->name('ops.load-test.index');
+            Route::post('/ops/load-test', OpsLoadTestStoreController::class)->middleware('throttle:3,10')->name('ops.load-test.store');
         });
 
         // The main admin only, never given to another admin.
