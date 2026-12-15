@@ -1,16 +1,15 @@
 import type { AdminPage } from '~/types/api'
 
-/** The admin pages the main admin can give to another admin, in nav order. */
+/** The admin pages the main admin can give to another admin, in nav order. Users and the Audit log are the main admin's only. */
 export const ADMIN_PAGES: Record<AdminPage, { label: string, icon: string, to: string, help: string }> = {
-  imports: { label: 'Import', icon: 'i-lucide-upload', to: '/admin', help: 'Upload, correct, confirm, discard and roll back imports' },
-  audit: { label: 'Audit log', icon: 'i-lucide-scroll-text', to: '/admin/audit', help: 'Read who did what, and when' },
+  imports: { label: 'Import', icon: 'i-lucide-upload', to: '/admin', help: 'Upload, correct, confirm, discard and roll back imports, and download the kept Excel files' },
   ops: { label: 'Ops', icon: 'i-lucide-activity', to: '/admin/ops', help: 'CI, tests, load tests, scans, health, and the daily and weekly report' },
 }
 
-export const ADMIN_PAGE_ORDER: AdminPage[] = ['imports', 'audit', 'ops']
+export const ADMIN_PAGE_ORDER: AdminPage[] = ['imports', 'ops']
 
 /** What a new admin gets unless the main admin chooses otherwise (same as the API). */
-export const DEFAULT_ADMIN_PAGES: AdminPage[] = ['imports', 'audit']
+export const DEFAULT_ADMIN_PAGES: AdminPage[] = ['imports']
 
 /** The word to type before changing what an admin can open. */
 export const CONFIRM_WORD = 'CONFIRM'

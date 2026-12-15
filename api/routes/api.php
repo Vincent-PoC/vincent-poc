@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AuditLogIndexController;
 use App\Http\Controllers\Admin\ImportConfirmController;
 use App\Http\Controllers\Admin\ImportDiscardController;
+use App\Http\Controllers\Admin\ImportFileController;
 use App\Http\Controllers\Admin\ImportIndexController;
 use App\Http\Controllers\Admin\ImportRollBackController;
 use App\Http\Controllers\Admin\ImportRowExcludeController;
@@ -63,7 +64,8 @@ Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): v
 Route::get('/sites/export', SiteExportController::class)->name('sites.export');
 
 // Admin accounts, Sanctum bearer tokens. Never cached. The main admin (owner)
-// manages the other accounts and gives each the pages it may use (`page:`).
+// manages the other accounts, gives each the pages it may use (`page:`), and
+// alone reads the audit log.
 Route::prefix('admin')->name('admin.')->group(function (): void {
     Route::post('/login', LoginController::class)->middleware('throttle:admin-login')->name('login');
 
@@ -77,19 +79,20 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::get('/imports/{import}', ImportShowController::class)->whereNumber('import')->name('imports.show');
             Route::post('/imports/{import}/confirm', ImportConfirmController::class)->whereNumber('import')->name('imports.confirm');
             Route::post('/imports/{import}/discard', ImportDiscardController::class)->whereNumber('import')->name('imports.discard');
+            Route::get('/imports/{import}/file', ImportFileController::class)->whereNumber('import')->name('imports.file');
             Route::get('/imports/{import}/rows', ImportRowIndexController::class)->whereNumber('import')->name('imports.rows.index');
             Route::patch('/imports/{import}/rows/{row}', ImportRowUpdateController::class)->whereNumber(['import', 'row'])->name('imports.rows.update');
             Route::post('/imports/{import}/rows/{row}/exclude', ImportRowExcludeController::class)->whereNumber(['import', 'row'])->name('imports.rows.exclude');
         });
-        Route::get('/audit-logs', AuditLogIndexController::class)->middleware('page:audit')->name('audit-logs');
-
         Route::middleware('page:ops')->group(function (): void {
             Route::get('/ops', OpsSummaryController::class)->name('ops');
             Route::get('/ops/digest', OpsDigestController::class)->name('ops.digest');
             Route::post('/ops/digest/send', OpsDigestSendController::class)->middleware('throttle:5,10')->name('ops.digest.send');
         });
 
+        // The main admin only, never given to another admin.
         Route::middleware('owner')->group(function (): void {
+            Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
             Route::get('/users', UserIndexController::class)->name('users.index');
             Route::post('/users', UserStoreController::class)->name('users.store');
             Route::patch('/users/{user}', UserUpdateController::class)->whereNumber('user')->name('users.update');

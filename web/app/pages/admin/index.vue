@@ -13,6 +13,9 @@ const email = ref('')
 const password = ref('')
 const signingIn = ref(false)
 const loginError = ref('')
+// Sent here by the idle logout (?reason=idle).
+const route = useRoute()
+const loggedOutIdle = computed(() => route.query.reason === 'idle')
 
 async function signIn() {
   signingIn.value = true
@@ -31,7 +34,7 @@ async function signIn() {
 
 // Import history
 const history = ref<ImportRun[]>([])
-const historyMeta = ref<ImportRunList['meta']>({ live_id: null, pending_id: null, roll_back_to_id: null })
+const historyMeta = ref<ImportRunList['meta']>({ live_id: null, pending_id: null, roll_back_to_id: null, roll_back_ids: [] })
 const historyError = ref('')
 const loadingHistory = ref(false)
 // Only the latest load may update the page: an earlier one that answers later
@@ -101,12 +104,12 @@ async function upload() {
 const VISITOR_CACHE = 'Visitors\' browsers may keep the previous figures for up to 5 minutes.'
 
 /** Runs a confirm, discard or roll-back request, then refreshes the history and the public pages in this tab. */
-async function act(path: string, done: (run: ImportRun) => { title: string, description: string }) {
+async function act(path: string, done: (run: ImportRun) => { title: string, description: string }, body?: Record<string, unknown>) {
   acting.value = true
   actionError.value = ''
   outcome.value = null
   try {
-    const run = (await request<{ data: ImportRun }>(path, { method: 'POST' })).data
+    const run = (await request<{ data: ImportRun }>(path, { method: 'POST', body })).data
     outcome.value = done(run)
     review.value = null
     await refreshNuxtData()
@@ -136,14 +139,48 @@ function discardImport() {
   }))
 }
 
+// Roll back to any kept earlier import (the last 5 confirmed ones are kept).
 const rollBackOpen = ref(false)
+const rollBackTo = ref<number | null>(null)
+const rolledBackBy = computed(() => history.value
+  .filter(run => run.status === 'completed' && rollBackTo.value !== null && run.id > rollBackTo.value)
+  .map(run => `#${run.id}`))
+
+function openRollBack(id: number) {
+  rollBackTo.value = id
+  rollBackOpen.value = true
+}
 
 function rollBack() {
+  if (rollBackTo.value === null) return
   rollBackOpen.value = false
   act('/api/admin/imports/rollback', run => ({
     title: `Import #${run.id} is live again`,
     description: `The pages show the data from ${run.filename} again. ${VISITOR_CACHE}`,
-  }))
+  }), { to: rollBackTo.value })
+}
+
+// The kept Excel file of an import, fetched with the admin token and saved.
+const downloading = ref<number | null>(null)
+
+async function downloadFile(run: ImportRun) {
+  downloading.value = run.id
+  historyError.value = ''
+  try {
+    const blob = await request<Blob>(`/api/admin/imports/${run.id}/file`, { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = run.filename
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+  catch (error) {
+    historyError.value = apiErrorMessage(error)
+  }
+  finally {
+    downloading.value = null
+  }
 }
 
 function duration(run: ImportRun): string {
@@ -161,6 +198,7 @@ const columns: TableColumn<ImportRun>[] = [
   { accessorKey: 'rows_imported', header: 'Imported', cell: ({ row }) => formatInt(row.original.rows_imported) },
   { accessorKey: 'health_score', header: 'Health', cell: ({ row }) => row.original.health_score?.toFixed(1) ?? '—' },
   { id: 'duration', header: 'Took', cell: ({ row }) => duration(row.original) },
+  { id: 'actions', header: () => h('span', { class: 'sr-only' }, 'Actions') },
 ]
 </script>
 
@@ -217,6 +255,14 @@ const columns: TableColumn<ImportRun>[] = [
             class="w-full"
           />
         </UFormField>
+        <UAlert
+          v-if="loggedOutIdle && !loginError"
+          color="info"
+          variant="subtle"
+          icon="i-lucide-clock"
+          title="You were logged out after 30 minutes without activity."
+          data-testid="idle-logged-out"
+        />
         <UAlert
           v-if="loginError"
           color="error"
@@ -395,7 +441,8 @@ const columns: TableColumn<ImportRun>[] = [
           </h2>
           <div class="mt-1 flex flex-wrap items-start justify-between gap-3">
             <p class="text-sm text-muted">
-              The last 50 imports, newest first. The pages show the one marked Live.
+              The last 50 imports, newest first. The pages show the one marked Live. The last 5 confirmed imports keep
+              their Excel file to download, and you can roll back to any of them.
             </p>
             <UButton
               v-if="historyMeta.roll_back_to_id"
@@ -405,7 +452,7 @@ const columns: TableColumn<ImportRun>[] = [
               size="sm"
               :disabled="acting"
               data-testid="roll-back"
-              @click="rollBackOpen = true"
+              @click="openRollBack(historyMeta.roll_back_to_id)"
             >
               Roll back to import #{{ historyMeta.roll_back_to_id }}
             </UButton>
@@ -450,6 +497,32 @@ const columns: TableColumn<ImportRun>[] = [
               </UBadge>
             </div>
           </template>
+          <template #actions-cell="{ row }">
+            <div class="flex flex-wrap justify-end gap-2">
+              <UButton
+                v-if="row.original.has_file"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-download"
+                label="Excel"
+                :aria-label="`Download the Excel file of import #${row.original.id}`"
+                :loading="downloading === row.original.id"
+                @click="downloadFile(row.original)"
+              />
+              <UButton
+                v-if="historyMeta.roll_back_ids.includes(row.original.id)"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-undo-2"
+                label="Roll back here"
+                :aria-label="`Roll back to import #${row.original.id}`"
+                :disabled="acting"
+                @click="openRollBack(row.original.id)"
+              />
+            </div>
+          </template>
           <template #empty>
             <p class="py-8 text-center text-muted">
               No imports yet.
@@ -460,7 +533,7 @@ const columns: TableColumn<ImportRun>[] = [
       <UModal
         v-model:open="rollBackOpen"
         title="Roll back the live data?"
-        :description="`The pages will show import #${historyMeta.roll_back_to_id} again. Import #${historyMeta.live_id} is marked rolled back; to use it again, upload its file again.`"
+        :description="`The pages will show import #${rollBackTo} again. ${rolledBackBy.length === 1 ? `Import ${rolledBackBy[0]} is` : `Imports ${rolledBackBy.join(', ')} are`} marked rolled back; to use one again, download its Excel file and upload it again.`"
       >
         <template #footer>
           <div class="flex gap-3">

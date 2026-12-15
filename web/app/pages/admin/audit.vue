@@ -4,11 +4,11 @@ import type { AuditActionCode, AuditEntry, AuditPage } from '~/types/api'
 
 useHead({ title: 'Audit log · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, pages, knowsAccess, request } = useAdmin()
+const { session, isOwner, knowsAccess, request } = useAdmin()
 
-// For admins the main admin gave the Audit log: anyone else goes to the admin start page.
-watch([() => session.value, pages, knowsAccess], ([s, p, known]) => {
-  if (!s || (known && !p.includes('audit'))) navigateTo('/admin')
+// Main admin only: anyone else goes to the admin start page.
+watch([() => session.value, isOwner, knowsAccess], ([s, owner, known]) => {
+  if (!s || (known && !owner)) navigateTo('/admin')
 }, { immediate: true })
 
 const route = useRoute()

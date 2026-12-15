@@ -13,6 +13,8 @@ enum AuditAction: string
     case ImportConfirmed = 'import.confirmed';
     case ImportDiscarded = 'import.discarded';
     case ImportRolledBack = 'import.rolled_back';
+    /** The kept Excel file of an import was downloaded. */
+    case ImportFileDownloaded = 'import.file_downloaded';
     /** evcs:import on the command line: staged and confirmed at once. */
     case ImportCommand = 'import.command';
     /** A row of a pending import corrected in the preview. */

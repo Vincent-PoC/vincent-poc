@@ -33,6 +33,9 @@ use Throwable;
  */
 final class LicenceImporter
 {
+    /** How many confirmed imports keep their rows and file: the live one and four to go back to. */
+    public const KEEP = 5;
+
     public function __construct(private readonly ImportComparison $comparison) {}
 
     /** Stages and confirms at once (the evcs:import command). */
@@ -48,6 +51,8 @@ final class LicenceImporter
      */
     public function stage(string $path, string $filename): ImportBatch
     {
+        $content = (string) file_get_contents($path);
+
         ImportBatch::where('status', ImportBatch::STATUS_PENDING)->get()->each($this->discard(...));
 
         $batch = ImportBatch::create([
@@ -58,7 +63,7 @@ final class LicenceImporter
         ]);
 
         try {
-            DB::transaction(function () use ($batch, $path): void {
+            DB::transaction(function () use ($batch, $path, $filename, $content): void {
                 $sheet = new LicenceSheet($batch->id, self::rowRules());
                 // Explicit type: an uploaded temp file has no .xlsx extension to go by.
                 Excel::import($sheet, $path, null, ExcelFormat::XLSX);
@@ -71,6 +76,13 @@ final class LicenceImporter
                 (new HolderAliasRule)->apply($batch->id);
                 $this->finishStaging($batch, $sheet->rowsRead());
                 $batch->update(['comparison' => $this->comparison->compare($batch->refresh(), self::live())]);
+                DB::table('import_files')->insert([
+                    'import_id' => $batch->id,
+                    'filename' => $filename,
+                    'size' => strlen($content),
+                    'content' => base64_encode($content),
+                    'created_at' => now(),
+                ]);
             });
         } catch (Throwable $e) {
             $batch->update([
@@ -95,10 +107,12 @@ final class LicenceImporter
         DB::transaction(function () use ($batch): void {
             $batch->update(['status' => ImportBatch::STATUS_COMPLETED, 'confirmed_at' => now()]);
 
-            // Keep the new live import and the one it replaces (for a roll-back).
-            $keep = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->limit(2)->pluck('id');
+            // Keep the last KEEP confirmed imports, rows and files, for downloads
+            // and roll-backs; older ones keep only their history line.
+            $keep = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->limit(self::KEEP)->pluck('id');
             DB::table('import_issues')->whereNotIn('import_id', $keep)->delete();
             DB::table('site_rows')->whereNotIn('import_id', $keep)->delete();
+            DB::table('import_files')->whereNotIn('import_id', $keep)->delete();
         });
         CurrentImport::forget();
 
@@ -115,6 +129,7 @@ final class LicenceImporter
         DB::transaction(function () use ($batch): void {
             DB::table('import_issues')->where('import_id', $batch->id)->delete();
             DB::table('site_rows')->where('import_id', $batch->id)->delete();
+            DB::table('import_files')->where('import_id', $batch->id)->delete();
             $batch->update(['status' => ImportBatch::STATUS_DISCARDED]);
         });
 
@@ -122,42 +137,50 @@ final class LicenceImporter
     }
 
     /**
-     * Restores the import that was live before: the live one is marked rolled
-     * back, so the previous completed import is the latest again. Its rows are
-     * kept until the next confirm. Not while an import is pending: its
+     * Restores an earlier kept import: the given one, or the one live before the
+     * current one. Every import confirmed after it is marked rolled back, so it
+     * is the latest completed import again. Not while an import is pending: its
      * comparison is against the live import.
      *
      * @return ImportBatch the import that is live again
      */
-    public function rollBack(): ImportBatch
+    public function rollBack(?int $to = null): ImportBatch
     {
-        $previous = self::rollBackTarget();
-        if ($previous === null) {
-            throw new ImportStateConflict('There is no earlier import to go back to');
+        $targets = self::rollBackTargets();
+        $target = $to === null ? ($targets[0] ?? null) : collect($targets)->firstWhere('id', $to);
+        if ($target === null) {
+            throw new ImportStateConflict($to === null ? 'There is no earlier import to go back to' : 'That import is not one of the kept earlier imports');
         }
         if (ImportBatch::where('status', ImportBatch::STATUS_PENDING)->exists()) {
             throw new ImportStateConflict('Confirm or discard the pending import first');
         }
 
-        /** @var ImportBatch $live */
-        $live = self::live();
-        $live->update(['status' => ImportBatch::STATUS_ROLLED_BACK]);
+        ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->where('id', '>', $target->id)
+            ->update(['status' => ImportBatch::STATUS_ROLLED_BACK]);
         CurrentImport::forget();
 
-        return $previous;
+        return $target->refresh();
     }
 
-    /** The import a roll-back would restore: the completed one before the live one, if its rows are kept. */
-    public static function rollBackTarget(): ?ImportBatch
+    /**
+     * The imports a roll-back can restore, newest first: the completed ones
+     * before the live one whose rows are kept.
+     *
+     * @return list<ImportBatch>
+     */
+    public static function rollBackTargets(): array
     {
         $live = self::live();
         if ($live === null) {
-            return null;
+            return [];
         }
 
-        $previous = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->where('id', '<', $live->id)->latest('id')->first();
-
-        return $previous !== null && DB::table('site_rows')->where('import_id', $previous->id)->exists() ? $previous : null;
+        return ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)
+            ->where('id', '<', $live->id)
+            ->whereExists(fn ($q) => $q->selectRaw('1')->from('site_rows')->whereColumn('site_rows.import_id', 'imports.id'))
+            ->latest('id')
+            ->get()
+            ->all();
     }
 
     /** The live import, read from the database (not the request cache). */

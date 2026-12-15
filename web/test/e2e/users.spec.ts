@@ -36,13 +36,12 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await dialog.getByRole('button', { name: 'Add admin' }).click()
   await expect(page.getByTestId('users-notice')).toContainText(`can now log in as ${newEmail}`)
   const row = page.getByTestId('users-table').getByRole('row').filter({ hasText: newEmail })
-  // A new admin gets Import and Audit log unless the main admin chooses otherwise.
+  // A new admin gets Import unless the main admin chooses otherwise.
   await expect(row).toContainText('Import')
-  await expect(row).toContainText('Audit log')
   await expect(row).not.toContainText('Ops')
   await expect(row).toContainText('Active')
 
-  // The new admin: imports and the audit log, no Ops and no Users.
+  // The new admin: imports only, no Ops, no Audit log and no Users.
   const other = await browser.newContext()
   const second = await other.newPage()
   await second.goto('/admin')
@@ -51,7 +50,8 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await second.getByRole('button', { name: 'Log in' }).click()
   await expect(second.getByTestId('signed-in')).toContainText(newEmail)
   const secondNav = second.getByRole('navigation')
-  await expect(secondNav.getByRole('link', { name: 'Audit log' })).toBeVisible()
+  await expect(secondNav.getByRole('link', { name: 'Import' })).toBeVisible()
+  await expect(secondNav.getByRole('link', { name: 'Audit log' })).toHaveCount(0)
   await expect(secondNav.getByRole('link', { name: 'Ops' })).toHaveCount(0)
   await expect(secondNav.getByRole('link', { name: 'Users' })).toHaveCount(0)
   // Typing the address does not help: back to the Import page.
@@ -59,20 +59,22 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(second).toHaveURL(/\/admin$/)
   await second.goto('/admin/users')
   await expect(second).toHaveURL(/\/admin$/)
+  await second.goto('/admin/audit')
+  await expect(second).toHaveURL(/\/admin$/)
 
   // The main admin gives Ops and takes Import away: saving needs CONFIRM typed.
   await row.getByRole('button', { name: 'Change the pages E2E Admin can open' }).click()
   const pages = page.getByRole('dialog')
   await pages.getByLabel('Ops').check()
   await pages.getByLabel('Import').uncheck()
-  await expect(pages.getByTestId('pages-summary')).toContainText('Import, Audit log → Audit log, Ops')
+  await expect(pages.getByTestId('pages-summary')).toContainText('Import → Ops')
   const save = pages.getByRole('button', { name: 'Save pages' })
   await expect(save).toBeDisabled()
   await pages.getByTestId('pages-confirm').fill('confirm')
   await expect(save).toBeDisabled()
   await pages.getByTestId('pages-confirm').fill('CONFIRM')
   await save.click()
-  await expect(page.getByTestId('users-notice')).toContainText('can now open: Audit log, Ops')
+  await expect(page.getByTestId('users-notice')).toContainText('can now open: Ops')
   await expect(row).toContainText('Ops')
 
   // On their next page load: Ops is there, Import is not.
@@ -101,4 +103,29 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(log).toContainText('Access changed')
   await expect(log).toContainText('Admin disabled')
   await page.getByRole('button', { name: 'Log out' }).click()
+})
+
+test('an admin is warned after 28 idle minutes and logged out after 30', async ({ page }) => {
+  test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
+
+  // The page clock is fake so the minutes pass at once; the API keeps real time.
+  await page.clock.install()
+  await page.goto('/admin')
+  await page.getByLabel('Email').fill(email!)
+  await page.getByLabel('Password').fill(password!)
+  await page.getByRole('button', { name: 'Log in' }).click()
+  await expect(page.getByTestId('signed-in')).toBeVisible()
+
+  // Two minutes before the end: a warning, and staying starts the clock again.
+  await page.clock.runFor('28:30')
+  const warning = page.getByRole('dialog')
+  await expect(warning).toContainText('Still there?')
+  await warning.getByTestId('stay-logged-in').click()
+  await expect(page.getByText('Still there?')).toBeHidden()
+
+  // Thirty minutes without activity: logged out, with the reason.
+  await page.clock.runFor('30:30')
+  await expect(page).toHaveURL(/reason=idle/)
+  await expect(page.getByTestId('idle-logged-out')).toContainText('30 minutes without activity')
+  await expect(page.getByRole('heading', { name: 'Log in', level: 1 })).toBeVisible()
 })

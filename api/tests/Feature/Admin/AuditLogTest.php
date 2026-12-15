@@ -14,7 +14,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    $this->admin = User::factory()->create(['email' => 'admin@example.test', 'password' => bcrypt('right-password')]);
+    $this->admin = User::factory()->owner()->create(['email' => 'admin@example.test', 'password' => bcrypt('right-password')]);
 });
 
 /** @return list<string> */

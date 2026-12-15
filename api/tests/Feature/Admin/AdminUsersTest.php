@@ -134,17 +134,17 @@ describe('the main admin manages accounts', function () {
 });
 
 describe('page access', function () {
-    it('gives a new admin Import and Audit log unless chosen otherwise', function () {
+    it('gives a new admin Import unless chosen otherwise', function () {
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/admin/users', [
             'name' => 'A', 'email' => 'a@example.test', 'password' => 'a long first password',
-        ])->assertCreated()->assertJsonPath('data.permissions', ['imports', 'audit']);
+        ])->assertCreated()->assertJsonPath('data.permissions', ['imports']);
 
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/admin/users', [
-            'name' => 'B', 'email' => 'b@example.test', 'password' => 'a long first password', 'permissions' => ['ops', 'audit'],
-        ])->assertCreated()->assertJsonPath('data.permissions', ['audit', 'ops']);
+            'name' => 'B', 'email' => 'b@example.test', 'password' => 'a long first password', 'permissions' => ['ops', 'imports'],
+        ])->assertCreated()->assertJsonPath('data.permissions', ['imports', 'ops']);
 
         expect(AuditLog::where('action', AuditAction::UserCreated)->latest('id')->first()->details)
-            ->toEqual(['name' => 'B', 'pages' => 'audit, ops']);
+            ->toEqual(['name' => 'B', 'pages' => 'imports, ops']);
     });
 
     it('refuses a page that does not exist', function () {
@@ -161,7 +161,7 @@ describe('page access', function () {
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['confirm' => 'Type CONFIRM to change what this admin can open.']);
 
-        expect($admin->fresh()->pages())->toBe(['imports', 'audit']);
+        expect($admin->fresh()->pages())->toBe(['imports']);
     })->with(['missing' => [null], 'lower case' => ['confirm'], 'other text' => ['yes']]);
 
     it('changes the pages, records it, and the API follows', function () {
@@ -172,7 +172,7 @@ describe('page access', function () {
             ->assertOk()->assertJsonPath('data.permissions', ['ops']);
 
         expect(AuditLog::where('action', AuditAction::UserPermissionsChanged)->sole()->details)
-            ->toEqual(['from' => 'imports, audit', 'to' => 'ops']);
+            ->toEqual(['from' => 'imports', 'to' => 'ops']);
 
         $admin = $admin->fresh();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/ops')->assertOk();
@@ -195,7 +195,7 @@ describe('page access', function () {
 
     it('gives the main admin every page', function () {
         $this->actingAs($this->owner, 'sanctum')->getJson('/api/admin/me')
-            ->assertOk()->assertJsonPath('data.permissions', ['imports', 'audit', 'ops']);
+            ->assertOk()->assertJsonPath('data.permissions', ['imports', 'ops']);
     });
 });
 
@@ -220,11 +220,12 @@ describe('other admins', function () {
         ['PATCH', '/api/admin/users/{owner}'],
     ]);
 
-    it('can still use imports and the audit log', function () {
-        $admin = User::factory()->create();
+    it('can use imports but not the audit log, even with every page', function () {
+        $admin = User::factory()->create(['permissions' => User::PAGES]);
 
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/imports')->assertOk();
-        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')->assertOk();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')
+            ->assertForbidden()->assertJson(['message' => 'Only the main admin can do this.']);
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/me')->assertOk()->assertJsonPath('data.role', 'admin');
     });
 

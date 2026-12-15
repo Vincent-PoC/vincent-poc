@@ -159,8 +159,8 @@ export interface AdminSession {
 /** owner: the main admin (ADMIN_EMAIL), has every page and manages accounts; admin: the pages it was given. */
 export type AdminRole = 'owner' | 'admin'
 
-/** An admin page the main admin can give: Import, Audit log, Ops. */
-export type AdminPage = 'imports' | 'audit' | 'ops'
+/** An admin page the main admin can give: Import, Ops. Users and the Audit log are the main admin's. */
+export type AdminPage = 'imports' | 'ops'
 
 /** An admin account (GET /api/admin/users, main admin only). */
 export interface AdminAccount {
@@ -188,11 +188,14 @@ export interface ImportRun {
   started_at: string
   finished_at: string | null
   confirmed_at: string | null
+  /** In the history list only: the uploaded file is kept and can be downloaded (last 5 confirmed imports, and a pending one). */
+  has_file?: boolean
 }
 
 export interface ImportRunList {
   data: ImportRun[]
-  meta: { live_id: number | null, pending_id: number | null, roll_back_to_id: number | null }
+  /** roll_back_ids: every kept earlier import a roll-back can restore, newest first (none while one is pending). */
+  meta: { live_id: number | null, pending_id: number | null, roll_back_to_id: number | null, roll_back_ids: number[] }
 }
 
 export interface LicenceSnapshot {
@@ -303,7 +306,7 @@ export interface Breakdown {
 
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
-  | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command'
+  | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command' | 'import.file_downloaded'
   | 'import.row_edited' | 'import.row_excluded' | 'ops.digest_sent'
   | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled'
 

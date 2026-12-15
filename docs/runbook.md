@@ -29,7 +29,8 @@ Do this 15–30 minutes before, on production unless the demo uses staging.
 2. **Check the data.** The footer says "Data as of <date>"; the Overview shows 2,513 sites and
    6,087 units for the current export; the Map has 13 states.
 3. **Check the Ops page.** Log in → Ops: the last nightly is from the last night and every tile is
-   ✓. Leave the tab logged in for the demo (the token lasts 8 hours).
+   ✓. The admin is logged out after 30 minutes without activity (warning at 28), so log in again
+   just before showing the admin pages.
 4. **Check Sentry** for new issues since the last release.
 5. **Keep the Excel at hand** if the demo shows an upload: the preview, confirm and roll back
    steps leave the data as it was when you roll back.
@@ -88,11 +89,11 @@ the Import page shows how it differs from the live data. Only **Import this file
 | Warnings in the review (rows, units or MW down more than 10 %, more than 5 % of licences gone, a state at 0 units, health score down 5+ points) | The export may be partial or wrong | Compare with the source. **Discard** if it is wrong; **Import anyway** only if the drop is real |
 | Rows with issues in the review (spec unreadable, kW mismatch, invalid period, shared licence no.) | The rules flagged them | Optional: **Correct** the values as they should read, or **Leave out** with a reason. Only for this import; tell ST if the source is wrong |
 | "Another import action is running" (409) | Someone else, or another tab, is importing or confirming | Wait a minute and reload the Import page |
-| The new data is live and wrong | — | Import page → **Roll back to import #N** (one step back). The rolled-back import stays in the history |
+| The new data is live and wrong | — | Import page → **Roll back to import #N** (the previous one), or **Roll back here** on any of the last 5 confirmed imports in the history. The rolled-back imports stay in the history |
 | Visitors still see the old numbers after a confirm or rollback | The public API is cached for up to 5 minutes | Wait 5 minutes |
 
 The Audit log records every upload, rejection, row correction, row left out, confirm, discard and rollback, with who and when.
-A rollback goes back only one import; to go further, upload the older file again.
+A rollback goes back to any of the last 5 confirmed imports; each keeps its Excel file (**Excel** in the history), so an older one can also be downloaded and uploaded again.
 
 ## A release went wrong
 
@@ -171,10 +172,12 @@ every night.
 - **Another admin forgot the password, or left:** the main admin opens **Users** and sets a new
   password, or disables the account (it is signed out at once and cannot log in). Every change
   is in the Audit log.
-- **An admin cannot see a page (Import, Audit log or Ops):** the main admin has not given it. On **Users**, press **Pages** for that admin, tick the page, type `CONFIRM` and save; it shows on their next page load. **Users** is for the main admin (`ADMIN_EMAIL`) only.
+- **An admin cannot see a page (Import or Ops):** the main admin has not given it. On **Users**, press **Pages** for that admin, tick the page, type `CONFIRM` and save; it shows on their next page load. **Users** and **Audit log** are for the main admin (`ADMIN_EMAIL`) only and cannot be given.
 - **"Too many attempts":** 5 login tries a minute per email and IP. Wait a minute.
-- **Logged out unexpectedly:** the token lasts 8 hours and is kept per browser tab; closing the
-  tab ends the session. Log in again.
+- **Logged out unexpectedly:** after 30 minutes without activity the admin is logged out (the
+  login page says so; `SANCTUM_IDLE_TIMEOUT` on Railway changes it, 0 turns it off). The token
+  also ends after 8 hours, and is kept per browser tab, so closing the tab ends the session. Log
+  in again.
 - **Rate limit on the public API (429):** 120 requests a minute per IP. A visitor will not reach
   it; a script or load test against staging or production can.
 

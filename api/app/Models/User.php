@@ -34,12 +34,13 @@ class User extends Authenticatable
 
     /**
      * The admin pages the main admin can give: Import (upload, correct,
-     * confirm, discard, roll back), Audit log, Ops. Users is the main admin's.
+     * confirm, discard, roll back, download the kept files) and Ops. Users and
+     * the Audit log are the main admin's only.
      */
-    public const PAGES = ['imports', 'audit', 'ops'];
+    public const PAGES = ['imports', 'ops'];
 
     /** What a new admin gets unless the main admin chooses otherwise. */
-    public const DEFAULT_PAGES = ['imports', 'audit'];
+    public const DEFAULT_PAGES = ['imports'];
 
     public function isOwner(): bool
     {
