@@ -54,6 +54,26 @@ describe('keyFindings', () => {
     expect(byKey('growth').text).toBe('20 sites started their licence from Jan 2026 to Dec 2026, 100% more than in the 12 months before.')
   })
 
+  it('names the state outside the Klang Valley with the highest DC share', () => {
+    const withPahang = [...states, state('PAHANG', 20, 40)]
+    const f = keyFindings({ states: withPahang, operators, bands, trend, asOfMonth: '2026-12' }).find(x => x.key === 'dc-share')!
+    // Pahang 40 of 60 units; nationally 76 of 190
+    expect(f.text).toBe('Pahang has the highest share of DC fast chargers: 66.7% of its units, against 40.0% nationally.')
+    expect(f.to).toEqual({ path: '/explorer', query: { state: 'PAHANG' } })
+  })
+
+  it('skips the DC share when the leader is in the Klang Valley', () => {
+    // KL leads with 20 of 60; states under 50 units are not ranked
+    expect(byKey('dc-share')).toBeUndefined()
+  })
+
+  it('gives the units and bays of the average site', () => {
+    expect(byKey('per-site').text).toBe('On average, a site has 18.6 charging units.')
+    const withBays = states.map(r => ({ ...r, sites: 2, bays: 3 }))
+    const f = keyFindings({ states: withBays, operators, bands, trend, asOfMonth: '2026-12' }).find(x => x.key === 'per-site')!
+    expect(f.text).toBe('On average, a site has 9.3 charging units and 1.5 parking bays.')
+  })
+
   it('says nothing it cannot work out', () => {
     expect(keyFindings({ states: [], operators: undefined, bands: [], trend: [], asOfMonth: undefined })).toEqual([])
   })
