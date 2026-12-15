@@ -67,6 +67,25 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   const markdown = await (await import('node:fs/promises')).readFile(await file.path(), 'utf8')
   expect(markdown).toContain('# Weekly operations report')
   expect(markdown).toContain('- composer audit (nightly): **Failed**')
+  // PDF: the print dialog opens on the report alone, named after the file.
+  await page.evaluate(() => {
+    (window as unknown as { printed: boolean }).printed = false
+    window.print = () => {
+      (window as unknown as { printed: boolean }).printed = true
+    }
+  })
+  await report.getByRole('button', { name: 'Download PDF' }).click()
+  expect(await page.evaluate(() => (window as unknown as { printed: boolean }).printed)).toBe(true)
+  await expect(page).toHaveTitle(/^evcs-ops-weekly-\d{4}-\d{2}-\d{2}$/)
+  await page.emulateMedia({ media: 'print' })
+  const sheet = page.getByTestId('digest-print')
+  await expect(sheet).toBeVisible()
+  await expect(sheet).toContainText('weekly operations report')
+  await expect(sheet).toContainText('Failed')
+  await expect(page.getByTestId('ops-digest')).toBeHidden()
+  await page.emulateMedia({ media: 'screen' })
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+  await expect(sheet).toBeHidden()
   // No MAIL_PASSWORD on this stack: emailing is off, and says why.
   await expect(report.getByRole('button', { name: 'Email this report' })).toBeDisabled()
   await expect(report).toContainText('Email is not set up on this server')

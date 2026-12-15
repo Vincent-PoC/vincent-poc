@@ -57,6 +57,10 @@ describe('digestFileName', () => {
   it('names the file after the period and its end date', () => {
     expect(digestFileName(digest())).toBe('evcs-ops-weekly-2026-12-14.md')
   })
+
+  it('takes another extension for the PDF', () => {
+    expect(digestFileName(digest(), 'pdf')).toBe('evcs-ops-weekly-2026-12-14.pdf')
+  })
 })
 
 describe('audit log', () => {

@@ -69,13 +69,14 @@ const columns: TableColumn<StateTotals>[] = [
   { accessorKey: 'units_ac', header: 'AC units', cell: ({ row }) => formatInt(row.original.units_ac) },
   { accessorKey: 'units_dc', header: 'DC units', cell: ({ row }) => formatInt(row.original.units_dc) },
   { accessorKey: 'dc_share_pct', header: 'DC share', cell: ({ row }) => formatPct(row.original.dc_share_pct) },
+  { accessorKey: 'bays', header: 'Bays', cell: ({ row }) => formatInt(row.original.bays) },
   { accessorKey: 'installed_mw', header: 'Installed', cell: ({ row }) => formatMw(row.original.installed_mw) },
   { accessorKey: 'sites', header: 'Sites', cell: ({ row }) => formatInt(row.original.sites) },
 ]
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
+  <UContainer class="py-6 space-y-5">
     <div>
       <h1 class="text-2xl font-semibold text-highlighted">
         Map

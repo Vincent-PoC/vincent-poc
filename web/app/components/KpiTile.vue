@@ -8,13 +8,13 @@ defineProps<{
 
 <template>
   <UCard
-    :ui="{ body: 'p-4 sm:p-4' }"
+    :ui="{ root: 'border-t-2 border-primary', body: 'p-4 sm:p-4' }"
     data-testid="kpi"
   >
     <p class="text-sm text-muted">
       {{ label }}
     </p>
-    <p class="mt-1 text-2xl font-semibold text-highlighted">
+    <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums text-highlighted">
       {{ value }}
     </p>
     <p

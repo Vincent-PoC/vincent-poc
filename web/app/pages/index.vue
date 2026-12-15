@@ -30,6 +30,13 @@ const narrow = useNarrow()
 const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value, narrow.value))
 const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
 const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
+const findings = computed(() => keyFindings({
+  states: stateRows.value,
+  operators: operatorData.value,
+  bands: bandData.value?.bands ?? [],
+  trend: trendPoints.value,
+  asOfMonth: overview.data.value?.meta.imported_at?.slice(0, 7),
+}))
 
 const num = (value: number) => formatInt(value)
 
@@ -74,9 +81,9 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 </script>
 
 <template>
-  <UContainer class="py-8 space-y-6">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
+  <UContainer class="py-6 space-y-5">
+    <div class="rounded-xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent px-5 py-5 ring ring-primary/15">
+      <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
         EV charging licensees in Malaysia
       </h1>
       <p class="mt-1 text-muted">
@@ -105,12 +112,17 @@ const trendColumns: TableColumn<TrendPoint>[] = [
     <template v-if="kpis && hasData">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
+        class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7"
       >
         <KpiTile
           label="Charging units"
           :value="formatInt(kpis.units)"
           :detail="`AC ${formatInt(kpis.units_ac)} · DC ${formatInt(kpis.units_dc)}`"
+        />
+        <KpiTile
+          label="Charging bays"
+          :value="formatInt(kpis.bays)"
+          :detail="`AC ${formatInt(kpis.bays_ac)} · DC ${formatInt(kpis.bays_dc)}`"
         />
         <KpiTile
           label="DC (fast) share"
@@ -130,17 +142,63 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           :value="formatInt(kpis.licences)"
         />
         <KpiTile
+          class="col-span-2 md:col-span-1"
           label="Licence holders"
           :value="formatInt(kpis.holders)"
           :detail="`in ${kpis.states} states and territories`"
         />
       </section>
 
+      <UCard
+        v-if="findings.length"
+        as="section"
+        aria-labelledby="findings-heading"
+        data-testid="key-findings"
+      >
+        <h2
+          id="findings-heading"
+          class="flex items-center gap-2 font-semibold text-highlighted"
+        >
+          <UIcon
+            name="i-lucide-lightbulb"
+            class="size-5 text-primary"
+            aria-hidden="true"
+          />
+          Key findings
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          What the numbers say, worked out again from the data on every import.
+        </p>
+        <ul class="mt-4 grid gap-3 md:grid-cols-2">
+          <li
+            v-for="f in findings"
+            :key="f.key"
+            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm md:last:odd:col-span-2"
+            data-testid="finding"
+          >
+            <p class="text-default">
+              {{ f.text }}
+            </p>
+            <ULink
+              :to="f.to"
+              class="mt-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
+            >
+              {{ f.link }}
+              <UIcon
+                name="i-lucide-arrow-right"
+                class="size-3.5"
+                aria-hidden="true"
+              />
+            </ULink>
+          </li>
+        </ul>
+      </UCard>
+
       <ChartCard
         title="How concentrated is the market?"
         description="Share of all charging units: the top 5 licence holders and everyone else"
         :option="concentrationOption"
-        :height="concentrationHeight(shareRows)"
+        :height="concentrationHeight(shareRows, narrow)"
       >
         <template #table>
           <UTable
@@ -156,7 +214,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         </template>
       </ChartCard>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-5 lg:grid-cols-2">
         <ChartCard
           title="Where are the chargers?"
           description="Charging units per state, AC and DC"

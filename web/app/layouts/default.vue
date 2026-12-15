@@ -42,8 +42,13 @@ watch(() => route.path, showActiveTab)
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-muted/40">
-    <header class="border-b border-default bg-default">
+  <div class="min-h-screen flex flex-col bg-neutral-100 dark:bg-neutral-950">
+    <header class="sticky top-0 z-30 border-b border-default bg-default/90 shadow-xs backdrop-blur">
+      <!-- A thin brand stripe on top: the logo's green to teal. -->
+      <div
+        class="h-0.5 bg-gradient-to-r from-green-600 to-teal-700"
+        aria-hidden="true"
+      />
       <UContainer class="flex h-14 items-center gap-2 sm:gap-6">
         <NuxtLink
           to="/"

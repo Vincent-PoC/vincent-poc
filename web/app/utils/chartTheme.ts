@@ -28,7 +28,7 @@ export interface ChartTheme {
   other: string
 }
 
-export type RampHue = 'violet' | 'blue' | 'orange' | 'green' | 'aqua'
+export type RampHue = 'violet' | 'blue' | 'orange' | 'green' | 'aqua' | 'magenta'
 
 export const LIGHT: ChartTheme = {
   surface: '#ffffff',
@@ -44,6 +44,7 @@ export const LIGHT: ChartTheme = {
     orange: ['#fde3d4', '#f9b38c', '#f47230', '#c4521b', '#7f3110'],
     green: ['#d3f0d8', '#8fd69c', '#3fae52', '#008a17', '#00520e'],
     aqua: ['#ccf1e9', '#7fdcc8', '#00b894', '#00876c', '#005443'],
+    magenta: ['#fbe0eb', '#f4a9c8', '#e2639a', '#c13a76', '#7d1f4a'],
   },
   categorical: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'],
   other: '#6b6b6b',
@@ -63,6 +64,7 @@ export const DARK: ChartTheme = {
     orange: ['#5c2408', '#a3431a', '#e76624', '#f59a6a', '#fcd9c4'],
     green: ['#063d0f', '#06701a', '#0aac23', '#6fd282', '#cdf0d4'],
     aqua: ['#003d32', '#006e5a', '#00a888', '#5fd4bb', '#c7f0e6'],
+    magenta: ['#5a1430', '#962553', '#e24d8b', '#ef8db6', '#fad6e5'],
   },
   categorical: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'],
   other: '#5c5c5c',
