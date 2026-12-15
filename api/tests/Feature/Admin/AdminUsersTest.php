@@ -226,6 +226,7 @@ describe('other admins', function () {
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/imports')->assertOk();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')
             ->assertForbidden()->assertJson(['message' => 'Only the main admin can do this.']);
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs/export')->assertForbidden();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/me')->assertOk()->assertJsonPath('data.role', 'admin');
     });
 

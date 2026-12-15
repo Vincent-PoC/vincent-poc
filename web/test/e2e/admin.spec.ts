@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 
@@ -113,6 +114,18 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await expect(page).toHaveURL(/action=login\.failed/)
   await expect(audit.locator('tbody tr').first()).toContainText(email!)
   await expect(audit).not.toContainText('Rolled back')
+  // The filtered log downloads as CSV, and the download is itself recorded.
+  const csv = page.waitForEvent('download')
+  await page.getByTestId('audit-export').click()
+  const file = await csv
+  expect(file.suggestedFilename()).toMatch(/^evcs-audit-log-\d{8}\.csv$/)
+  const text = readFileSync((await file.path())!, 'utf8')
+  expect(text).toContain('occurred_at,action,actor')
+  expect(text).toContain(`login.failed,${email}`)
+  expect(text).not.toContain('import.rolled_back')
+  await page.getByRole('combobox', { name: 'Action' }).click()
+  await page.getByRole('option', { name: 'All actions' }).click()
+  await expect(audit.locator('tbody tr').first()).toContainText('Audit log downloaded')
   // Back to the Import page (a click on the nav can land while the select's menu is closing).
   await page.goto('/admin')
   await expect(page.getByTestId('signed-in')).toBeVisible()

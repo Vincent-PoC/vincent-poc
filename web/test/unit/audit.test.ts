@@ -25,6 +25,11 @@ describe('describeDetails', () => {
     expect(describeDetails({ ...entry({ reason: 'account disabled' }), action: 'login.failed' })).toBe('account disabled')
   })
 
+  it('says which entries a CSV download held', () => {
+    expect(describeDetails({ ...entry({ action: 'login.failed' }), action: 'audit.exported' })).toBe('only "Failed log-in"')
+    expect(describeDetails({ ...entry(null), action: 'audit.exported' })).toBe('')
+  })
+
   it('is empty without details', () => {
     expect(describeDetails(entry(null))).toBe('')
   })
@@ -32,7 +37,7 @@ describe('describeDetails', () => {
 
 describe('AUDIT_ACTIONS', () => {
   it('labels every action the API knows', () => {
-    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.permissions_changed', 'user.disabled', 'user.enabled', 'user.password_changed']
+    const codes: AuditActionCode[] = ['login.succeeded', 'login.failed', 'logout', 'import.staged', 'import.rejected', 'import.confirmed', 'import.discarded', 'import.rolled_back', 'import.command', 'user.created', 'user.updated', 'user.password_reset', 'user.permissions_changed', 'user.disabled', 'user.enabled', 'audit.exported', 'user.password_changed', 'import.file_downloaded', 'import.row_edited', 'import.row_excluded', 'ops.digest_sent']
     for (const code of codes) {
       expect(AUDIT_ACTIONS[code].label).not.toBe('')
       expect(AUDIT_ACTIONS[code].icon).toMatch(/^i-lucide-/)
