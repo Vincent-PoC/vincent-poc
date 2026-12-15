@@ -38,6 +38,15 @@ final class LicenceImporter
 
     public function __construct(private readonly ImportComparison $comparison) {}
 
+    /**
+     * The reader for a file, from its name: CSV (delimiter detected, UTF-8,
+     * a BOM is skipped) or, by default, Excel.
+     */
+    public static function formatFor(string $filename): string
+    {
+        return strtolower(pathinfo($filename, PATHINFO_EXTENSION)) === 'csv' ? ExcelFormat::CSV : ExcelFormat::XLSX;
+    }
+
     /** Stages and confirms at once (the evcs:import command). */
     public function import(string $path, string $filename): ImportBatch
     {
@@ -65,8 +74,8 @@ final class LicenceImporter
         try {
             DB::transaction(function () use ($batch, $path, $filename, $content): void {
                 $sheet = new LicenceSheet($batch->id, self::rowRules());
-                // Explicit type: an uploaded temp file has no .xlsx extension to go by.
-                Excel::import($sheet, $path, null, ExcelFormat::XLSX);
+                // Explicit type: an uploaded temp file has no extension to go by.
+                Excel::import($sheet, $path, null, self::formatFor($filename));
 
                 if (! $sheet->sawHeader() || $sheet->rowsRead() === 0) {
                     throw new InvalidSourceFile('The file has no data rows');

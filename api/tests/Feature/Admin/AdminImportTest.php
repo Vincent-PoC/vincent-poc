@@ -6,7 +6,9 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Csv;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 uses(RefreshDatabase::class);
@@ -14,6 +16,16 @@ uses(RefreshDatabase::class);
 function fixtureUpload(string $name = 'EVCS_Full_Data_Export.xlsx'): UploadedFile
 {
     return new UploadedFile(__DIR__.'/../../Fixtures/evcs-fixture.xlsx', $name, null, null, true);
+}
+
+/** The fixture workbook saved as CSV, as a spreadsheet would export it. */
+function fixtureCsv(string $delimiter = ',', bool $bom = true): UploadedFile
+{
+    $path = tempnam(sys_get_temp_dir(), 'csv');
+    $writer = new Csv(IOFactory::load(__DIR__.'/../../Fixtures/evcs-fixture.xlsx'));
+    $writer->setDelimiter($delimiter)->setUseBOM($bom)->save($path);
+
+    return new UploadedFile($path, 'EVCS_Full_Data_Export.csv', null, null, true);
 }
 
 beforeEach(function () {
@@ -49,7 +61,39 @@ it('stages an uploaded workbook for review without changing the live data', func
     $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', $batch->id)->assertJsonPath('data.sites', 15);
 });
 
-it('rejects files that are not xlsx', function (UploadedFile $file) {
+it('stages a CSV export exactly like the workbook', function (string $delimiter, bool $bom) {
+    $this->actingAs($this->admin, 'sanctum');
+    $workbook = $this->post('/api/admin/imports', ['file' => fixtureUpload()], ['Accept' => 'application/json'])->assertCreated()->json('data');
+
+    $csv = $this->post('/api/admin/imports', ['file' => fixtureCsv($delimiter, $bom)], ['Accept' => 'application/json'])->assertCreated()->json('data');
+
+    expect($csv['filename'])->toBe('EVCS_Full_Data_Export.csv')
+        ->and($csv['status'])->toBe('pending')
+        ->and(array_intersect_key($csv, array_flip(['rows_read', 'rows_imported', 'health_score', 'issue_counts'])))
+        ->toBe(array_intersect_key($workbook, array_flip(['rows_read', 'rows_imported', 'health_score', 'issue_counts'])));
+
+    $this->postJson("/api/admin/imports/{$csv['id']}/confirm")->assertOk();
+    $this->getJson('/api/stats/overview')->assertJsonPath('meta.import_id', $csv['id'])->assertJsonPath('data.sites', 15);
+
+    // The kept file downloads as CSV.
+    $download = $this->get("/api/admin/imports/{$csv['id']}/file")->assertOk();
+    expect($download->headers->get('Content-Type'))->toStartWith('text/csv')
+        ->and($download->headers->get('Content-Disposition'))->toContain('EVCS_Full_Data_Export.csv');
+})->with([
+    'comma, BOM' => [',', true],
+    'semicolon, no BOM' => [';', false],
+]);
+
+it('reports a CSV without the ST columns and keeps the current data', function () {
+    $this->actingAs($this->admin, 'sanctum');
+
+    $this->post('/api/admin/imports', ['file' => UploadedFile::fake()->createWithContent('sites.csv', "a,b\n1,2\n")], ['Accept' => 'application/json'])
+        ->assertUnprocessable()->assertJsonValidationErrors('file');
+
+    expect(ImportBatch::sole()->status)->toBe(ImportBatch::STATUS_FAILED);
+});
+
+it('rejects files that are not xlsx or csv', function (UploadedFile $file) {
     $this->actingAs($this->admin, 'sanctum');
 
     $this->post('/api/admin/imports', ['file' => $file], ['Accept' => 'application/json'])
@@ -57,7 +101,7 @@ it('rejects files that are not xlsx', function (UploadedFile $file) {
 
     expect(ImportBatch::count())->toBe(0);
 })->with([
-    'csv' => fn () => UploadedFile::fake()->createWithContent('sites.csv', "a,b\n1,2\n"),
+    'pdf' => fn () => UploadedFile::fake()->create('sites.pdf', 10, 'application/pdf'),
     // A real file: fake uploads take their MIME type from the name.
     'renamed text' => function () {
         $path = tempnam(sys_get_temp_dir(), 'up');

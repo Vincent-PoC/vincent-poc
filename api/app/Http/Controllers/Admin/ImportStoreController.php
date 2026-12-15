@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Import\InvalidSourceFile;
 use App\Import\LicenceImporter;
 use App\Models\ImportBatch;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -18,7 +19,7 @@ use PhpOffice\PhpSpreadsheet\Reader\Exception as UnreadableWorkbook;
 class ImportStoreController extends Controller
 {
     /**
-     * Upload an ST licence export (.xlsx) and stage it: the cleaning rules run
+     * Upload an ST licence export (.xlsx or .csv) and stage it: the cleaning rules run
      * and the rows are stored and compared with the live import, within this
      * request (about 10 seconds for the full export). Nothing public changes
      * until the admin confirms it (POST /imports/{id}/confirm). The response
@@ -29,8 +30,14 @@ class ImportStoreController extends Controller
     public function __invoke(Request $request, LicenceImporter $importer): JsonResponse
     {
         $request->validate([
-            /** The ST export, at most 20 MB. */
-            'file' => ['required', 'file', 'extensions:xlsx', 'mimes:xlsx', 'max:20480'],
+            /** The ST export, .xlsx or .csv, at most 20 MB. */
+            'file' => ['required', 'file', 'extensions:xlsx,csv', 'max:20480', function (string $attribute, mixed $value, Closure $fail): void {
+                // The content has to match the name: a workbook for .xlsx, text for .csv.
+                $expected = strtolower($value->getClientOriginalExtension()) === 'csv' ? ['csv', 'txt'] : ['xlsx'];
+                if (! in_array($value->guessExtension(), $expected, true)) {
+                    $fail('The file must be an Excel workbook (.xlsx) or a CSV file (.csv).');
+                }
+            }],
         ]);
 
         /** @var UploadedFile $file */
@@ -54,7 +61,7 @@ class ImportStoreController extends Controller
         try {
             $batch = $importer->stage($path, $filename);
         } catch (InvalidSourceFile|UnreadableWorkbook $e) {
-            $message = $e instanceof InvalidSourceFile ? $e->getMessage() : 'The file is not a readable Excel workbook';
+            $message = $e instanceof InvalidSourceFile ? $e->getMessage() : 'The file is not a readable Excel workbook or CSV file';
             Audit::record(AuditAction::ImportRejected, $request->user(), details: ['filename' => $filename, 'reason' => $message]);
 
             throw ValidationException::withMessages(['file' => $message]);

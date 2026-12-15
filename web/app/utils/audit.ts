@@ -13,7 +13,7 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.discarded': { label: 'Upload discarded', icon: 'i-lucide-trash-2', color: 'neutral' },
   'import.rolled_back': { label: 'Rolled back', icon: 'i-lucide-undo-2', color: 'warning' },
   'import.command': { label: 'Imported (command line)', icon: 'i-lucide-terminal', color: 'primary' },
-  'import.file_downloaded': { label: 'Excel downloaded', icon: 'i-lucide-file-down', color: 'neutral' },
+  'import.file_downloaded': { label: 'File downloaded', icon: 'i-lucide-file-down', color: 'neutral' },
   'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
   'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
