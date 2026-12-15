@@ -25,7 +25,7 @@ const MEASURES: { term: string, text: string }[] = [
 
 // The cleaning rules, as the Sites and Data Quality pages describe them.
 const RULES = (Object.entries(FLAGS) as [FlagCode, (typeof FLAGS)[FlagCode]][])
-  .filter(([code]) => code !== 'manual_fix' && code !== 'row_excluded')
+  .filter(([code]) => code !== 'manual_fix' && code !== 'row_excluded' && code !== 'row_added')
 
 const FAQ: { q: string, a: string }[] = [
   { q: 'Is this an official Energy Commission site?', a: 'No. It is an independent dashboard built on the licence register the Energy Commission publishes. For licensing questions, contact the Energy Commission.' },

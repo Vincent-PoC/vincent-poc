@@ -110,7 +110,7 @@
 
 ### 9. 收尾（30 秒）
 
-> "Next steps would be letting the admin correct individual licences on top of the official export — kept separate, so the next import never silently overwrites them — and population data per state for fairer comparisons."
+> "Next steps would be population data per state for fairer comparisons."
 
 ## 评审可能问的问题
 

@@ -35,7 +35,7 @@ describe('row helpers', () => {
 
   it('offers the flagged view first, then corrected and left out', () => {
     expect(ROW_FILTERS[0]?.value).toBe('flagged')
-    expect(ROW_FILTERS.map(f => f.value).slice(-2)).toEqual(['manual_fix', 'row_excluded'])
+    expect(ROW_FILTERS.map(f => f.value).slice(-3)).toEqual(['manual_fix', 'row_excluded', 'row_added'])
   })
 })
 
@@ -50,10 +50,11 @@ describe('audit log', () => {
 })
 
 describe('describeCarried', () => {
-  it('describes a carried correction and a left-out row', () => {
+  it('describes a carried correction, a left-out row and an added row', () => {
     expect(describeCarried({ kind: 'corrected', licence_no: 'LA 1', source_row: 8, fields: { capacity_kw: { from: '220', to: '22' }, district: { from: '', to: 'Ipoh' } } }))
       .toBe(`Licence LA 1 (row 8): ${ROW_FIELDS.capacity_kw.label} 220 → 22, ${ROW_FIELDS.district.label} (empty) → Ipoh`)
     expect(describeCarried({ kind: 'excluded', licence_no: 'LA 2', why: 'Test site' })).toBe('Licence LA 2 left out: Test site')
     expect(describeCarried({ kind: 'excluded', licence_no: '' })).toBe('A row left out')
+    expect(describeCarried({ kind: 'added', licence_no: 'LA 99', source_row: 18, why: 'New licence' })).toBe('Licence LA 99 (row 18) added: New licence')
   })
 })

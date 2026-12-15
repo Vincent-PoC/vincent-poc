@@ -14,7 +14,9 @@ use Illuminate\Support\Facades\DB;
  * comparison. The row keeps a manual_fix issue with every value it had before;
  * a row left out keeps a row_excluded issue with the reason and what it held.
  * Both remember the row's fingerprint (its source values as exported), so the
- * next import can apply them again to an unchanged row (CarriedFixes).
+ * next import can apply them again to an unchanged row (CarriedFixes). An
+ * admin can also add a row that is not in the export (row_added, with a
+ * reason); leaving such a row out removes it again.
  */
 final class ImportRowEditor
 {
@@ -105,7 +107,7 @@ final class ImportRowEditor
 
         // The row's own issues are found again; the whole-import ones by refresh().
         DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)
-            ->whereNotIn('code', [IssueCode::DuplicateLicence->value, IssueCode::ManualFix->value])
+            ->whereNotIn('code', [IssueCode::DuplicateLicence->value, IssueCode::ManualFix->value, IssueCode::RowAdded->value])
             ->whereRaw("not (code = ? and coalesce(context->>'field', '') = 'holder_name')", [IssueCode::NameAliasApplied->value])
             ->delete();
         DB::table('import_issues')->insert($cleaned['issues']);
@@ -128,11 +130,100 @@ final class ImportRowEditor
         $row = $this->row($batch, $sourceRow);
 
         return DB::transaction(function () use ($batch, $row, $reason): array {
-            $held = self::applyExclusion($batch->id, $row, $reason);
+            $held = self::isAdded($batch->id, (int) $row->source_row)
+                ? self::removeAddition($batch->id, $row)
+                : self::applyExclusion($batch->id, $row, $reason);
             $this->importer->refresh($batch);
 
             return $held;
         });
+    }
+
+    /**
+     * Adds a row that is not in the export, after the last source row. The row
+     * rules run on it (except the exact-duplicate one), then the whole-import
+     * rules; it keeps a row_added issue with the reason.
+     *
+     * @param  array<string, string|int|float|null>  $values  FIELDS
+     * @return int the new row's number
+     *
+     * @throws ImportStateConflict unless the import is pending
+     */
+    public function add(ImportBatch $batch, array $values, string $reason): int
+    {
+        $this->assertPending($batch);
+
+        return DB::transaction(function () use ($batch, $values, $reason): int {
+            $raw = [];
+            foreach (array_keys(self::FIELDS) as $field) {
+                $raw[$field] = trim((string) ($values[$field] ?? ''));
+            }
+            $sourceRow = self::applyAddition($batch->id, $raw, $reason);
+            $this->importer->refresh($batch);
+
+            return $sourceRow;
+        });
+    }
+
+    /**
+     * Stores an added row; the caller refreshes the whole-import rules. Used by
+     * add() and when an added row is carried to a new import.
+     *
+     * @param  array<string, string>  $values  FIELDS, as source text
+     * @param  array<string, mixed>  $context  more to keep on the row_added issue
+     * @return int the new row's number
+     */
+    public static function applyAddition(int $importId, array $values, string $reason, array $context = []): int
+    {
+        $sourceRow = 1 + (int) max(
+            DB::table('site_rows')->where('import_id', $importId)->max('source_row'),
+            DB::table('import_issues')->where('import_id', $importId)->max('source_row'),
+        );
+        $raw = ['source_no' => ''] + array_intersect_key($values, self::FIELDS) + [
+            'units_total' => (string) ((int) ($values['units_ac'] ?? 0) + (int) ($values['units_dc'] ?? 0)),
+            'bays_total' => '',
+            'bays_ac' => '',
+            'bays_dc' => '',
+        ];
+
+        $cleaned = RowCleaner::clean($importId, new SiteRecord($sourceRow, $raw), LicenceImporter::rowRules(exactDuplicates: false));
+        DB::table('site_rows')->insert($cleaned['row'] ?? []);
+        DB::table('import_issues')->insert([...$cleaned['issues'], [
+            'import_id' => $importId,
+            'source_row' => $sourceRow,
+            'code' => IssueCode::RowAdded->value,
+            'message' => mb_substr("Added by an admin: {$reason}", 0, 255),
+            'context' => json_encode(['reason' => $reason] + $context),
+            'created_at' => now(),
+        ]]);
+
+        return $sourceRow;
+    }
+
+    /** Whether an admin added the row (it is not in the export). */
+    public static function isAdded(int $importId, int $sourceRow): bool
+    {
+        return DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)
+            ->where('code', IssueCode::RowAdded->value)->exists();
+    }
+
+    /**
+     * An added row that is left out is removed, with its issues: it was never
+     * in the export, so there is nothing to remember for the next import.
+     *
+     * @return array{licence_no: string, holder_name: string, state: string, units: int}
+     */
+    private static function removeAddition(int $importId, object $row): array
+    {
+        DB::table('import_issues')->where('import_id', $importId)->where('source_row', $row->source_row)->delete();
+        DB::table('site_rows')->where('import_id', $importId)->where('source_row', $row->source_row)->delete();
+
+        return [
+            'licence_no' => (string) $row->licence_no,
+            'holder_name' => (string) $row->holder_name,
+            'state' => (string) $row->state,
+            'units' => (int) $row->units_ac + (int) $row->units_dc,
+        ];
     }
 
     /**

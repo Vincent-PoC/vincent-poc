@@ -2,8 +2,9 @@
 import type { FlagCode, ImportRowEntry, ImportRowField, ImportRowsMeta, ImportRunDetail } from '~/types/api'
 
 /**
- * The rows of a pending import that have issues. An admin corrects a row
- * (the cleaning rules run on it again) or leaves it out, before importing.
+ * The rows of a pending import that have issues, or any row found by licence
+ * or holder. An admin corrects a row (the cleaning rules run on it again),
+ * leaves it out, or adds a row that is not in the export, before importing.
  */
 const props = defineProps<{ importId: number, busy: boolean }>()
 const emit = defineEmits<{ updated: [run: ImportRunDetail] }>()
@@ -11,6 +12,17 @@ const emit = defineEmits<{ updated: [run: ImportRunDetail] }>()
 const { request } = useAdmin()
 
 const filter = ref<FlagCode | 'flagged'>('flagged')
+// A search finds any row of the import, issues or not.
+const search = ref('')
+const q = ref('')
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, (value) => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    q.value = value.trim()
+  }, 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
 const page = ref(1)
 const rows = ref<ImportRowEntry[]>([])
 const meta = ref<ImportRowsMeta | null>(null)
@@ -23,7 +35,8 @@ async function load() {
   loading.value = true
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value) })
-  if (filter.value !== 'flagged') query.set('code', filter.value)
+  if (q.value) query.set('q', q.value)
+  else if (filter.value !== 'flagged') query.set('code', filter.value)
   try {
     const result = await request<{ data: ImportRowEntry[], meta: ImportRowsMeta }>(`/api/admin/imports/${props.importId}/rows?${query}`)
     if (ticket !== latest) return
@@ -37,10 +50,10 @@ async function load() {
     if (ticket === latest) loading.value = false
   }
 }
-watch(filter, () => {
+watch([filter, q], () => {
   page.value = 1
 })
-watch([() => props.importId, filter, page], load, { immediate: true })
+watch([() => props.importId, filter, q, page], load, { immediate: true })
 
 // Correct a row
 const editing = ref<ImportRowEntry | null>(null)
@@ -109,6 +122,45 @@ async function saveExclude() {
   }
 }
 
+// Add a row that is not in the export
+const adding = ref(false)
+const addForm = reactive({} as Record<ImportRowField, string>)
+const addReason = ref('')
+const addError = ref('')
+const addReady = computed(() => addReason.value.trim().length >= 3
+  && ROW_FIELD_ORDER.every(field => String(addForm[field] ?? '').trim() !== ''))
+
+function openAdd() {
+  for (const field of ROW_FIELD_ORDER) addForm[field] = ''
+  addReason.value = ''
+  addError.value = ''
+  adding.value = true
+}
+
+async function saveAdd() {
+  if (!addReady.value) return
+  saving.value = true
+  addError.value = ''
+  const empty = Object.fromEntries(ROW_FIELD_ORDER.map(field => [field, ''])) as Record<ImportRowField, string>
+  try {
+    const result = await request<{ data: { import: ImportRunDetail } }>(
+      `/api/admin/imports/${props.importId}/rows`,
+      { method: 'POST', body: { ...changedValues(empty, addForm), reason: addReason.value.trim() } },
+    )
+    adding.value = false
+    emit('updated', result.data.import)
+    search.value = ''
+    filter.value = 'row_added'
+    await load()
+  }
+  catch (e) {
+    addError.value = apiErrorMessage(e)
+  }
+  finally {
+    saving.value = false
+  }
+}
+
 const editingOpen = computed({
   get: () => editing.value !== null,
   set: (open) => {
@@ -135,24 +187,48 @@ const editable = computed(() => meta.value?.editable ?? false)
           id="row-fixes-heading"
           class="text-sm font-semibold text-highlighted"
         >
-          Rows with issues
+          {{ q ? `Rows matching “${q}”` : 'Rows with issues' }}
           <span
             v-if="meta"
             class="font-normal text-muted"
           >({{ formatInt(meta.total) }})</span>
         </h3>
         <p class="text-xs text-muted">
-          Correct a row and the cleaning rules run on it again, or leave it out. Changes are in the audit log, and the
-          next import applies them again to rows that have not changed.
+          Correct a row and the cleaning rules run on it again, leave it out, or add a row that is not in the export.
+          Changes are in the audit log, and the next import applies them again to rows that have not changed.
         </p>
       </div>
-      <USelect
-        v-model="filter"
-        :items="ROW_FILTERS"
-        size="sm"
-        class="w-64"
-        aria-label="Show rows"
-      />
+      <div class="flex flex-wrap items-center gap-2">
+        <UInput
+          v-model="search"
+          size="sm"
+          icon="i-lucide-search"
+          placeholder="Find any row: licence or holder"
+          class="w-64"
+          aria-label="Find any row by licence number or holder"
+          data-testid="row-search"
+        />
+        <USelect
+          v-model="filter"
+          :items="ROW_FILTERS"
+          size="sm"
+          class="w-64"
+          :disabled="!!q"
+          aria-label="Show rows"
+        />
+        <UButton
+          v-if="editable"
+          size="sm"
+          icon="i-lucide-plus"
+          color="neutral"
+          variant="outline"
+          :disabled="busy || saving"
+          data-testid="add-row"
+          @click="openAdd"
+        >
+          Add a row
+        </UButton>
+      </div>
     </div>
 
     <UAlert
@@ -167,14 +243,14 @@ const editable = computed(() => meta.value?.editable ?? false)
       v-else-if="meta && meta.total === 0"
       class="text-sm text-muted"
     >
-      {{ filter === 'flagged' ? 'No rows need attention.' : 'No rows.' }}
+      {{ q ? 'No row matches.' : filter === 'flagged' ? 'No rows need attention.' : 'No rows.' }}
     </p>
 
     <ul
       v-else
       class="max-h-[60vh] divide-y divide-default overflow-y-auto rounded-md border border-default"
       :aria-busy="loading"
-      aria-label="Rows with issues on this page"
+      :aria-label="q ? 'Rows found on this page' : 'Rows with issues on this page'"
       tabindex="0"
       data-testid="row-fix-list"
     >
@@ -336,6 +412,87 @@ const editable = computed(() => meta.value?.editable ?? false)
               Save and check again
             </UButton>
           </div>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="adding"
+      title="Add a row"
+      description="For a licence that is not in the Energy Commission export yet. The cleaning rules run on it, and the next import adds it again until the export has its licence number."
+      :ui="{ content: 'max-w-2xl' }"
+    >
+      <template #body>
+        <form
+          id="row-add-form"
+          class="grid grid-cols-1 gap-4 sm:grid-cols-2"
+          @submit.prevent="saveAdd"
+        >
+          <UFormField
+            v-for="field in ROW_FIELD_ORDER"
+            :key="field"
+            :label="ROW_FIELDS[field].label"
+            :hint="ROW_FIELDS[field].source"
+            :help="ROW_FIELDS[field].hint"
+            required
+            :class="ROW_FIELDS[field].kind === 'long' ? 'sm:col-span-2' : ''"
+          >
+            <UTextarea
+              v-if="ROW_FIELDS[field].kind === 'long'"
+              v-model="addForm[field]"
+              :rows="2"
+              autoresize
+              class="w-full"
+            />
+            <UInput
+              v-else
+              v-model="addForm[field]"
+              :type="ROW_FIELDS[field].kind === 'text' ? 'text' : 'number'"
+              :min="ROW_FIELDS[field].kind === 'text' ? undefined : 0"
+              :step="ROW_FIELDS[field].kind === 'number' ? 'any' : undefined"
+              class="w-full"
+            />
+          </UFormField>
+          <UFormField
+            label="Reason"
+            required
+            help="At least 3 characters, for example: licence issued after the last export."
+            class="sm:col-span-2"
+          >
+            <UInput
+              v-model="addReason"
+              maxlength="200"
+              class="w-full"
+            />
+          </UFormField>
+        </form>
+        <UAlert
+          v-if="addError"
+          class="mt-4"
+          color="error"
+          variant="subtle"
+          icon="i-lucide-circle-alert"
+          :title="addError"
+        />
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton
+            color="neutral"
+            variant="outline"
+            @click="adding = false"
+          >
+            Cancel
+          </UButton>
+          <UButton
+            type="submit"
+            form="row-add-form"
+            icon="i-lucide-plus"
+            :loading="saving"
+            :disabled="!addReady"
+          >
+            Add and check
+          </UButton>
         </div>
       </template>
     </UModal>

@@ -16,6 +16,7 @@ use App\Cleaning\Rules\ValidityFormatRule;
 use App\Models\ImportBatch;
 use App\Stats\CurrentImport;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Excel as ExcelFormat;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -107,6 +108,43 @@ final class LicenceImporter
         }
 
         return $batch->refresh();
+    }
+
+    /**
+     * Opens the live data for editing: the live import's rows and issues
+     * (corrections, left-out and added rows with them) are copied to a new
+     * pending import, where an admin changes what is needed and confirms it
+     * like an upload. Its fixes keep their fingerprints, so the next upload
+     * carries them as it would the live import's. A pending import that was
+     * not confirmed is discarded first.
+     *
+     * @throws ImportStateConflict when there is no live import
+     */
+    public function stageEdit(): ImportBatch
+    {
+        $live = self::live();
+        if ($live === null) {
+            throw new ImportStateConflict('There is no live import to edit');
+        }
+
+        ImportBatch::where('status', ImportBatch::STATUS_PENDING)->get()->each($this->discard(...));
+
+        return DB::transaction(function () use ($live): ImportBatch {
+            $batch = ImportBatch::create([
+                'filename' => $live->filename,
+                'status' => ImportBatch::STATUS_RUNNING,
+                'file_hash' => $live->file_hash,
+                'rows_read' => $live->rows_read,
+                'edit_of' => $live->id,
+                'started_at' => now(),
+            ]);
+            foreach (['site_rows', 'import_issues'] as $table) {
+                $columns = implode(', ', array_diff(Schema::getColumnListing($table), ['id', 'import_id']));
+                DB::statement("insert into {$table} (import_id, {$columns}) select ?, {$columns} from {$table} where import_id = ?", [$batch->id, $live->id]);
+            }
+
+            return $this->refresh($batch);
+        });
     }
 
     /** Makes a pending import the live one and deletes the rows no longer kept. */
@@ -270,6 +308,8 @@ final class LicenceImporter
         );
 
         // Data Health Score: share of source rows with no flagged (unfixed) issue.
+        // Rows an admin added count as source rows too.
+        $sourceRows = $rowsRead + $counts[IssueCode::RowAdded->value];
         $flaggedRows = DB::table('import_issues')
             ->where('import_id', $batch->id)
             ->whereIn('code', $flagged)
@@ -281,7 +321,7 @@ final class LicenceImporter
             'rows_read' => $rowsRead,
             'rows_imported' => DB::table('site_rows')->where('import_id', $batch->id)->count(),
             'issue_counts' => $counts,
-            'health_score' => round(($rowsRead - $flaggedRows) / $rowsRead * 100, 1),
+            'health_score' => round(($sourceRows - $flaggedRows) / $sourceRows * 100, 1),
             'finished_at' => now(),
         ]);
     }

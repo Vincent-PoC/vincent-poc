@@ -16,6 +16,8 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.file_downloaded': { label: 'File downloaded', icon: 'i-lucide-file-down', color: 'neutral' },
   'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
   'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
+  'import.row_added': { label: 'Row added', icon: 'i-lucide-plus', color: 'warning' },
+  'import.edit_started': { label: 'Live data opened for editing', icon: 'i-lucide-file-pen', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
   'user.created': { label: 'Admin added', icon: 'i-lucide-user-plus', color: 'primary' },
   'user.updated': { label: 'Admin renamed', icon: 'i-lucide-user-pen', color: 'neutral' },
@@ -38,7 +40,9 @@ export function describeDetails(entry: AuditEntry): string {
   if (typeof d.health_score === 'number') parts.push(`score ${d.health_score.toFixed(1)}`)
   if (typeof d.warnings === 'number') parts.push(d.warnings === 1 ? '1 warning' : `${d.warnings} warnings`)
   if (typeof d.from_import === 'number' && typeof d.to_import === 'number') parts.push(`import #${d.from_import} → #${d.to_import}`)
+  if (typeof d.edit_of === 'number') parts.push(`copy of import #${d.edit_of}`)
   if (typeof d.source_row === 'number') parts.push(`row ${d.source_row}`)
+  if (entry.action === 'import.row_added' && d.values && typeof d.values === 'object') parts.push(String((d.values as Record<string, unknown>).licence_no ?? ''))
   if (d.changes && typeof d.changes === 'object') {
     for (const [field, change] of Object.entries(d.changes as Record<string, { from: string, to: string }>)) {
       parts.push(`${ROW_FIELDS[field as ImportRowField]?.label ?? field}: ${change.from || '(empty)'} → ${change.to || '(empty)'}`)
