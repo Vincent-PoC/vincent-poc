@@ -21,6 +21,7 @@ use Illuminate\Support\Carbon;
  * @property array<string, mixed>|null $comparison
  * @property array<string, mixed>|null $carried_fixes
  * @property int|null $edit_of the import an edit of the live data was made from
+ * @property array{from_import: int, kept_licences: int, kept_rows: int}|null $merge set when an upload was merged into the live data
  * @property Carbon|null $confirmed_at
  * @property Carbon $started_at
  * @property Carbon|null $finished_at
@@ -46,7 +47,7 @@ class ImportBatch extends Model
 
     protected $fillable = [
         'filename', 'status', 'rows_read', 'rows_imported', 'issue_counts',
-        'health_score', 'error', 'file_hash', 'comparison', 'carried_fixes', 'edit_of', 'started_at', 'finished_at', 'confirmed_at',
+        'health_score', 'error', 'file_hash', 'comparison', 'carried_fixes', 'edit_of', 'merge', 'started_at', 'finished_at', 'confirmed_at',
     ];
 
     protected function casts(): array
@@ -58,6 +59,7 @@ class ImportBatch extends Model
             'finished_at' => 'datetime',
             'comparison' => 'array',
             'carried_fixes' => 'array',
+            'merge' => 'array',
             'confirmed_at' => 'datetime',
         ];
     }
@@ -83,6 +85,7 @@ class ImportBatch extends Model
             'confirmed_at' => $batch->confirmed_at?->toIso8601String(),
             'carried_fixes' => $batch->carried_fixes,
             'edit_of' => $batch->edit_of === null ? null : (int) $batch->edit_of,
+            'merge' => $batch->merge,
         ];
     }
 

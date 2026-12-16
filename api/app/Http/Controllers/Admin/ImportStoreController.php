@@ -23,7 +23,11 @@ class ImportStoreController extends Controller
      * and the rows are stored and compared with the live import, within this
      * request (about 10 seconds for the full export). Nothing public changes
      * until the admin confirms it (POST /imports/{id}/confirm). The response
-     * holds the comparison. A pending import that was not confirmed is
+     * holds the comparison. With `mode=merge` the file is merged into the live
+     * data: its licences are added or replace the live rows of the same licence
+     * number, and live licences it does not have are kept (`merge` in the
+     * response says how many). The default, `replace`, replaces the live data
+     * with the file. A pending import that was not confirmed is
      * discarded. A file identical to the live import's is refused. One import
      * action at a time; a second one gets 409.
      */
@@ -38,7 +42,10 @@ class ImportStoreController extends Controller
                     $fail('The file must be an Excel workbook (.xlsx) or a CSV file (.csv).');
                 }
             }],
+            /** `replace` (default): the file replaces the live data; `merge`: live licences the file does not have are kept. */
+            'mode' => ['nullable', 'string', 'in:replace,merge'],
         ]);
+        $merge = $request->input('mode') === 'merge';
 
         /** @var UploadedFile $file */
         $file = $request->file('file');
@@ -59,7 +66,7 @@ class ImportStoreController extends Controller
         }
 
         try {
-            $batch = $importer->stage($path, $filename);
+            $batch = $importer->stage($path, $filename, $merge);
         } catch (InvalidSourceFile|UnreadableWorkbook $e) {
             $message = $e instanceof InvalidSourceFile ? $e->getMessage() : 'The file is not a readable Excel workbook or CSV file';
             Audit::record(AuditAction::ImportRejected, $request->user(), details: ['filename' => $filename, 'reason' => $message]);

@@ -58,8 +58,13 @@ final class LicenceImporter
      * Reads, cleans and stores the file as a pending import, with its comparison
      * against the live import. A pending import that was not confirmed is
      * discarded first: there is only ever one.
+     *
+     * By default the file replaces the live data. With $merge, it is merged
+     * into it: the file's licences are added or replace the live rows of the
+     * same licence number, and the live licences the file does not have are
+     * kept as they are (keepLive).
      */
-    public function stage(string $path, string $filename): ImportBatch
+    public function stage(string $path, string $filename, bool $merge = false): ImportBatch
     {
         $content = (string) file_get_contents($path);
 
@@ -73,7 +78,7 @@ final class LicenceImporter
         ]);
 
         try {
-            DB::transaction(function () use ($batch, $path, $filename, $content): void {
+            DB::transaction(function () use ($batch, $path, $filename, $content, $merge): void {
                 $sheet = new LicenceSheet($batch->id, self::rowRules());
                 // Explicit type: an uploaded temp file has no extension to go by.
                 Excel::import($sheet, $path, null, self::formatFor($filename));
@@ -82,12 +87,24 @@ final class LicenceImporter
                     throw new InvalidSourceFile('The file has no data rows');
                 }
 
+                $live = self::live();
+                $inFile = $merge && $live !== null
+                    ? DB::table('site_rows')->where('import_id', $batch->id)->distinct()->pluck('licence_no')->map(fn (mixed $l): string => (string) $l)->all()
+                    : null;
+
                 // The live import's corrections and left-out rows, where the row did not change.
-                $batch->update(['carried_fixes' => CarriedFixes::apply($batch, self::live())]);
+                $batch->update(['carried_fixes' => CarriedFixes::apply($batch, $live, $inFile)]);
+
+                $kept = 0;
+                if ($inFile !== null) {
+                    $merged = $this->keepLive($batch, $live, $inFile);
+                    $batch->update(['merge' => $merged]);
+                    $kept = $merged['kept_rows'];
+                }
 
                 (new DuplicateLicenceRule)->apply($batch->id);
                 (new HolderAliasRule)->apply($batch->id);
-                $this->finishStaging($batch, $sheet->rowsRead());
+                $this->finishStaging($batch, $sheet->rowsRead() + $kept);
                 $batch->update(['comparison' => $this->comparison->compare($batch->refresh(), self::live())]);
                 DB::table('import_files')->insert([
                     'import_id' => $batch->id,
@@ -145,6 +162,57 @@ final class LicenceImporter
 
             return $this->refresh($batch);
         });
+    }
+
+    /**
+     * Merging: copies the live import's rows of the licences the file does not
+     * have, with their issues and fixes (rows left out and added included), to
+     * the new import, numbered after its own rows. The rules that need the
+     * whole import run again afterwards, so their issues are not copied.
+     *
+     * @param  list<string>  $inFile  the licence numbers in the file
+     * @return array{from_import: int, kept_licences: int, kept_rows: int} kept_rows: source rows kept, rows an admin added aside (they count apart)
+     */
+    private function keepLive(ImportBatch $batch, ImportBatch $live, array $inFile): array
+    {
+        $offset = (int) max(
+            DB::table('site_rows')->where('import_id', $batch->id)->max('source_row'),
+            DB::table('import_issues')->where('import_id', $batch->id)->max('source_row'),
+        );
+        $rows = DB::table('site_rows')->where('import_id', $live->id)->whereNotIn('licence_no', $inFile)->pluck('source_row')->map(fn (mixed $r): int => (int) $r)->all();
+        $leftOut = DB::table('import_issues')->where('import_id', $live->id)->where('code', IssueCode::RowExcluded->value)
+            ->get(['source_row', 'context'])
+            ->filter(fn (object $i): bool => ! in_array((string) (((array) json_decode((string) $i->context, true))['licence_no'] ?? ''), $inFile, true))
+            ->pluck('source_row')->map(fn (mixed $r): int => (int) $r)->all();
+        $sourceRows = array_values(array_unique([...$rows, ...$leftOut]));
+        if ($sourceRows === []) {
+            return ['from_import' => $live->id, 'kept_licences' => 0, 'kept_rows' => 0];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($sourceRows), '?'));
+        $columns = implode(', ', array_diff(Schema::getColumnListing('site_rows'), ['id', 'import_id', 'source_row']));
+        DB::insert(
+            "insert into site_rows (import_id, source_row, {$columns}) select ?, source_row + ?, {$columns} from site_rows where import_id = ? and source_row in ({$placeholders})",
+            [$batch->id, $offset, $live->id, ...$sourceRows],
+        );
+        // The holder names are merged again over the whole import.
+        DB::table('site_rows')->where('import_id', $batch->id)->where('source_row', '>', $offset)->update(['holder_name' => DB::raw('holder_name_raw')]);
+
+        $columns = implode(', ', array_diff(Schema::getColumnListing('import_issues'), ['id', 'import_id', 'source_row']));
+        DB::insert(
+            "insert into import_issues (import_id, source_row, {$columns}) select ?, source_row + ?, {$columns} from import_issues where import_id = ? and source_row in ({$placeholders})
+                and code <> ? and not (code = ? and context->>'field' = 'holder_name')",
+            [$batch->id, $offset, $live->id, ...$sourceRows, IssueCode::DuplicateLicence->value, IssueCode::NameAliasApplied->value],
+        );
+
+        $added = DB::table('import_issues')->where('import_id', $live->id)->where('code', IssueCode::RowAdded->value)
+            ->whereIn('source_row', $sourceRows)->distinct()->count('source_row');
+
+        return [
+            'from_import' => $live->id,
+            'kept_licences' => DB::table('site_rows')->where('import_id', $live->id)->whereIn('source_row', $rows)->distinct()->count('licence_no'),
+            'kept_rows' => count($sourceRows) - $added,
+        ];
     }
 
     /** Makes a pending import the live one and deletes the rows no longer kept. */
