@@ -1,7 +1,7 @@
 # Demo 准备（2026-12-22）
 
 给演示者用的流程稿：每一段打开什么、点什么、说什么（英文那句可以直接照着讲），以及评审可能问的问题。
-总长约 **15 分钟 + 问答**。数字来自 production 当前的导入（2026-12-11 导入的 ST 导出）；如果 demo 前重新导入过，先在 Overview 上核对一遍。
+总长约 **17 分钟 + 问答**。数字来自 production 当前的导入（2026-12-11 导入的 ST 导出）；如果 demo 前重新导入过，先在 Overview 上核对一遍。
 
 出问题时的处理方法在 [runbook.md](runbook.md)。
 
@@ -13,6 +13,7 @@
   - `api/storage/app/private/imports/demo-next-export.xlsx`：demo 用的「下一次导出」，删掉了 Perlis 的 2 行，3 个执照的容量各加 60 kW。不见了就重新生成：`docker compose exec api php -d memory_limit=1G tests/Fixtures/make-demo-export.php`
 - [ ] Ops 页：上一晚的 nightly 有跑，所有格子都是 ✓。没跑的话手动跑一次（runbook「The nightly did not run」）。
 - [ ] Sentry 两个项目没有新的 issue。
+- [ ] production 的 **Ask** 页问一次第 5b 段的问题，确认会回答、数字和 Overview / Charts 一致；Ops 页的 AI 卡片显示 enabled，当天剩余次数够用（production 每天 300 次模型请求，每题最多 3 次）。
 
 ## 当天，开始前 15–30 分钟
 
@@ -72,6 +73,18 @@
   > "The builder only offers charts that are honest for the data: no pie charts, no dual axes."
 - 复制网址：别人打开就是同一张图。下载 PNG。
 
+### 5b. Ask the data（1.5 分钟）
+
+打开 **Ask**。
+
+- 点示例 **Which state has the most DC chargers?**：几秒后回答 Selangor（staging 上是 326 台 DC），下面有「AI generated」标签和它用到的数字表格。
+  > "The AI never sees the database. It can only call two read-only queries — the same ones behind the Charts page — and every number it quotes is listed underneath, so you can check it."
+- 点表格旁的 **Open in Charts**：打开的就是同一张图。
+- 再用马来文问一次，例如 **Berapa unit pengecas DC di Selangor?**：用马来文回答。
+- 问一个数据外的问题（例如 "What is the weather in KL?"）：它会说只能回答这份数据。
+- 可以提：免费的 Gemini 模型，staging 和 production 共用每天 500 次，所以 production 设了每天 300 次上限、每个 IP 每分钟 5 题；问题不保存。
+- AI 偶尔会忙（回「busy」或「could not answer」）：直接说明这是免费额度的限制，再点一次，或跳过。
+
 ### 6. Data Quality（2 分钟）
 
 - **Data Health Score 92.5**：没有未解决问题的原始行所占的比例。读入 2,531 行，去掉 18 行完全重复，导入 2,513 行。
@@ -92,8 +105,12 @@
    > "A new export never goes live on its own. The admin sees what changed, and anything suspicious — a state disappearing, a big drop — is flagged before it can replace the data."
 3. 点 **Discard**。公开窗口刷新：数字没变。
 4. （可选）再上传一次完整 Excel：会被拒绝，"identical to the live import"。
-5. 打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
-6. 打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。
+5. （可选）点 **Edit the live data**：打开线上数据的一份副本，可以搜任何一行来更正、排除或新增一行，确认后才生效。示范完点 **Discard**。
+   > "Corrections are kept with the reason, and applied again to the next official export as long as that row has not changed."
+6. 打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
+7. 打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
+   - **Run a load test**：可以选并发人数，从这里触发 GitHub Actions 的压测，结果回到这一页（一次约 16 分钟，demo 时只展示，不要按）。
+   - **Ask the data (AI)**：是否开启、模型、今天用了几次。
 
 > 不要在 demo 里点 **Import this file** 或 **Roll back**：会真的替换 production 的数据。真要示范，在 staging 上做。
 
@@ -101,7 +118,7 @@
 
 打开 GitHub 上的 README → **Architecture**。
 
-- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.3.0`。
+- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.6.0`（以 demo 前最后一次 release 为准，看 GitHub Releases）。
 - 每个 PR：Pest、Vitest、Playwright、k6 smoke、Trivy、Gitleaks、`composer audit` 全部通过才能 merge。
 - 性能：本机 200 个并发用户 p95 **37 ms**（目标 < 500 ms）。
 - 无障碍：axe 8 个页面浅色深色都是 0 个问题，Lighthouse 无障碍 100。
@@ -121,7 +138,7 @@
 | 站点和执照为什么不一样？ | 站点 = 去掉完全重复后的行（2,513）；执照 = 不同的执照号（2,488）。有 50 行共用执照号，都保留 |
 | Health Score 怎么算？ | 原始行里没有未解决问题的比例。导入时已修正的问题不扣分 |
 | ST 发了新的导出怎么办？ | admin 上传 → 预览和比对 → 有警告时要确认 → 生效；错了可以回滚一步。每一步都记进 Audit log。第 7 段就是在示范这个 |
-| admin 能不能直接改数据？ | 现在不能，有意这样设计：数据以官方导出为准。下一步的设计是把手动更正另外存，每次导入后重新套用，和官方冲突时以官方为准并提醒（写在 Future work） |
+| admin 能不能直接改数据？ | 能，但都走同一个预览：在导入预览里更正、排除或新增一行（要写理由），或用「Edit the live data」改线上数据，确认后才生效，每一步记进 Audit log。下一次上传官方导出时，原始值没变的行会自动重新套用这些更正；官方改了的行以官方为准，并列出没套用的 |
 | 能承受多少流量？ | 本机 200 并发 p95 37 ms、300 并发突增也没有错误。每晚在 GitHub runner 上跑 80 / 120 并发（runner 只有 2 核，跑 200 会排队变慢但不出错），结果都在 Ops 页 |
 | 安全怎么做？ | 公开接口只读、限流 120 次/分钟、CORS 只允许自己的前端；admin 用 Sanctum token（8 小时）、登录限 5 次/分钟；CI 用另一个只能写报告的 token；每个 PR 和每晚扫镜像（Trivy）、依赖（`composer audit`、Dependabot）、密钥（Gitleaks）；密钥只放在 Railway / GitHub / Cloudflare |
 | 为什么选 Railway / Cloudflare / Supabase？ | 都不用绑信用卡，免费额度够用，staging 和 production 各一套也只要每月 1–2 美元。都是容器和静态文件，要换云就用 `infra/cloudrun/` |
@@ -129,6 +146,8 @@
 | 第一次打开为什么慢？ | Railway 闲置会休眠，第一个请求要等它醒来；页面会显示「The server is waking up」。要常驻需要付费方案 |
 | 为什么不用饼图？ | 人眼比较角度不准，切片一多就分不清；占比用一条分段长条，每段直接标百分比 |
 | 测试覆盖多少？ | 后端覆盖率见 Ops 页（要求 ≥ 75%）；每条清洗规则都有单元测试；E2E 覆盖 proposal 的核心路径，包括 admin 上传 |
+| AI 会不会乱编数字？ | 模型碰不到数据库，只能调两个只读查询（关键数字、Charts 的分组统计），参数照白名单检查；回答下面列出它用到的数字和对应的图。回答的文字是模型写的，所以标「AI generated」，提醒访客核对 |
+| AI 要钱吗？问题会被存下来吗？ | 用 Gemini 免费额度（每天 500 次，staging 和 production 共用，各设上限）；用完显示「明天再试」，不会产生费用。问题不存数据库，只计数；但免费方案下 Google 可能用来改进模型，所以页面提醒不要输入个人资料。换供应商只改 Railway 变量 |
 | 数据有多新？ | 页脚的「Data as of」是导入日期，不是 ST 生成导出的日期。最新的执照开始于 2026 年 10 月 |
 
 ## 备用方案

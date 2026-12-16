@@ -34,8 +34,10 @@ Do this 15–30 minutes before, on production unless the demo uses staging.
 4. **Check Sentry** for new issues since the last release.
 5. **Keep the Excel at hand** if the demo shows an upload: the preview, confirm and roll back
    steps leave the data as it was when you roll back.
-6. **Open each page once** (Overview, Explorer, Map, Data Quality, Charts) so the browser has the
+6. **Open each page once** (Overview, Explorer, Map, Data Quality, Charts, Ask) so the browser has the
    code cached.
+7. **Ask one question** on the Ask page: it answers with figures under it, and the Ops page's AI card
+   shows enough requests left today (see "The Ask page does not answer" otherwise).
 
 ## The site shows an error or no data
 
@@ -199,7 +201,7 @@ every night.
 | `DB_URL` / database password | Supabase, then Railway | Railway redeploys |
 | `ADMIN_PASSWORD` | Railway | Railway redeploys; the seeder updates the account |
 | `OPS_INGEST_TOKEN` | GitHub Secrets + both Railway services, same value | Re-run **Send the run summary** to check |
-| `GITHUB_ACTIONS_TOKEN` (optional) | GitHub fine-grained token, then Railway | Railway redeploys; the Ops page's **Run a load test** card lists the latest runs when it works. Revoke the old token on GitHub |
+| `GITHUB_ACTIONS_TOKEN` (optional) | GitHub fine-grained token (the current one expires on 2027-01-15), then Railway (staging and production) | Railway redeploys; the Ops page's **Run a load test** card lists the latest runs when it works. Revoke the old token on GitHub |
 | `AI_API_KEY` (optional) | Google AI Studio, then Railway (each service) | Railway redeploys; the Ops page's **Ask the data (AI)** card shows the model when it is on. Delete the old key in AI Studio |
 | `MAIL_PASSWORD` (Resend API key) | Resend, then Railway production | Railway redeploys; press **Email this report** on the Ops page to check. Delete the old key in Resend |
 | `CLOUDFLARE_API_TOKEN` | Cloudflare (Account → Cloudflare Pages → Edit), GitHub Secrets | The next release uses it |
