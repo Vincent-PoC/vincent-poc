@@ -95,7 +95,7 @@
 
 ### 7. Admin：导入一个新的导出（3 分钟）
 
-切到 **admin 窗口**（已登录）。
+切到 **admin 窗口**（已登录）。admin 页面都在右上角的**头像菜单**里（Import、Ops、Audit log、Users 和 Log out），主导航只有公开页面。
 
 1. **Import** 页 → 上传 `demo-next-export.xlsx`。
 2. 预览会显示：
@@ -107,8 +107,8 @@
 4. （可选）再上传一次完整 Excel：会被拒绝，"identical to the live import"。
 5. （可选）点 **Edit the live data**：打开线上数据的一份副本，可以搜任何一行来更正、排除或新增一行，确认后才生效。示范完点 **Discard**。
    > "Corrections are kept with the reason, and applied again to the next official export as long as that row has not changed."
-6. 打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
-7. 打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
+6. 从头像菜单打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
+7. 从头像菜单打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
    - **Run a load test**：可以选并发人数，从这里触发 GitHub Actions 的压测，结果回到这一页（一次约 16 分钟，demo 时只展示，不要按）。
    - **Ask the data (AI)**：是否开启、模型、今天用了几次。
 
@@ -118,7 +118,7 @@
 
 打开 GitHub 上的 README → **Architecture**。
 
-- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.6.0`（以 demo 前最后一次 release 为准，看 GitHub Releases）。
+- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.6.0`（以 demo 前最后一次 release 为准，看 `docs/implementation.md` 的发布记录）。
 - 每个 PR：Pest、Vitest、Playwright、k6 smoke、Trivy、Gitleaks、`composer audit` 全部通过才能 merge。
 - 性能：本机 200 个并发用户 p95 **37 ms**（目标 < 500 ms）。
 - 无障碍：axe 8 个页面浅色深色都是 0 个问题，Lighthouse 无障碍 100。
