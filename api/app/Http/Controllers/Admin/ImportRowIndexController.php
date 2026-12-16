@@ -24,7 +24,8 @@ class ImportRowIndexController extends Controller
      * (`manual_fix` for corrected rows, `row_excluded` for rows left out,
      * `row_added` for rows an admin added). With `q`: any row of the import whose
      * licence number or holder contains it, issues or not, to correct or leave
-     * out a row of the live data.
+     * out a row of the live data. With `show=all` (and no `code`): every row of
+     * the import, issues or not (rows left out are listed under `row_excluded`).
      */
     public function __invoke(Request $request, ImportBatch $import): JsonResponse
     {
@@ -33,7 +34,10 @@ class ImportRowIndexController extends Controller
             'page' => ['nullable', 'integer', 'min:1'],
             /** Licence number or holder name, or part of it. */
             'q' => ['nullable', 'string', 'max:100'],
+            /** `flagged` (default): rows with an open issue; `all`: every row. Ignored with `code` or `q`. */
+            'show' => ['nullable', 'string', Rule::in(['flagged', 'all'])],
         ]);
+        $all = ($valid['show'] ?? 'flagged') === 'all' && ! isset($valid['code']);
         $codes = isset($valid['code'])
             ? [$valid['code']]
             : array_map(fn (IssueCode $c): string => $c->value, array_values(array_filter(
@@ -43,12 +47,14 @@ class ImportRowIndexController extends Controller
             )));
 
         $q = trim((string) ($valid['q'] ?? ''));
-        $page = ($q !== ''
-            ? DB::table('site_rows')->where('import_id', $import->id)->where(function ($w) use ($q): void {
+        $page = (match (true) {
+            $q !== '' => DB::table('site_rows')->where('import_id', $import->id)->where(function ($w) use ($q): void {
                 $like = '%'.addcslashes($q, '%_\\').'%';
                 $w->where('licence_no', 'ilike', $like)->orWhere('licence_no_raw', 'ilike', $like)->orWhere('holder_name', 'ilike', $like);
-            })
-            : DB::table('import_issues')->where('import_id', $import->id)->whereIn('code', $codes))
+            }),
+            $all => DB::table('site_rows')->where('import_id', $import->id),
+            default => DB::table('import_issues')->where('import_id', $import->id)->whereIn('code', $codes),
+        })
             ->select('source_row')
             ->distinct()
             ->orderBy('source_row')
@@ -94,6 +100,7 @@ class ImportRowIndexController extends Controller
                 'import_id' => $import->id,
                 'editable' => $import->status === ImportBatch::STATUS_PENDING,
                 'code' => $valid['code'] ?? null,
+                'show' => $all ? 'all' : 'flagged',
                 'q' => $q === '' ? null : $q,
                 'page' => $page->currentPage(),
                 'per_page' => $page->perPage(),

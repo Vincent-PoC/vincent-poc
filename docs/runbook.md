@@ -11,7 +11,7 @@ demo. Setup and normal deploys are in the [README](../README.md); the decisions 
 | Production frontend / API | https://evcs-dashboard-prod.pages.dev · https://steadfast-creativity-production-5d1c91d0.up.railway.app |
 | Staging frontend / API | https://evcs-dashboard.pages.dev · https://vincent-poc-production.up.railway.app |
 | Is the API up, and can it reach the database? | `<api>/health`: 200 with `"status":"ok"` per check, 503 when one fails; `<api>/api/ping` answers without the database and gives the deployed commit |
-| Test, load and security results | **Ops** page (log in, then Ops in the account menu at the top right): last merge, last nightly, k6 trend |
+| Test, load and security results | **Ops** page (log in, then Ops in the nav): last merge, last nightly, k6 trend |
 | Who did what in the admin | **Audit log** page: logins, failed logins, uploads, confirms, discards, rollbacks |
 | Errors | Sentry projects `evcs-api` and `evcs-web` (environment `staging` or `production`) |
 | Uptime alerts | UptimeRobot (email to the admin), `/health` every 30 minutes, on staging and production |
@@ -53,7 +53,7 @@ UptimeRobot "down" email, `/health` 503 or no answer.
      redeploy the service in Railway, which starts it on a clean disk.
    - No answer at all → step 3.
    - "No data yet" while `/health` is fine → no completed import is live (for example the
-     database was replaced). Upload the export on the Import page.
+     database was replaced). Upload the export on the Data management page.
 3. **Railway → the service → Deployments.**
    - The latest deploy **failed**: open its logs. A failed migration or a missing variable
      (`APP_KEY`, `DB_URL`) stops the start. Fix the variable, or roll back the release (below).
@@ -82,16 +82,16 @@ and UptimeRobot keep them active, so a pause means both stopped for a week.
 ## An import went wrong
 
 Uploading never changes the live data by itself: the file is checked, cleaned and **staged**, and
-the Import page shows how it differs from the live data. Only **Import this file** makes it live.
+the Data management page shows how it differs from the live data. Only **Import this file** makes it live.
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | Upload refused: missing columns / no data rows | Not the licence export, or its columns changed | Check it is the Looker Studio export. If the source renamed columns, the importer's column map (`api/app/Import/`) needs a change |
 | Upload refused: same file as the live import | Nothing new to import | Nothing |
 | Warnings in the review (rows, units or MW down more than 10 %, more than 5 % of licences gone, a state at 0 units, health score down 5+ points) | The export may be partial or wrong | Compare with the source. **Discard** if it is wrong; **Import anyway** only if the drop is real |
-| Rows with issues in the review (spec unreadable, kW mismatch, invalid period, shared licence no.) | The rules flagged them | Optional: **Correct** the values as they should read, or **Leave out** with a reason. Only for this import; tell ST if the source is wrong |
-| "Another import action is running" (409) | Someone else, or another tab, is importing or confirming | Wait a minute and reload the Import page |
-| The new data is live and wrong | — | Import page → **Roll back to import #N** (the previous one), or **Roll back here** on any of the last 5 confirmed imports in the history. The rolled-back imports stay in the history |
+| Licences with issues in the review (filter **Needs attention**) (spec unreadable, kW mismatch, invalid period, shared licence no.) | The rules flagged them | Optional: **Correct** the values as they should read, or **Leave out** with a reason. Only for this import; tell ST if the source is wrong |
+| "Another import action is running" (409) | Someone else, or another tab, is importing or confirming | Wait a minute and reload the Data management page |
+| The new data is live and wrong | — | Data management page → **Roll back to import #N** (the previous one), or **Roll back here** on any of the last 5 confirmed imports in the history. The rolled-back imports stay in the history |
 | Visitors still see the old numbers after a confirm or rollback | The public API is cached for up to 5 minutes | Wait 5 minutes |
 
 The Audit log records every upload, rejection, row correction, row left out, confirm, discard and rollback, with who and when.

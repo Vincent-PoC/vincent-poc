@@ -3,7 +3,7 @@ import { ADMIN_PAGE_ORDER, ADMIN_PAGES, CONFIRM_WORD, DEFAULT_ADMIN_PAGES, descr
 
 describe('admin pages', () => {
   it('names the pages in nav order, whatever order they come in', () => {
-    expect(describePages(['ops', 'imports'])).toBe('Import, Ops')
+    expect(describePages(['ops', 'imports'])).toBe('Data management, Ops')
     expect(describePages(['ops'])).toBe('Ops')
     expect(describePages([])).toBe('No pages')
   })
@@ -13,7 +13,7 @@ describe('admin pages', () => {
     expect(pagesChanged(['imports', 'ops'], ['imports'])).toBe(true)
   })
 
-  it('matches the API: Import and Ops can be given, Import by default, CONFIRM to change', () => {
+  it('matches the API: Data management and Ops can be given, Data management by default, CONFIRM to change', () => {
     expect(ADMIN_PAGE_ORDER).toEqual(['imports', 'ops'])
     expect(DEFAULT_ADMIN_PAGES).toEqual(['imports'])
     expect(CONFIRM_WORD).toBe('CONFIRM')

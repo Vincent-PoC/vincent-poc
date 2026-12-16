@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { adminPagesInMenu, goToAdminPage, logOut, openAccountMenu } from './account'
+import { adminPagesInNav, goToAdminPage, logOut, openAccountMenu } from './account'
 
 // More admin accounts and the pages each may open. Needs the seeded main admin (E2E_ADMIN_EMAIL /
 // E2E_ADMIN_PASSWORD); skipped without it. The main admin logs in once (the
@@ -24,7 +24,7 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(page.getByTestId('signed-in')).toContainText('Main admin')
   await expect(menu.getByRole('menuitem', { name: 'Change password' })).toHaveCount(0)
   await page.keyboard.press('Escape')
-  expect(await adminPagesInMenu(page)).toEqual(['Import', 'Ops', 'Audit log', 'Users'])
+  expect(await adminPagesInNav(page)).toEqual(['Data management', 'Ops', 'Audit log', 'Users'])
   await goToAdminPage(page, 'Users')
   await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible()
   await expect(page.getByTestId('users-table')).toContainText('Main admin')
@@ -41,24 +41,24 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await dialog.getByRole('button', { name: 'Add admin' }).click()
   await expect(page.getByTestId('users-notice')).toContainText(`can now log in as ${newEmail}`)
   const row = page.getByTestId('users-table').getByRole('row').filter({ hasText: newEmail })
-  // A new admin gets Import unless the main admin chooses otherwise.
-  await expect(row).toContainText('Import')
+  // A new admin gets Data management unless the main admin chooses otherwise.
+  await expect(row).toContainText('Data management')
   await expect(row).not.toContainText('Ops')
   await expect(row).toContainText('Active')
 
-  // The new admin: imports only, no Ops, no Audit log and no Users.
+  // The new admin: Data management only, no Ops, no Audit log and no Users.
   const other = await browser.newContext()
   const second = await other.newPage()
   await second.goto('/admin')
   await second.getByLabel('Email').fill(newEmail)
   await second.getByLabel('Password', { exact: true }).fill(newPassword)
   await second.getByRole('button', { name: 'Log in' }).click()
-  await expect(second.getByRole('heading', { name: 'Import', level: 1 })).toBeVisible()
+  await expect(second.getByRole('heading', { name: 'Data management', level: 1 })).toBeVisible()
   await openAccountMenu(second)
   await expect(second.getByTestId('signed-in')).toContainText(newEmail)
   await second.keyboard.press('Escape')
-  expect(await adminPagesInMenu(second)).toEqual(['Import'])
-  // Typing the address does not help: back to the Import page.
+  expect(await adminPagesInNav(second)).toEqual(['Data management'])
+  // Typing the address does not help: back to the Data management page.
   await second.goto('/admin/ops')
   await expect(second).toHaveURL(/\/admin$/)
   await second.goto('/admin/users')
@@ -80,12 +80,12 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(own.getByTestId('password-changed')).toBeVisible()
   await own.getByRole('button', { name: 'Done' }).click()
 
-  // The main admin gives Ops and takes Import away: saving needs CONFIRM typed.
+  // The main admin gives Ops and takes Data management away: saving needs CONFIRM typed.
   await row.getByRole('button', { name: 'Change the pages E2E Admin can open' }).click()
   const pages = page.getByRole('dialog')
   await pages.getByLabel('Ops').check()
-  await pages.getByLabel('Import').uncheck()
-  await expect(pages.getByTestId('pages-summary')).toContainText('Import → Ops')
+  await pages.getByLabel('Data management').uncheck()
+  await expect(pages.getByTestId('pages-summary')).toContainText('Data management → Ops')
   const save = pages.getByRole('button', { name: 'Save pages' })
   await expect(save).toBeDisabled()
   await pages.getByTestId('pages-confirm').fill('confirm')
@@ -95,10 +95,10 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(page.getByTestId('users-notice')).toContainText('can now open: Ops')
   await expect(row).toContainText('Ops')
 
-  // On their next page load: Ops is there, Import is not.
+  // On their next page load: Ops is there, Data management is not.
   await second.goto('/admin')
-  await expect(second.getByTestId('no-import-access')).toContainText('has not given you the Import page')
-  expect(await adminPagesInMenu(second)).toEqual(['Ops'])
+  await expect(second.getByTestId('no-import-access')).toContainText('has not given you the Data management page')
+  expect(await adminPagesInNav(second)).toEqual(['Ops'])
   await goToAdminPage(second, 'Ops')
   await expect(second.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
 

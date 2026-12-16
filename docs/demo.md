@@ -95,9 +95,9 @@
 
 ### 7. Admin：导入一个新的导出（3 分钟）
 
-切到 **admin 窗口**（已登录）。admin 页面都在右上角的**头像菜单**里（Import、Ops、Audit log、Users 和 Log out），主导航只有公开页面。
+切到 **admin 窗口**（已登录）。admin 页面接在主导航的公开页面后面（竖线后的 Data management、Ops、Audit log、Users），右上角的**头像菜单**里是账号信息和 Log out。
 
-1. **Import** 页 → 上传 `demo-next-export.xlsx`。
+1. **Data management** 页 → 上传 `demo-next-export.xlsx`。
 2. 预览会显示：
    - 站点 2,513 → 2,511、执照 2,488 → 2,486、台数 6,087 → 6,085、装机 208.26 → 208.14 MW、Health Score 92.5 → 92.4
    - **警告：No charging units in the new file for: Perlis**
@@ -105,10 +105,10 @@
    > "A new export never goes live on its own. The admin sees what changed, and anything suspicious — a state disappearing, a big drop — is flagged before it can replace the data."
 3. 点 **Discard**。公开窗口刷新：数字没变。
 4. （可选）再上传一次完整 Excel：会被拒绝，"identical to the live import"。
-5. （可选）在 **Update the live data** 点 **Start an update**：打开线上数据的一份副本，可以搜任何一行来更正、排除或新增一行，确认后才生效。示范完点 **Discard**。
-   > "Corrections are kept with the reason, and applied again to the next official export as long as that row has not changed."
-6. 从头像菜单打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
-7. 从头像菜单打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
+5. （可选）在 **Update the live data** 点 **Start an update**：打开线上数据的一份副本，默认列出全部执照，可筛选或搜任何执照来更正、排除，或新增一个执照（充电桩填 kW、AC/DC 和台数），确认后才生效。示范完点 **Discard**。
+   > "Corrections are kept with the reason, and applied again to the next official export as long as that licence has not changed."
+6. 从导航打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
+7. 从导航打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
    - **Run a load test**：可以选并发人数，从这里触发 GitHub Actions 的压测，结果回到这一页（一次约 16 分钟，demo 时只展示，不要按）。
    - **Ask the data (AI)**：是否开启、模型、今天用了几次。
 

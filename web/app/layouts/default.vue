@@ -13,12 +13,13 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
 // Shown only to the logged-in admin.
 const { session, isOwner, knowsAccess, pages, logout, refreshRole } = useAdmin()
 const { count: slowRequests } = useSlowRequests()
-// Logged in, the header keeps the same public pages and an account menu: who
-// is logged in, the admin pages this account may open (the ones the main admin
-// gave it; the Audit log and Users are the main admin's), and Log out.
-const route = useRoute()
-const adminPages = computed(() => {
-  const list = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
+// Logged in, the admin pages this account may open (the ones the main admin
+// gave it; the Audit log and Users are the main admin's) follow the public
+// pages in the nav, after a thin divider (the link icons then show only on
+// the widest screens, so the nav fits without scrolling on a laptop). The account menu holds who is
+// logged in, Change password and Log out.
+const adminPages = computed<NavigationMenuItem[]>(() => {
+  const list: NavigationMenuItem[] = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
     .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon }))
   if (isOwner.value) {
     list.push({ label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' })
@@ -26,7 +27,15 @@ const adminPages = computed(() => {
   }
   return list
 })
-const currentAdminPage = computed(() => adminPages.value.find(p => route.path === p.to || route.path === `${p.to}/`))
+const navLinks = computed<NavigationMenuItem[]>(() => {
+  if (!session.value || adminPages.value.length === 0) return PUBLIC_LINKS
+  const [first, ...rest] = adminPages.value
+  return [
+    ...PUBLIC_LINKS,
+    { ...first!, class: 'ms-2 ps-3 border-s border-default rounded-none' },
+    ...rest,
+  ]
+})
 const passwordOpen = ref(false)
 function openPassword() {
   passwordOpen.value = true
@@ -39,7 +48,6 @@ const accountItems = computed<DropdownMenuItem[][]>(() => {
   }
   return [
     account,
-    adminPages.value.map(p => ({ ...p, color: currentAdminPage.value?.to === p.to ? 'primary' as const : undefined })),
     [{ label: 'Log out', icon: 'i-lucide-log-out', onSelect: logOut }],
   ]
 })
@@ -63,8 +71,8 @@ function updateNavEdges() {
   navEdges.right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
 }
 const navMask = computed(() => {
-  const start = navEdges.left ? 'transparent 0, #000 2.5rem' : '#000 0'
-  const end = navEdges.right ? '#000 calc(100% - 2.5rem), transparent 100%' : '#000 100%'
+  const start = navEdges.left ? 'transparent 0, transparent 1.75rem, #000 4rem' : '#000 0'
+  const end = navEdges.right ? '#000 calc(100% - 4rem), transparent calc(100% - 1.75rem), transparent 100%' : '#000 100%'
   const mask = `linear-gradient(to right, ${start}, ${end})`
   return { maskImage: mask, WebkitMaskImage: mask }
 })
@@ -95,11 +103,13 @@ function showActiveTab() {
   })
 }
 onMounted(showActiveTab)
+const route = useRoute()
 watch(() => route.path, showActiveTab)
+watch(navLinks, showActiveTab)
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-neutral-100 dark:bg-neutral-950">
+  <div class="min-h-screen flex flex-col bg-neutral-100 dark:bg-neutral-900">
     <header class="sticky top-0 z-30 border-b border-default bg-default/90 shadow-xs backdrop-blur">
       <!-- A thin brand stripe on top: the logo's green to teal. -->
       <div
@@ -116,8 +126,8 @@ watch(() => route.path, showActiveTab)
           <span class="hidden sm:inline">EVCS Licensees</span>
         </NuxtLink>
         <!-- When the nav is wider than the header it scrolls sideways without a
-             scrollbar: the edges fade, an arrow on each side scrolls it, and a
-             mouse wheel scrolls it too. -->
+             scrollbar: the links fade out under a quiet arrow on each side that
+             scrolls it, and a mouse wheel scrolls it too. -->
         <div class="relative flex-1 min-w-0">
           <div
             ref="navScroller"
@@ -129,19 +139,19 @@ watch(() => route.path, showActiveTab)
           >
             <UNavigationMenu
               aria-label="Main"
-              :items="PUBLIC_LINKS"
+              :items="navLinks"
               class="w-max min-w-full"
-              :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
+              :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: navLinks.length > PUBLIC_LINKS.length ? 'hidden 2xl:inline-flex' : 'hidden sm:inline-flex' }"
             />
           </div>
           <!-- Mouse help only: keyboard focus scrolls the links into view by itself. -->
           <UButton
             v-if="navEdges.left"
             icon="i-lucide-chevron-left"
-            size="xs"
+            size="sm"
             color="neutral"
-            variant="outline"
-            class="absolute start-0 top-1/2 -translate-y-1/2 rounded-full bg-default shadow-sm"
+            variant="ghost"
+            class="absolute start-0 top-1/2 -translate-y-1/2 rounded-full text-muted hover:text-highlighted"
             tabindex="-1"
             aria-hidden="true"
             data-testid="nav-left"
@@ -150,10 +160,10 @@ watch(() => route.path, showActiveTab)
           <UButton
             v-if="navEdges.right"
             icon="i-lucide-chevron-right"
-            size="xs"
+            size="sm"
             color="neutral"
-            variant="outline"
-            class="absolute end-0 top-1/2 -translate-y-1/2 rounded-full bg-default shadow-sm"
+            variant="ghost"
+            class="absolute end-0 top-1/2 -translate-y-1/2 rounded-full text-muted hover:text-highlighted"
             tabindex="-1"
             aria-hidden="true"
             data-testid="nav-right"
@@ -169,8 +179,8 @@ watch(() => route.path, showActiveTab)
             :ui="{ content: 'w-64' }"
           >
             <UButton
-              :color="currentAdminPage ? 'primary' : 'neutral'"
-              :variant="currentAdminPage ? 'soft' : 'ghost'"
+              color="neutral"
+              variant="ghost"
               trailing-icon="i-lucide-chevron-down"
               aria-label="Account menu"
               data-testid="account-menu"
@@ -179,7 +189,6 @@ watch(() => route.path, showActiveTab)
                 :alt="session.user.name"
                 size="xs"
               />
-              <span class="hidden max-w-32 truncate sm:inline">{{ currentAdminPage?.label ?? 'Admin' }}</span>
             </UButton>
             <template #account>
               <div

@@ -2,10 +2,10 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { ImportRun, ImportRunDetail, ImportRunList } from '~/types/api'
 
-useHead({ title: 'Import · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
-
 const { session, pages, knowsAccess, login, request } = useAdmin()
-// Until the account's pages are known (an older session), assume Import: the API decides.
+// Logged out this page is the log-in page.
+useHead({ title: () => `${session.value ? 'Data management' : 'Log in'} · EVCS Licensees`, meta: [{ name: 'robots', content: 'noindex' }] })
+// Until the account's pages are known (an older session), assume Data management: the API decides.
 const canImport = computed(() => !knowsAccess.value || pages.value.includes('imports'))
 
 // Sign in
@@ -101,7 +101,7 @@ async function upload() {
   }
 }
 
-// Edit the live data: its kept file is staged again with its fixes, for rows to be changed.
+// Update the live data: a pending copy of it, with its fixes, for licences to be changed.
 const startingEdit = ref(false)
 const editError = ref('')
 
@@ -149,7 +149,7 @@ function confirmImport() {
   if (!review.value) return
   act(`/api/admin/imports/${review.value.id}/confirm`, run => ({
     title: `Import #${run.id} is live`,
-    description: `${formatInt(run.rows_read)} rows read, ${formatInt(run.rows_imported)} imported, Data Health Score ${run.health_score?.toFixed(1) ?? '—'}. ${VISITOR_CACHE}`,
+    description: `${formatInt(run.rows_read)} licence records read, ${formatInt(run.rows_imported)} imported, Data Health Score ${run.health_score?.toFixed(1) ?? '—'}. ${VISITOR_CACHE}`,
   }))
 }
 
@@ -216,7 +216,7 @@ const columns: TableColumn<ImportRun>[] = [
   { accessorKey: 'started_at', header: 'Started', cell: ({ row }) => formatDateTime(row.original.started_at) },
   { accessorKey: 'filename', header: 'File' },
   { accessorKey: 'status', header: 'Status' },
-  { accessorKey: 'rows_read', header: 'Rows read', cell: ({ row }) => formatInt(row.original.rows_read) },
+  { accessorKey: 'rows_read', header: 'Records read', cell: ({ row }) => formatInt(row.original.rows_read) },
   { accessorKey: 'rows_imported', header: 'Imported', cell: ({ row }) => formatInt(row.original.rows_imported) },
   { accessorKey: 'health_score', header: 'Health', cell: ({ row }) => row.original.health_score?.toFixed(1) ?? '—' },
   { id: 'duration', header: 'Took', cell: ({ row }) => duration(row.original) },
@@ -308,11 +308,11 @@ const columns: TableColumn<ImportRun>[] = [
   >
     <div>
       <h1 class="text-2xl font-semibold text-highlighted">
-        Import
+        Data management
       </h1>
       <p class="mt-1 text-muted">
-        Upload a new licence export from the Energy Commission. You review how it compares with the live data
-        before it replaces the data on every page.
+        Upload a new licence export from the Energy Commission, or correct, leave out or add licences in the live data.
+        You review every change against the live data before it reaches the pages.
       </p>
     </div>
 
@@ -322,7 +322,7 @@ const columns: TableColumn<ImportRun>[] = [
       data-testid="no-import-access"
     >
       <p class="text-highlighted">
-        The main admin has not given you the Import page.
+        The main admin has not given you the Data management page.
       </p>
       <p
         v-if="pages.length"
@@ -362,7 +362,7 @@ const columns: TableColumn<ImportRun>[] = [
             id="upload-heading"
             class="font-semibold text-highlighted"
           >
-            Import a licence export
+            Upload a licence export
           </h2>
           <p class="mt-1 text-sm text-muted">
             The export of the EVCS licence register, as Excel (.xlsx) or CSV, at most 20 MB. Reading and checking it takes about 10 seconds.
@@ -406,8 +406,8 @@ const columns: TableColumn<ImportRun>[] = [
             Update the live data
           </h3>
           <p class="mt-1 text-sm text-muted">
-            Correct, leave out or add a licence row without a new export. A copy of the live data opens for review below;
-            nothing changes until you make it live. The next upload keeps these changes for rows the Energy Commission has not changed.
+            Correct, leave out or add a licence without a new export. A copy of the live data opens for review below;
+            nothing changes until you make it live. The next upload keeps these changes for licences the Energy Commission has not changed.
           </p>
           <UButton
             class="mt-3"

@@ -8,7 +8,7 @@ export const ROW_FIELDS: Record<ImportRowField, { label: string, source: string,
   state: { label: 'State', source: 'NEGERI', kind: 'text' },
   district: { label: 'District', source: 'DAERAH', kind: 'text' },
   address: { label: 'Address', source: 'ALAMAT PEPASANGAN', kind: 'long' },
-  charger_spec: { label: 'Charger spec', source: 'KEUPAYAAN SETIAP UNIT PENGECAS', kind: 'long', hint: 'For example "22kW AC : 2 unit, 60kW DC : 1 unit"' },
+  charger_spec: { label: 'Chargers', source: 'KEUPAYAAN SETIAP UNIT PENGECAS', kind: 'long', hint: 'Power, AC or DC, and units of each kind of charger. AC units, DC units and capacity are filled in from it.' },
   units_ac: { label: 'AC units', source: 'AC', kind: 'integer' },
   units_dc: { label: 'DC units', source: 'DC', kind: 'integer' },
   capacity_kw: { label: 'Installed capacity (kW)', source: 'KAPASITI PEPASANGAN(kW)', kind: 'number' },
@@ -17,9 +17,12 @@ export const ROW_FIELDS: Record<ImportRowField, { label: string, source: string,
 
 export const ROW_FIELD_ORDER = Object.keys(ROW_FIELDS) as ImportRowField[]
 
-/** Codes the row list can be filtered by: flagged ones first, then corrected and left out. */
-export const ROW_FILTERS: { value: FlagCode | 'flagged', label: string }[] = [
-  { value: 'flagged', label: 'Needs attention (all flagged rows)' },
+export type RowFilter = FlagCode | 'flagged' | 'all'
+
+/** What the licence list can show: all, the flagged ones, one issue, then corrected, left out and added. */
+export const ROW_FILTERS: { value: RowFilter, label: string }[] = [
+  { value: 'all', label: 'All licences' },
+  { value: 'flagged', label: 'Needs attention' },
   ...(['duplicate_licence', 'spec_unparsed', 'kw_mismatch', 'date_invalid', 'exact_duplicate'] as FlagCode[])
     .map(code => ({ value: code, label: FLAGS[code].label })),
   { value: 'manual_fix', label: FLAGS.manual_fix.label },
@@ -53,11 +56,10 @@ export function openIssues(entry: ImportRowEntry) {
 
 /** One carried fix as a line: "Licence LA 12/1/16/0001: Installed capacity (kW) 220 → 22", "… left out: reason" or "… added: reason". */
 export function describeCarried(fix: CarriedFix): string {
-  const who = fix.licence_no ? `Licence ${fix.licence_no}` : 'A row'
-  const where = fix.source_row ? ` (row ${fix.source_row})` : ''
-  if (fix.kind === 'excluded') return `${who}${where} left out${fix.why ? `: ${fix.why}` : ''}`
-  if (fix.kind === 'added') return `${who}${where} added${fix.why ? `: ${fix.why}` : ''}`
+  const who = fix.licence_no ? `Licence ${fix.licence_no}` : 'A licence'
+  if (fix.kind === 'excluded') return `${who} left out${fix.why ? `: ${fix.why}` : ''}`
+  if (fix.kind === 'added') return `${who} added${fix.why ? `: ${fix.why}` : ''}`
   const changes = Object.entries(fix.fields ?? {})
     .map(([field, c]) => `${ROW_FIELDS[field as ImportRowField]?.label ?? field} ${c!.from || '(empty)'} → ${c!.to || '(empty)'}`)
-  return `${who}${where}: ${changes.join(', ') || 'corrected'}`
+  return `${who}: ${changes.join(', ') || 'corrected'}`
 }

@@ -40,6 +40,20 @@ it('lists the rows that still have a flagged issue, with the values an admin can
         ->and($row['site']['capacity_kw'])->toEqual(220);
 });
 
+it('lists every row of the import with show=all, issues or not', function () {
+    $total = DB::table('site_rows')->where('import_id', $this->pending->id)->count();
+    $response = $this->getJson("/api/admin/imports/{$this->pending->id}/rows?show=all")->assertOk()
+        ->assertJsonPath('meta.show', 'all')
+        ->assertJsonPath('meta.total', $total);
+
+    expect($total)->toBeGreaterThan(7)
+        ->and($response->json('data.0.values'))->not->toBeNull();
+    // A code still filters; an unknown show is refused.
+    $this->getJson("/api/admin/imports/{$this->pending->id}/rows?show=all&code=date_invalid")->assertOk()
+        ->assertJsonPath('meta.total', 2)->assertJsonPath('meta.show', 'flagged');
+    $this->getJson("/api/admin/imports/{$this->pending->id}/rows?show=some")->assertUnprocessable();
+});
+
 it('filters the rows by issue code', function () {
     $this->getJson("/api/admin/imports/{$this->pending->id}/rows?code=date_invalid")->assertOk()
         ->assertJsonPath('meta.total', 2)
