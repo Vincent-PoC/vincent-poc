@@ -181,6 +181,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.4.1` | 2026-12-15 | 成功：带上设计更新与新 logo（PR #57） |
 | `v1.5.0` | 2026-12-15 | 成功，一次通过（`release` → `5f6df10`）：带上更多 key findings、审计日志 CSV、admin 自己改密码、About 页、CSV 上传、州详情页与两州比较、修正带到下次导入、编辑上线数据与新增行（PR #58–#65）。两个新 migration（`imports.carried_fixes`、`imports.edit_of`）在 production 上自动执行。验证：`/api/ping` 返回该 commit、`/health` 200、前端 200，k6 smoke p95 346 ms |
 | `v1.6.0` | 2026-12-16 | 成功，一次通过（`release` → `d73c159`）：带上 Ops 页调压测人数、用 AI 问数据（Gemini，production 每日上限 300）与错误日志、demo 脚本、头像菜单取代过长的导航栏、Ops 页与 Import 上传区的设计统一、Dependabot 更新（PR #68–#78）。验证：`/health` 200、前端 `/ask` 200、`/api/ask` 已开启；在 production 问「DC 台数最多的州」，答 Selangor 326 台，与统计接口一致；k6 smoke p95 118.5 ms，0 错误 |
+| `v1.6.1` | 2026-12-16 | 成功，一次通过（`release` → `f86eaff`）：导航栏横向滚动不显示滚动条（两端渐隐加箭头）、Overview 市场集中度图的 legend 按卡片宽度排版不再重叠并去掉与图条重复的百分比、Import 页「Edit / Change the live data」统一改叫「Update」（PR #79–#82）。验证：`/api/ping` 返回 `f86eaff`、`/health` 200、前端 200；在 production 前端 700 px 截图确认 legend 单栏无重叠、导航滚动区已上线、新文案已在构建里；k6 smoke p95 304.6 ms，低于 500 ms |
 
 ## 还没做
 
