@@ -112,7 +112,7 @@ async function start() {
       >
         <UFormField
           label="Load test VUs"
-          :help="`${info.min_vus}–${info.max_vus}, nightly ${info.defaults.load_vus}`"
+          :description="`${info.min_vus}–${info.max_vus}, nightly ${info.defaults.load_vus}`"
         >
           <UInput
             v-model.number="loadVus"
@@ -124,7 +124,7 @@ async function start() {
         </UFormField>
         <UFormField
           label="Spike peak VUs"
-          :help="`${info.min_vus}–${info.max_vus}, nightly ${info.defaults.spike_vus}`"
+          :description="`${info.min_vus}–${info.max_vus}, nightly ${info.defaults.spike_vus}`"
         >
           <UInput
             v-model.number="spikeVus"
