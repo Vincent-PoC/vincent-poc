@@ -418,6 +418,8 @@ export interface ImportRowsMeta {
   code: FlagCode | null
   /** The search, when rows were found by licence or holder. */
   q: string | null
+  /** `all`: every row; `flagged`: rows with an open issue (or the `code`). */
+  show?: 'all' | 'flagged'
   page: number
   per_page: number
   total: number

@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import type { FlagCode, ImportRowEntry, ImportRowField, ImportRowsMeta, ImportRunDetail } from '~/types/api'
+import type { ImportRowEntry, ImportRowField, ImportRowsMeta, ImportRunDetail } from '~/types/api'
 
 /**
- * The rows of a pending import that have issues, or any row found by licence
- * or holder. An admin corrects a row (the cleaning rules run on it again),
- * leaves it out, or adds a row that is not in the export, before importing.
+ * The licences of a pending import: all of them by default, filtered by issue,
+ * or found by licence number or holder. An admin corrects one (the cleaning
+ * rules run on it again), leaves it out, or adds a licence that is not in the
+ * export, before it goes live. (The API calls each entry a row: one line of
+ * the export, so a licence with two sites has two.)
  */
 const props = defineProps<{ importId: number, busy: boolean }>()
 const emit = defineEmits<{ updated: [run: ImportRunDetail] }>()
 
 const { request } = useAdmin()
 
-const filter = ref<FlagCode | 'flagged'>('flagged')
-// A search finds any row of the import, issues or not.
+const filter = ref<RowFilter>('all')
+// A search finds any licence of the import, issues or not.
 const search = ref('')
 const q = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -36,6 +38,7 @@ async function load() {
   error.value = ''
   const query = new URLSearchParams({ page: String(page.value) })
   if (q.value) query.set('q', q.value)
+  else if (filter.value === 'all') query.set('show', 'all')
   else if (filter.value !== 'flagged') query.set('code', filter.value)
   try {
     const result = await request<{ data: ImportRowEntry[], meta: ImportRowsMeta }>(`/api/admin/imports/${props.importId}/rows?${query}`)
@@ -61,6 +64,19 @@ const form = reactive({} as Record<ImportRowField, string>)
 const saving = ref(false)
 const formError = ref('')
 const changes = computed(() => (editing.value?.values ? changedValues(editing.value.values, form) : {}))
+
+/** The licence number of an entry, also for one that was left out. */
+function licenceOf(entry: ImportRowEntry): string {
+  const excluded = entry.issues.find(i => i.code === 'row_excluded')?.context?.licence_no
+  return entry.site?.licence_no ?? (typeof excluded === 'string' ? excluded : `entry ${entry.source_row}`)
+}
+
+// Entering the chargers as numbers fills in the AC and DC units and the capacity.
+function fillTotals(target: Record<ImportRowField, string>, totals: { ac: number, dc: number, kw: number }) {
+  target.units_ac = String(totals.ac)
+  target.units_dc = String(totals.dc)
+  target.capacity_kw = String(totals.kw)
+}
 
 function openFix(entry: ImportRowEntry) {
   if (!entry.values) return
@@ -90,7 +106,7 @@ async function saveFix() {
   }
 }
 
-// Leave a row out
+// Leave a licence out
 const excluding = ref<ImportRowEntry | null>(null)
 const reason = ref('')
 const excludeError = ref('')
@@ -122,7 +138,7 @@ async function saveExclude() {
   }
 }
 
-// Add a row that is not in the export
+// Add a licence that is not in the export
 const adding = ref(false)
 const addForm = reactive({} as Record<ImportRowField, string>)
 const addReason = ref('')
@@ -187,15 +203,15 @@ const editable = computed(() => meta.value?.editable ?? false)
           id="row-fixes-heading"
           class="text-sm font-semibold text-highlighted"
         >
-          {{ q ? `Rows matching “${q}”` : 'Rows with issues' }}
+          {{ q ? `Licences matching “${q}”` : ROW_FILTERS.find(f => f.value === filter)?.label }}
           <span
             v-if="meta"
             class="font-normal text-muted"
           >({{ formatInt(meta.total) }})</span>
         </h3>
         <p class="text-xs text-muted">
-          Correct a row and the cleaning rules run on it again, leave it out, or add a row that is not in the export.
-          Changes are in the audit log, and the next import applies them again to rows that have not changed.
+          Correct a licence and the cleaning rules run on it again, leave it out, or add a licence that is not in the export.
+          Changes are in the audit log, and the next upload applies them again to licences that have not changed.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -203,9 +219,9 @@ const editable = computed(() => meta.value?.editable ?? false)
           v-model="search"
           size="sm"
           icon="i-lucide-search"
-          placeholder="Find any row: licence or holder"
+          placeholder="Find a licence: number or holder"
           class="w-64"
-          aria-label="Find any row by licence number or holder"
+          aria-label="Find a licence by number or holder"
           data-testid="row-search"
         />
         <USelect
@@ -214,7 +230,7 @@ const editable = computed(() => meta.value?.editable ?? false)
           size="sm"
           class="w-64"
           :disabled="!!q"
-          aria-label="Show rows"
+          aria-label="Show licences"
         />
         <UButton
           v-if="editable"
@@ -226,7 +242,7 @@ const editable = computed(() => meta.value?.editable ?? false)
           data-testid="add-row"
           @click="openAdd"
         >
-          Add a row
+          Add a licence
         </UButton>
       </div>
     </div>
@@ -236,21 +252,21 @@ const editable = computed(() => meta.value?.editable ?? false)
       color="error"
       variant="subtle"
       icon="i-lucide-circle-alert"
-      title="The rows could not be loaded"
+      title="The licences could not be loaded"
       :description="error"
     />
     <p
       v-else-if="meta && meta.total === 0"
       class="text-sm text-muted"
     >
-      {{ q ? 'No row matches.' : filter === 'flagged' ? 'No rows need attention.' : 'No rows.' }}
+      {{ q ? 'No licence matches.' : filter === 'flagged' ? 'No licence needs attention.' : 'None.' }}
     </p>
 
     <ul
       v-else
       class="max-h-[60vh] divide-y divide-default overflow-y-auto rounded-md border border-default"
       :aria-busy="loading"
-      :aria-label="q ? 'Rows found on this page' : 'Rows with issues on this page'"
+      :aria-label="q ? 'Licences found on this page' : 'Licences on this page'"
       tabindex="0"
       data-testid="row-fix-list"
     >
@@ -262,9 +278,9 @@ const editable = computed(() => meta.value?.editable ?? false)
       >
         <div class="min-w-0 flex-1 space-y-1 break-words text-sm">
           <p class="font-medium text-highlighted">
-            Row {{ entry.source_row }}
+            {{ licenceOf(entry) }}
             <template v-if="entry.site">
-              · {{ entry.site.licence_no }} · {{ entry.site.holder_name }}
+              · {{ entry.site.holder_name }}
             </template>
           </p>
           <p
@@ -309,7 +325,7 @@ const editable = computed(() => meta.value?.editable ?? false)
             color="neutral"
             variant="outline"
             :disabled="busy || saving"
-            :aria-label="`Correct row ${entry.source_row}`"
+            :aria-label="`Correct licence ${licenceOf(entry)}`"
             @click="openFix(entry)"
           >
             Correct
@@ -320,7 +336,7 @@ const editable = computed(() => meta.value?.editable ?? false)
             color="neutral"
             variant="ghost"
             :disabled="busy || saving"
-            :aria-label="`Leave row ${entry.source_row} out`"
+            :aria-label="`Leave licence ${licenceOf(entry)} out`"
             @click="openExclude(entry)"
           >
             Leave out
@@ -338,14 +354,14 @@ const editable = computed(() => meta.value?.editable ?? false)
         :total="meta.total"
         :items-per-page="meta.per_page"
         size="sm"
-        aria-label="Rows with issues pages"
+        aria-label="Licence list pages"
       />
     </div>
 
     <UModal
       v-model:open="editingOpen"
-      :title="editing ? `Correct row ${editing.source_row}` : 'Correct row'"
-      description="Change the values as they should read in the export. The cleaning rules run on the row again when you save."
+      :title="editing ? `Correct licence ${licenceOf(editing)}` : 'Correct licence'"
+      description="Change the values as they should read in the export. The cleaning rules run on the licence again when you save."
       :ui="{ content: 'max-w-2xl' }"
     >
       <template #body>
@@ -363,8 +379,13 @@ const editable = computed(() => meta.value?.editable ?? false)
             :help="ROW_FIELDS[field].hint"
             :class="ROW_FIELDS[field].kind === 'long' ? 'sm:col-span-2' : ''"
           >
+            <ChargerSpecInput
+              v-if="field === 'charger_spec'"
+              v-model="form[field]"
+              @totals="fillTotals(form, $event)"
+            />
             <UTextarea
-              v-if="ROW_FIELDS[field].kind === 'long'"
+              v-else-if="ROW_FIELDS[field].kind === 'long'"
               v-model="form[field]"
               :rows="2"
               autoresize
@@ -418,8 +439,8 @@ const editable = computed(() => meta.value?.editable ?? false)
 
     <UModal
       v-model:open="adding"
-      title="Add a row"
-      description="For a licence that is not in the Energy Commission export yet. The cleaning rules run on it, and the next import adds it again until the export has its licence number."
+      title="Add a licence"
+      description="For a licence that is not in the Energy Commission export yet. The cleaning rules run on it, and the next upload adds it again until the export has its licence number."
       :ui="{ content: 'max-w-2xl' }"
     >
       <template #body>
@@ -437,8 +458,13 @@ const editable = computed(() => meta.value?.editable ?? false)
             required
             :class="ROW_FIELDS[field].kind === 'long' ? 'sm:col-span-2' : ''"
           >
+            <ChargerSpecInput
+              v-if="field === 'charger_spec'"
+              v-model="addForm[field]"
+              @totals="fillTotals(addForm, $event)"
+            />
             <UTextarea
-              v-if="ROW_FIELDS[field].kind === 'long'"
+              v-else-if="ROW_FIELDS[field].kind === 'long'"
               v-model="addForm[field]"
               :rows="2"
               autoresize
@@ -499,8 +525,8 @@ const editable = computed(() => meta.value?.editable ?? false)
 
     <UModal
       v-model:open="excludingOpen"
-      :title="excluding ? `Leave row ${excluding.source_row} out` : 'Leave row out'"
-      description="The row is not imported. Its values and your reason stay in the issue list and the audit log."
+      :title="excluding ? `Leave licence ${licenceOf(excluding)} out` : 'Leave licence out'"
+      description="The licence is not imported. Its values and your reason stay in the issue list and the audit log."
     >
       <template #body>
         <form
@@ -545,7 +571,7 @@ const editable = computed(() => meta.value?.editable ?? false)
             :loading="saving"
             :disabled="reason.trim().length < 3"
           >
-            Leave this row out
+            Leave this licence out
           </UButton>
         </div>
       </template>

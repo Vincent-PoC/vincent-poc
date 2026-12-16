@@ -174,7 +174,7 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           Users
         </h1>
         <p class="mt-1 max-w-3xl text-muted">
-          Admin accounts, and which admin pages each one can open: Import, Ops.
+          Admin accounts, and which admin pages each one can open: Data management, Ops.
           Only you, the main admin, manage accounts and read the audit log; you have every page. Your own account is set with
           <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> on Railway.
         </p>

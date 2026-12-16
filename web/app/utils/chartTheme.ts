@@ -56,7 +56,7 @@ export const LIGHT: ChartTheme = {
 }
 
 export const DARK: ChartTheme = {
-  surface: '#0f172a', // Nuxt UI card background in dark mode (slate-900)
+  surface: '#1e293b', // card background in dark mode (slate-800, assets/css/main.css)
   text: '#efefef',
   muted: '#9c9c9c',
   grid: '#303030',
@@ -72,5 +72,5 @@ export const DARK: ChartTheme = {
     magenta: ['#5a1430', '#962553', '#e24d8b', '#ef8db6', '#fad6e5'],
   },
   categorical: ['#338ced', '#e76624', '#29b58c', '#aa2446', '#7141b0'],
-  other: '#3d4452', // recessive on the dark surface for the same reason
+  other: '#4a5568', // recessive on the dark surface for the same reason
 }

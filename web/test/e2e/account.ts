@@ -1,7 +1,10 @@
 import { expect, type Page } from '@playwright/test'
 
-// Logged in, the admin pages and Log out are in the account menu (the avatar
-// button in the header), not in the main nav.
+// Logged in, the admin pages follow the public pages in the main nav; the
+// account menu (the avatar button in the header) holds who is logged in,
+// Change password and Log out.
+
+const ADMIN_LINKS = ['Data management', 'Ops', 'Audit log', 'Users']
 
 /** Opens the account menu and returns it. */
 export async function openAccountMenu(page: Page) {
@@ -11,10 +14,9 @@ export async function openAccountMenu(page: Page) {
   return menu
 }
 
-/** Opens an admin page (Import, Ops, Audit log, Users) from the account menu. */
+/** Opens an admin page (Data management, Ops, Audit log, Users) from the main nav. */
 export async function goToAdminPage(page: Page, name: string) {
-  const menu = await openAccountMenu(page)
-  await menu.getByRole('menuitem', { name }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click()
 }
 
 export async function logOut(page: Page) {
@@ -22,11 +24,10 @@ export async function logOut(page: Page) {
   await menu.getByRole('menuitem', { name: 'Log out' }).click()
 }
 
-/** The admin pages the account menu offers, in order. Closes the menu again. */
-export async function adminPagesInMenu(page: Page): Promise<string[]> {
-  const menu = await openAccountMenu(page)
-  const names = (await menu.getByRole('menuitem').allInnerTexts()).map(t => t.trim())
-  await page.keyboard.press('Escape')
-  await expect(menu).toBeHidden()
-  return names.filter(n => ['Import', 'Ops', 'Audit log', 'Users'].includes(n))
+/** The admin pages the main nav offers, in order. */
+export async function adminPagesInNav(page: Page): Promise<string[]> {
+  const nav = page.getByRole('navigation', { name: 'Main' })
+  await expect(nav).toBeVisible()
+  const names = (await nav.getByRole('link').allInnerTexts()).map(t => t.trim())
+  return names.filter(n => ADMIN_LINKS.includes(n))
 }

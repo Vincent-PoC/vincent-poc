@@ -88,6 +88,10 @@
 | nightly 的压测规模 | 200 VU（load） | nightly 在 GitHub runner 上 load 用 80 VU、spike 用 120 VU，阈值不变；200 / 300 VU 在本机（12 核）跑，结果见下方「压测结果」 | private repo 的 runner 只有 2 vCPU，k6、API、Postgres 共用，最多约 143 req/s，200 VU 需要约 240 req/s：200 VU 时 p95 为 1.6 s（无错误）。proposal 的验收标准是「k6 在本地容器上达到 p95 < 500 ms」 | 2026-12-10 |
 | spike 阈值 | 统一 p95 < 500 ms、错误率 < 1% | load：p95 < 500 ms（整体、统计接口、Explorer 各自）、错误率 < 1%。spike（10 秒内 20 → 300 VU）：错误率 < 1%；峰值期间 p95 < 2 s；峰值过后（恢复期）p95 < 500 ms | 突增时请求在 PHP worker 前排队而不是失败，峰值期间 p95 本机约 0.8 s；spike 要验证的是不出错、能恢复 | 2026-12-10 |
 | Admin 认证 | Sanctum，一个账号 | 同上，具体为：只用 bearer token，不用 cookie，8 小时过期；登录每分钟 5 次；账号由 `AdminSeeder` 在每次启动时按 `ADMIN_EMAIL` / `ADMIN_PASSWORD` 创建或更新 | 前端和 API 不在同一域名，token 比跨站 cookie 简单 | 2026-12-09 |
+| Admin 页面回到顶部导航 | — | 登录后 admin 页面（Data management、Ops，主 admin 另有 Audit log、Users）接在公开页面后面，中间一条细竖线隔开；头像菜单只留账号信息、Change password、Log out。有 admin 链接时导航的图标只在最宽的屏幕（2xl）显示，1440 px 的笔电不用滚动；更窄时照旧横向滚动，两端淡出加一个不带框的箭头 | 用户 2026-12-16：admin 页面放在头像菜单里很奇怪，放回导航、把滚动弄好看（推翻 v1.6.0 的头像菜单做法） | 2026-12-16 |
+| Import 页改名 Data management | — | 页面标题、导航和权限名称都叫 **Data management**（权限代码仍是 `imports`）；上传区块叫「Upload a licence export」。登出时这个页面是登录页，浏览器标题改为「Log in」（原来显示 Import）。预览里的列表、按钮和对话框用 licence 不用 row（**Add a licence**、**Correct licence …**、**Leave this licence out**；Audit log 动作名改为 Licence corrected / left out / added），导入行数写成「licence records」（一个执照有几个站点就有几行，所以不能直接叫 licences）。列表默认显示这次导入的全部执照（`GET /api/admin/imports/{id}/rows?show=all`），用下拉选单筛选 Needs attention、各问题类型、已修正、已排除、已新增 | 用户 2026-12-16：页面能上传、修改、新增，不只是导入；用户看的是执照不是行；打开 Update 时只看到问题行不直观 | 2026-12-16 |
+| 充电桩规格用数字填 | — | 新增和修正执照时，规格栏不再是自由文字：每种充电桩一行，填 kW、选 AC/DC、填台数，可加多行；前端写成导出的格式（「22kW AC : 2 unit, 60kW DC : 1 unit」，`App\Cleaning\ChargerSpecParser` 能读），并按这些行自动填 AC 台数、DC 台数和装机容量（仍可手改）。已有的规格读不出来时先显示原文字，可点「Enter it as numbers instead」改用数字。解析和格式化在 `web/app/utils/chargerSpec.ts`，规则与 API 的解析器相同 | 用户 2026-12-16：规格文字难写，让用户填数字就好；也避免手填后马上被标为 spec_unparsed / kw_mismatch | 2026-12-16 |
+| 深色模式底色亮一级 | Nuxt UI 默认（卡片 slate-900、页面 slate-950） | 卡片 slate-800、页面 slate-900；浮起的面（菜单、徽章、hover）取 slate-800 和 slate-700 的中间值，弱化文字仍有 4.5:1；边框 slate-700。图表的深色底色同步改成 `#1e293b`，分类色在新底色上重跑 dataviz 校验：全部通过（色弱最差 ΔE 11.5、正常视觉 19.6，深红和紫对底色低于 3:1，和以前一样靠标签和表格补足）；「Other」灰色调亮为 `#4a5568`，在新底色上仍然是退后的颜色 | 用户 2026-12-16：深色模式的容器太黑 | 2026-12-16 |
 
 ## 数据清洗：实测结果
 
@@ -204,7 +208,8 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 不在这次的交付范围内，之后再做：
 
-- **把 Information 变成 Knowledge 的其他想法（DIKW）**：自动生成的"重点发现"、按人口和面积计算的覆盖率、和国家目标的差距。「用 AI 问数据」已在 2026-12-15 做了（见上面的决定），这几项还没决定要不要做。
+- **按人口和面积的覆盖率、和国家目标的差距（DIKW）**：2026-12-16 用户决定放进 Future work（「重点发现」和「用 AI 问数据」已做）。做法：每州每 10 万人的充电台数（必要时再加每平方公里），人口用 DOSM 的州人口估计（OpenDOSM「Population Table: States」<https://open.dosm.gov.my/data-catalogue/population_state>，可下载；2025 年全国 3,420 万，2026 年估计已发布但数据页可能还没收录），面积和人口密度用同一份 DOSM 发布。国家目标是 Low Carbon Mobility Blueprint 2021–2030 的 10,000 个充电桩（9,000 AC + 1,000 DC），但年份有 2025 和 2030 两种说法（MITI 说会检讨，The Star 2024-10-30 写 2030），计的是充电桩而且包括沙巴、砂拉越，我们的数据是 ST 执照的台数、不含东马，所以只放一句有出处的说明，不算「完成百分比」。要先请用户确认人口年份和目标版本。
+- **任选两次导入比较**：现在只能拿待确认的导入和当前公开的导入比较。之后可以在 Import history 里勾两次导入，用同一套比较（总数、各州、新增 / 移除 / 变更的执照）显示差别。用户 2026-12-16 决定之后再做。
 
 - **首屏 JS 再缩小**：ECharts 现在由全局 plugin 注册，所有页面（包括登录页）都会下载它。改成只在有图表的页面加载，LCP 预计可以从约 4 s 再降。另外可以在 CI 里加 axe 检查（要加 `@axe-core/playwright` 开发依赖），让无障碍问题在 PR 阶段就被发现。
 

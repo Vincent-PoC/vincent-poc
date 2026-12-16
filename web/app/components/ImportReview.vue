@@ -85,12 +85,12 @@ const lists = computed(() => {
         data-testid="review-summary"
       >
         <template v-if="editOf">
-          Nothing has changed yet. Earlier corrections, left-out and added rows are kept. Find a row to correct or leave out, or add a row, then make the changes live or discard them.
+          Nothing has changed yet. Earlier corrections, left-out and added licences are kept. Find a licence to correct or leave out, or add one, then make the changes live or discard them.
         </template>
         <template v-else>
-          Nothing has changed yet. Check the new file against the live data, correct or leave out rows with issues if needed, then import it or discard it.
+          Nothing has changed yet. Check the new file against the live data, correct or leave out licences with issues if needed, then import it or discard it.
         </template>
-        {{ formatInt(run.rows_read) }} rows read, {{ formatInt(run.rows_imported) }} kept after cleaning,
+        {{ formatInt(run.rows_read) }} licence records read, {{ formatInt(run.rows_imported) }} kept after cleaning,
         Data Health Score {{ run.health_score?.toFixed(1) ?? '—' }}.
       </p>
     </template>
@@ -148,7 +148,7 @@ const lists = computed(() => {
       >
         <template #description>
           <p>
-            These rows are the same as in import #{{ carried.from_import }}, where an admin corrected, left out or added them, so the same was done here. To change a correction, show “Corrected by admin” in the list below.
+            These licences are the same as in import #{{ carried.from_import }}, where an admin corrected, left out or added them, so the same was done here. To change a correction, show “Corrected by admin” in the list below.
           </p>
           <ul class="mt-1 list-disc space-y-1 pl-5">
             <li
@@ -169,7 +169,7 @@ const lists = computed(() => {
         :title="`${carried.not_applied.length} earlier ${carried.not_applied.length === 1 ? 'fix was' : 'fixes were'} not applied`"
       >
         <template #description>
-          <p>The Energy Commission changed these rows, or now lists a licence an admin had added, since import #{{ carried.from_import }}, so the new data stands. Check them, and correct, leave out or add them again if needed.</p>
+          <p>The Energy Commission changed these licences, or now lists a licence an admin had added, since import #{{ carried.from_import }}, so the new data stands. Check them, and correct, leave out or add them again if needed.</p>
           <ul class="mt-1 list-disc space-y-1 pl-5">
             <li
               v-for="(fix, i) in carried.not_applied"
