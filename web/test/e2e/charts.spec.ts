@@ -50,6 +50,8 @@ test('the chart type follows the data and is kept in the link', async ({ page })
   await page.goto('/charts?by=holder&limit=5')
   const kind = page.getByRole('combobox', { name: 'Chart type' })
   await expect(kind).toContainText('Bars')
+  // The page says when each chart type applies, without opening the menu.
+  await expect(page.getByTestId('chart-kind-note')).toContainText('licence start month')
 
   // Top 5 holders plus Other: six parts, so a share of the total is offered.
   await kind.click()

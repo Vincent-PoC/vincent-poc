@@ -2,7 +2,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { ApiResponse, Breakdown, SiteFilterOptions } from '~/types/api'
 import type { BuilderRow, BuilderState } from '~/utils/builder'
-import { DEFAULT_STATE } from '~/utils/builder'
+import { DEFAULT_STATE, SHARE_MAX_PARTS } from '~/utils/builder'
 
 useHead({ title: 'Charts · EVCS Licensees' })
 
@@ -187,6 +187,18 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
         Download CSV
       </UButton>
     </div>
+    <p
+      class="-mt-2 flex items-start gap-1.5 text-xs text-muted"
+      data-testid="chart-kind-note"
+    >
+      <UIcon
+        name="i-lucide-info"
+        class="mt-px size-3.5 shrink-0"
+      />
+      <span>
+        Line and cumulative line are for licence start month. Share of total needs at most {{ SHARE_MAX_PARTS }} parts (top 5 + Other) and is not offered for licences, which can count in more than one group.
+      </span>
+    </p>
 
     <UAlert
       v-if="breakdown.error.value"
