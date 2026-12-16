@@ -52,7 +52,7 @@ export const LIGHT: ChartTheme = {
     magenta: ['#fbe0eb', '#f4a9c8', '#e2639a', '#c13a76', '#7d1f4a'],
   },
   categorical: ['#257de0', '#f47230', '#23b189', '#990a39', '#6331a0'],
-  other: '#6b6b6b',
+  other: '#c4c4c4', // light, so "Other" reads as the rest and the named holders stand out
 }
 
 export const DARK: ChartTheme = {
@@ -72,5 +72,5 @@ export const DARK: ChartTheme = {
     magenta: ['#5a1430', '#962553', '#e24d8b', '#ef8db6', '#fad6e5'],
   },
   categorical: ['#338ced', '#e76624', '#29b58c', '#aa2446', '#7141b0'],
-  other: '#5c5c5c',
+  other: '#3d4452', // recessive on the dark surface for the same reason
 }
