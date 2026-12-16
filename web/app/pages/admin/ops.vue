@@ -236,7 +236,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         <UCard
           v-for="tile in tiles"
           :key="tile.label"
-          :ui="{ body: 'p-4 sm:p-4' }"
+          :ui="{ root: 'border-t-2 border-primary', body: 'p-4 sm:p-4' }"
           data-testid="ops-tile"
         >
           <div class="flex items-center justify-between gap-2">
@@ -248,7 +248,7 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
               :hint="tile.hint"
             />
           </div>
-          <p class="mt-1 text-2xl font-semibold text-highlighted">
+          <p class="mt-1 text-2xl font-bold tracking-tight tabular-nums text-highlighted">
             {{ tile.value }}
           </p>
           <p class="mt-1 text-xs text-muted">
