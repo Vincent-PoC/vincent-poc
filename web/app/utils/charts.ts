@@ -168,7 +168,8 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   const bracketEnd = total > 0 ? Math.max(0, Math.round(named.reduce((sum, r) => sum + r.units, 0) / total * width) - 2) : 0
   const bracket = named.length && named.length < rows.length
     ? [
-        { type: 'text' as const, left: 0, top: 0, silent: true, style: { text: `Top ${named.length} licence holders: ${formatPct(namedShare)}`, fill: theme.text, font: '600 12px sans-serif' } },
+        // Centred over the bracket.
+        { type: 'text' as const, x: Math.max(bracketEnd / 2, 90), y: 0, silent: true, style: { text: `Top ${named.length} licence holders: ${formatPct(namedShare)}`, fill: theme.text, font: '600 12px sans-serif', align: 'center' as const } },
         { type: 'polyline' as const, silent: true, shape: { points: [[0.5, CONCENTRATION_BAR_TOP - 4], [0.5, CONCENTRATION_BAR_TOP - 9], [bracketEnd, CONCENTRATION_BAR_TOP - 9], [bracketEnd, CONCENTRATION_BAR_TOP - 4]] }, style: { stroke: theme.muted, lineWidth: 1, fill: 'none' } },
       ]
     : []
