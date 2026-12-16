@@ -142,26 +142,33 @@ export function concentrationRows(data: Operators | undefined, n = 5): ShareRow[
 /**
  * Market concentration: one horizontal bar of all units, split into the top
  * holders and "Other" (part-to-whole, so a segmented bar rather than a pie).
- * Each segment is labelled with its share when wide enough; the legend names
- * every segment with its share, so identity never rests on colour alone.
- * `narrow`: a phone-width card, where only wide segments get a label and
- * names are cut shorter.
+ * Each segment is labelled with its share; the legend names every segment
+ * with its units, so identity never rests on colour alone, and repeats the
+ * share only for a segment too narrow for its label (on a phone).
+ * `narrow`: a phone-width card, where only wide segments get a label.
+ * `width`: the chart's width in px, so names are cut to fit their column and
+ * never run into the next one.
  */
-export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow = false): EChartsOption {
+export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow = false, width = CONCENTRATION_WIDTH): EChartsOption {
   const color = (i: number) => (rows[i]!.name === 'Other' ? theme.other : theme.categorical[i] ?? theme.other)
   const last = rows.length - 1
   const radius = (i: number): number[] => [i === 0 ? 4 : 0, i === last ? 4 : 0, i === last ? 4 : 0, i === 0 ? 4 : 0]
   const byName = new Map(rows.map(r => [r.name, r]))
-  const legendText = { color: theme.muted, overflow: 'truncate' as const, width: narrow ? 300 : 380 }
+  const labelled = (r: ShareRow) => !narrow || r.share_pct >= CONCENTRATION_LABEL_MIN
+  const columns = legendColumns(rows, narrow, width)
+  const anyUnlabelled = rows.some(r => !labelled(r))
+  // The whole row (units, share, name) is cut to its column less the swatch
+  // and a gutter, so a long name ends in an ellipsis before the next column.
+  const textWidth = Math.max(120, Math.floor(width / columns.length) - 15 - 16)
+  const legendText = { color: theme.muted, overflow: 'truncate' as const, width: textWidth }
 
   return {
     grid: { top: 8, left: 0, right: 0, height: 40 },
     // A hairline between the bar (with its labels) and the legend under it.
     graphic: [{ type: 'rect', left: 0, top: 78, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
-    // One row per holder: share and units first (fixed columns), then the name,
-    // which is what gets cut short on a narrow screen. Wide cards split the
-    // rows into two columns side by side, so the legend fills the card.
-    legend: legendColumns(rows, narrow).map((names, col, all) => ({
+    // One row per holder: units first (a fixed column), then the name, cut to
+    // what is left of the column. Wide cards split the rows into two columns.
+    legend: columns.map((names, col, all) => ({
       ...legend(theme),
       top: 92,
       left: all.length > 1 ? `${col * 50}%` : 0,
@@ -181,7 +188,8 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
         const r = byName.get(name)
         if (!r) return name
         const who = r.name === 'Other' ? `Other (${formatInt(r.holders)} licence holders)` : r.name
-        return `{pct|${formatPct(r.share_pct)}}{units|${formatInt(r.units)} units}{name|${who}}`
+        const share = anyUnlabelled ? `{pct|${labelled(r) ? '' : formatPct(r.share_pct)}}` : ''
+        return `${share}{units|${formatInt(r.units)} units}{name|${who}}`
       },
     })),
     tooltip: {
@@ -201,10 +209,10 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
       stack: 'share',
       barWidth: 40,
       itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
-      // A share under every segment; on a phone only under the wide ones.
-      // The legend always lists every number.
+      // A share under every segment; on a phone only under the wide ones
+      // (the legend then gives the others').
       label: {
-        show: !narrow || r.share_pct >= 15,
+        show: labelled(r),
         position: 'bottom' as const,
         distance: 8,
         color: theme.text,
@@ -216,17 +224,26 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   }
 }
 
-/** Legend names per column: one column on a phone, two on a wider card. */
-function legendColumns(rows: ShareRow[], narrow: boolean): string[][] {
+/** Chart width assumed until the card is measured (a full-width card on a laptop). */
+export const CONCENTRATION_WIDTH = 1000
+
+/** On a phone, segments under this share have no label of their own. */
+const CONCENTRATION_LABEL_MIN = 15
+
+/** Two legend columns need this much width; below it, one column. */
+const TWO_COLUMNS_MIN = 640
+
+/** Legend names per column: one column on a phone or a narrow card, two on a wider one. */
+function legendColumns(rows: ShareRow[], narrow: boolean, width = CONCENTRATION_WIDTH): string[][] {
   const names = rows.map(r => r.name)
-  if (narrow || names.length < 2) return [names]
+  if (narrow || width < TWO_COLUMNS_MIN || names.length < 2) return [names]
   const half = Math.ceil(names.length / 2)
   return [names.slice(0, half), names.slice(half)]
 }
 
 /** Height that fits the bar, its labels and the legend rows (one or two columns). */
-export function concentrationHeight(rows: ShareRow[], narrow = false): number {
-  return 92 + Math.max(...legendColumns(rows, narrow).map(c => c.length), 0) * 22 + 4
+export function concentrationHeight(rows: ShareRow[], narrow = false, width = CONCENTRATION_WIDTH): number {
+  return 92 + Math.max(...legendColumns(rows, narrow, width).map(c => c.length), 0) * 22 + 4
 }
 
 /** Units per power band, in band order (ordered categories), AC and DC told apart by colour and legend. */
