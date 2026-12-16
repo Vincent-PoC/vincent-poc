@@ -27,7 +27,22 @@ const operatorsOption = computed(() => operatorsChart(operatorData.value?.top ??
 const shareRows = computed(() => concentrationRows(operatorData.value))
 const topShare = computed(() => shareRows.value.filter(r => r.name !== 'Other').reduce((sum, r) => sum + r.share_pct, 0))
 const narrow = useNarrow()
-const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value, narrow.value))
+// The legend cuts names to its columns, so it needs the chart's real width.
+const concentrationBox = ref<HTMLElement | null>(null)
+const concentrationWidth = ref(CONCENTRATION_WIDTH)
+let concentrationResize: ResizeObserver | null = null
+// The card appears only once the stats have loaded, so watch for it.
+watch(concentrationBox, (el) => {
+  concentrationResize?.disconnect()
+  if (!el) return
+  concentrationResize = new ResizeObserver(([entry]) => {
+    // The card body has 20 px of padding on each side.
+    if (entry) concentrationWidth.value = Math.max(200, Math.round(entry.contentRect.width) - 40)
+  })
+  concentrationResize.observe(el)
+})
+onBeforeUnmount(() => concentrationResize?.disconnect())
+const concentrationOption = computed(() => concentrationChart(shareRows.value, theme.value, narrow.value, concentrationWidth.value))
 const bandsOption = computed(() => powerBandsChart(bandData.value?.bands ?? [], theme.value))
 const trendOption = computed(() => trendChart(trendPoints.value, theme.value))
 const findings = computed(() => keyFindings({
@@ -194,25 +209,27 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         </ul>
       </UCard>
 
-      <ChartCard
-        title="How concentrated is the market?"
-        description="Share of all charging units: the top 5 licence holders and everyone else"
-        :option="concentrationOption"
-        :height="concentrationHeight(shareRows, narrow)"
-      >
-        <template #table>
-          <UTable
-            :data="shareRows"
-            :columns="shareColumns"
-          />
-        </template>
-        <template
-          v-if="shareRows.length"
-          #footer
+      <div ref="concentrationBox">
+        <ChartCard
+          title="How concentrated is the market?"
+          description="Share of all charging units: the top 5 licence holders and everyone else"
+          :option="concentrationOption"
+          :height="concentrationHeight(shareRows, narrow, concentrationWidth)"
         >
-          The top 5 licence holders run {{ formatPct(topShare) }} of all charging units.
-        </template>
-      </ChartCard>
+          <template #table>
+            <UTable
+              :data="shareRows"
+              :columns="shareColumns"
+            />
+          </template>
+          <template
+            v-if="shareRows.length"
+            #footer
+          >
+            The top 5 licence holders run {{ formatPct(topShare) }} of all charging units.
+          </template>
+        </ChartCard>
+      </div>
 
       <div class="grid gap-5 lg:grid-cols-2">
         <ChartCard

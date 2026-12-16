@@ -109,20 +109,30 @@ describe('concentration', () => {
     expect(shown(true)).toEqual([true, true, false, false, false, true]) // 30, 20 and Other 26 are 15 % or more
   })
 
-  it('lists every holder with units and share in the legend, and fits its height', () => {
-    type Legend = { data: string[], left: string | number, formatter: (n: string) => string }
+  it('lists every holder with its units in the legend, and fits its height', () => {
+    type Legend = { data: string[], left: string | number, formatter: (n: string) => string, textStyle: { width: number } }
     const rows = concentrationRows(data)
     const wide = concentrationChart(rows, LIGHT).legend as Legend[]
-    const phone = concentrationChart(rows, LIGHT, true).legend as Legend[]
+    const phone = concentrationChart(rows, LIGHT, true, 350).legend as Legend[]
+    const tablet = concentrationChart(rows, LIGHT, false, 600).legend as Legend[]
 
-    // Two columns side by side on a wide card, one on a phone; every name once.
+    // Two columns side by side on a wide card, one on a phone or narrow card; every name once.
     expect(wide.map(l => l.left)).toEqual(['0%', '50%'])
     expect(wide.flatMap(l => l.data)).toEqual(rows.map(r => r.name))
     expect(phone).toHaveLength(1)
+    expect(tablet).toHaveLength(1)
     expect(phone[0]!.data).toEqual(rows.map(r => r.name))
-    expect(wide[0]!.formatter('A')).toBe('{pct|30.0%}{units|30 units}{name|A}')
-    expect(wide[1]!.formatter('Other')).toBe('{pct|26.0%}{units|26 units}{name|Other (42 licence holders)}')
+    // The bar labels every share, so the legend leaves it out.
+    expect(wide[0]!.formatter('A')).toBe('{units|30 units}{name|A}')
+    expect(wide[1]!.formatter('Other')).toBe('{units|26 units}{name|Other (42 licence holders)}')
+    // On a phone it gives only the shares the bar has no room for.
+    expect(phone[0]!.formatter('A')).toBe('{pct|}{units|30 units}{name|A}')
+    expect(phone[0]!.formatter('C')).toBe('{pct|10.0%}{units|10 units}{name|C}')
+    // Names are cut to their column, so they never reach the next one.
+    expect(wide[0]!.textStyle.width).toBe(500 - 15 - 16)
+    expect(phone[0]!.textStyle.width).toBe(350 - 15 - 16)
     expect(concentrationHeight(rows)).toBe(92 + 3 * 22 + 4)
+    expect(concentrationHeight(rows, false, 600)).toBe(92 + 6 * 22 + 4)
     expect(concentrationHeight(rows, true)).toBe(92 + 6 * 22 + 4)
   })
 })
