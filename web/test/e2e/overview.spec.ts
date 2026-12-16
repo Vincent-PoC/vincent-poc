@@ -90,3 +90,21 @@ test('a slow API shows the waking-up notice until the data arrives', async ({ pa
   await expect(notice).toContainText('The server is waking up')
   await expect(notice).toBeHidden({ timeout: 20_000 })
 })
+
+test('on a narrow screen the nav scrolls with arrows instead of a scrollbar', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await page.goto('/')
+  const scroller = page.getByTestId('nav-scroller')
+  await expect(page.getByTestId('nav-right')).toBeVisible()
+  await expect(page.getByTestId('nav-left')).toHaveCount(0)
+  // No visible scrollbar: the scroller's height is the nav's own.
+  expect(await scroller.evaluate(el => el.offsetHeight - el.clientHeight)).toBe(0)
+
+  await page.getByTestId('nav-right').click()
+  await expect(page.getByTestId('nav-left')).toBeVisible()
+  await expect.poll(() => scroller.evaluate(el => el.scrollLeft)).toBeGreaterThan(0)
+  // The links stay reachable: the last one can be clicked once scrolled to.
+  await page.getByTestId('nav-right').click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }).click()
+  await expect(page).toHaveURL(/\/about$/)
+})

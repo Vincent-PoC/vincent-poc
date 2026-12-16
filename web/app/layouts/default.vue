@@ -54,8 +54,45 @@ async function logOut() {
 }
 
 // On narrow screens the nav scrolls sideways: keep the current page's tab in view.
+const navScroller = ref<HTMLElement | null>(null)
+const navEdges = reactive({ left: false, right: false })
+function updateNavEdges() {
+  const el = navScroller.value
+  if (!el) return
+  navEdges.left = el.scrollLeft > 2
+  navEdges.right = el.scrollLeft + el.clientWidth < el.scrollWidth - 2
+}
+const navMask = computed(() => {
+  const start = navEdges.left ? 'transparent 0, #000 2.5rem' : '#000 0'
+  const end = navEdges.right ? '#000 calc(100% - 2.5rem), transparent 100%' : '#000 100%'
+  const mask = `linear-gradient(to right, ${start}, ${end})`
+  return { maskImage: mask, WebkitMaskImage: mask }
+})
+function scrollNav(direction: 1 | -1) {
+  const el = navScroller.value
+  el?.scrollBy({ left: direction * el.clientWidth * 0.6, behavior: 'smooth' })
+}
+// A vertical mouse wheel scrolls the nav sideways while the pointer is on it.
+function wheelNav(event: WheelEvent) {
+  const el = navScroller.value
+  if (!el || el.scrollWidth <= el.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+  event.preventDefault()
+  el.scrollLeft += event.deltaY
+}
+let navResize: ResizeObserver | null = null
+onMounted(() => {
+  updateNavEdges()
+  if (navScroller.value) {
+    navResize = new ResizeObserver(updateNavEdges)
+    navResize.observe(navScroller.value)
+  }
+})
+onBeforeUnmount(() => navResize?.disconnect())
 function showActiveTab() {
-  nextTick(() => document.querySelector('header [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+  nextTick(() => {
+    document.querySelector('header [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    updateNavEdges()
+  })
 }
 onMounted(showActiveTab)
 watch(() => route.path, showActiveTab)
@@ -78,12 +115,51 @@ watch(() => route.path, showActiveTab)
           <AppLogo class="size-7" />
           <span class="hidden sm:inline">EVCS Licensees</span>
         </NuxtLink>
-        <UNavigationMenu
-          aria-label="Main"
-          :items="PUBLIC_LINKS"
-          class="flex-1 min-w-0 overflow-x-auto"
-          :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
-        />
+        <!-- When the nav is wider than the header it scrolls sideways without a
+             scrollbar: the edges fade, an arrow on each side scrolls it, and a
+             mouse wheel scrolls it too. -->
+        <div class="relative flex-1 min-w-0">
+          <div
+            ref="navScroller"
+            class="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            :style="navMask"
+            data-testid="nav-scroller"
+            @scroll.passive="updateNavEdges"
+            @wheel="wheelNav"
+          >
+            <UNavigationMenu
+              aria-label="Main"
+              :items="PUBLIC_LINKS"
+              class="w-max min-w-full"
+              :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
+            />
+          </div>
+          <!-- Mouse help only: keyboard focus scrolls the links into view by itself. -->
+          <UButton
+            v-if="navEdges.left"
+            icon="i-lucide-chevron-left"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            class="absolute start-0 top-1/2 -translate-y-1/2 rounded-full bg-default shadow-sm"
+            tabindex="-1"
+            aria-hidden="true"
+            data-testid="nav-left"
+            @click="scrollNav(-1)"
+          />
+          <UButton
+            v-if="navEdges.right"
+            icon="i-lucide-chevron-right"
+            size="xs"
+            color="neutral"
+            variant="outline"
+            class="absolute end-0 top-1/2 -translate-y-1/2 rounded-full bg-default shadow-sm"
+            tabindex="-1"
+            aria-hidden="true"
+            data-testid="nav-right"
+            @click="scrollNav(1)"
+          />
+        </div>
         <div class="flex shrink-0 items-center gap-1">
           <UColorModeButton />
           <UDropdownMenu
