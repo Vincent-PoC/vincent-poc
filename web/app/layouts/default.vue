@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationMenuItem } from '@nuxt/ui'
+import type { DropdownMenuItem, NavigationMenuItem } from '@nuxt/ui'
 
 const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'Overview', to: '/', icon: 'i-lucide-layout-dashboard' },
@@ -11,18 +11,37 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
   { label: 'About', to: '/about', icon: 'i-lucide-info' },
 ]
 // Shown only to the logged-in admin.
-const { session, isOwner, pages, logout, refreshRole } = useAdmin()
+const { session, isOwner, knowsAccess, pages, logout, refreshRole } = useAdmin()
 const { count: slowRequests } = useSlowRequests()
-// Admin pages: the ones the main admin gave this account; Users is the main admin's.
-const links = computed(() => {
-  if (!session.value) return PUBLIC_LINKS
-  const admin: NavigationMenuItem[] = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
-    .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon, exact: p === 'imports' }))
+// Logged in, the header keeps the same public pages and an account menu: who
+// is logged in, the admin pages this account may open (the ones the main admin
+// gave it; the Audit log and Users are the main admin's), and Log out.
+const route = useRoute()
+const adminPages = computed(() => {
+  const list = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
+    .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon }))
   if (isOwner.value) {
-    admin.push({ label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' })
-    admin.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
+    list.push({ label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' })
+    list.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
   }
-  return [...PUBLIC_LINKS, ...admin]
+  return list
+})
+const currentAdminPage = computed(() => adminPages.value.find(p => route.path === p.to || route.path === `${p.to}/`))
+const passwordOpen = ref(false)
+function openPassword() {
+  passwordOpen.value = true
+}
+const accountItems = computed<DropdownMenuItem[][]>(() => {
+  const account: DropdownMenuItem[] = [{ type: 'label', label: session.value?.user.name ?? '', slot: 'account' as const }]
+  // The main admin's password is ADMIN_PASSWORD, set in Railway.
+  if (knowsAccess.value && !isOwner.value) {
+    account.push({ label: 'Change password', icon: 'i-lucide-key-round', onSelect: openPassword })
+  }
+  return [
+    account,
+    adminPages.value.map(p => ({ ...p, color: currentAdminPage.value?.to === p.to ? 'primary' as const : undefined })),
+    [{ label: 'Log out', icon: 'i-lucide-log-out', onSelect: logOut }],
+  ]
 })
 onMounted(refreshRole)
 
@@ -35,7 +54,6 @@ async function logOut() {
 }
 
 // On narrow screens the nav scrolls sideways: keep the current page's tab in view.
-const route = useRoute()
 function showActiveTab() {
   nextTick(() => document.querySelector('header [aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
 }
@@ -62,22 +80,50 @@ watch(() => route.path, showActiveTab)
         </NuxtLink>
         <UNavigationMenu
           aria-label="Main"
-          :items="links"
+          :items="PUBLIC_LINKS"
           class="flex-1 min-w-0 overflow-x-auto"
           :ui="{ item: 'shrink-0', linkLabel: 'overflow-visible text-clip', linkLeadingIcon: 'hidden sm:inline-flex' }"
         />
         <div class="flex shrink-0 items-center gap-1">
           <UColorModeButton />
-          <UButton
+          <UDropdownMenu
             v-if="session"
-            color="neutral"
-            variant="outline"
-            icon="i-lucide-log-out"
-            aria-label="Log out"
-            @click="logOut"
+            :items="accountItems"
+            :content="{ align: 'end' }"
+            :ui="{ content: 'w-64' }"
           >
-            <span class="hidden sm:inline">Log out</span>
-          </UButton>
+            <UButton
+              :color="currentAdminPage ? 'primary' : 'neutral'"
+              :variant="currentAdminPage ? 'soft' : 'ghost'"
+              trailing-icon="i-lucide-chevron-down"
+              aria-label="Account menu"
+              data-testid="account-menu"
+            >
+              <UAvatar
+                :alt="session.user.name"
+                size="xs"
+              />
+              <span class="hidden max-w-32 truncate sm:inline">{{ currentAdminPage?.label ?? 'Admin' }}</span>
+            </UButton>
+            <template #account>
+              <div
+                class="min-w-0 text-start"
+                data-testid="signed-in"
+              >
+                <p class="truncate font-medium text-highlighted">
+                  {{ session.user.name }}
+                </p>
+                <p class="truncate text-xs font-normal text-muted">
+                  {{ session.user.email }}
+                </p>
+                <p class="text-xs font-normal text-muted">
+                  {{ isOwner ? 'Main admin' : 'Admin' }}<template v-if="session.expires_at">
+                    · until {{ formatDateTime(session.expires_at) }}
+                  </template>
+                </p>
+              </div>
+            </template>
+          </UDropdownMenu>
           <UButton
             v-else
             to="/admin"
@@ -117,6 +163,11 @@ watch(() => route.path, showActiveTab)
     </main>
 
     <DataFooter />
+
+    <ChangePasswordModal
+      v-if="session"
+      v-model:open="passwordOpen"
+    />
 
     <UModal
       :open="idleWarning"

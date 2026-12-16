@@ -4,8 +4,7 @@ import type { ImportRun, ImportRunDetail, ImportRunList } from '~/types/api'
 
 useHead({ title: 'Import · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, isOwner, pages, knowsAccess, login, request } = useAdmin()
-const passwordOpen = ref(false)
+const { session, pages, knowsAccess, login, request } = useAdmin()
 // Until the account's pages are known (an older session), assume Import: the API decides.
 const canImport = computed(() => !knowsAccess.value || pages.value.includes('imports'))
 
@@ -316,30 +315,6 @@ const columns: TableColumn<ImportRun>[] = [
         before it replaces the data on every page.
       </p>
     </div>
-
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <p
-        data-testid="signed-in"
-        class="text-sm text-muted"
-      >
-        Logged in as <span class="text-highlighted">{{ session.user.email }}</span>
-        <template v-if="session.expires_at">
-          until {{ formatDateTime(session.expires_at) }}
-        </template>
-      </p>
-      <!-- The main admin's password is ADMIN_PASSWORD, set in Railway. -->
-      <UButton
-        v-if="knowsAccess && !isOwner"
-        size="sm"
-        color="neutral"
-        variant="outline"
-        icon="i-lucide-key-round"
-        label="Change password"
-        data-testid="change-password"
-        @click="passwordOpen = true"
-      />
-    </div>
-    <ChangePasswordModal v-model:open="passwordOpen" />
 
     <UCard
       v-if="!canImport"

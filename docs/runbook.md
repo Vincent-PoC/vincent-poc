@@ -11,7 +11,7 @@ demo. Setup and normal deploys are in the [README](../README.md); the decisions 
 | Production frontend / API | https://evcs-dashboard-prod.pages.dev · https://steadfast-creativity-production-5d1c91d0.up.railway.app |
 | Staging frontend / API | https://evcs-dashboard.pages.dev · https://vincent-poc-production.up.railway.app |
 | Is the API up, and can it reach the database? | `<api>/health`: 200 with `"status":"ok"` per check, 503 when one fails; `<api>/api/ping` answers without the database and gives the deployed commit |
-| Test, load and security results | **Ops** page (log in, then Ops in the nav): last merge, last nightly, k6 trend |
+| Test, load and security results | **Ops** page (log in, then Ops in the account menu at the top right): last merge, last nightly, k6 trend |
 | Who did what in the admin | **Audit log** page: logins, failed logins, uploads, confirms, discards, rollbacks |
 | Errors | Sentry projects `evcs-api` and `evcs-web` (environment `staging` or `production`) |
 | Uptime alerts | UptimeRobot (email to the admin), `/health` every 30 minutes, on staging and production |

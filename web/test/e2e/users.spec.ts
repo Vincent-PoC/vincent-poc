@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { adminPagesInMenu, goToAdminPage, logOut, openAccountMenu } from './account'
 
 // More admin accounts and the pages each may open. Needs the seeded main admin (E2E_ADMIN_EMAIL /
 // E2E_ADMIN_PASSWORD); skipped without it. The main admin logs in once (the
@@ -18,11 +19,13 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Log in' }).click()
-  const nav = page.getByRole('navigation')
-  await expect(nav.getByRole('link', { name: 'Ops' })).toBeVisible()
-  // The main admin's password is ADMIN_PASSWORD: no button to change it here.
-  await expect(page.getByTestId('change-password')).toHaveCount(0)
-  await nav.getByRole('link', { name: 'Users' }).click()
+  // The main admin has every admin page; their password is ADMIN_PASSWORD, so nothing to change it with here.
+  const menu = await openAccountMenu(page)
+  await expect(page.getByTestId('signed-in')).toContainText('Main admin')
+  await expect(menu.getByRole('menuitem', { name: 'Change password' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  expect(await adminPagesInMenu(page)).toEqual(['Import', 'Ops', 'Audit log', 'Users'])
+  await goToAdminPage(page, 'Users')
   await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible()
   await expect(page.getByTestId('users-table')).toContainText('Main admin')
 
@@ -50,12 +53,11 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await second.getByLabel('Email').fill(newEmail)
   await second.getByLabel('Password', { exact: true }).fill(newPassword)
   await second.getByRole('button', { name: 'Log in' }).click()
+  await expect(second.getByRole('heading', { name: 'Import', level: 1 })).toBeVisible()
+  await openAccountMenu(second)
   await expect(second.getByTestId('signed-in')).toContainText(newEmail)
-  const secondNav = second.getByRole('navigation')
-  await expect(secondNav.getByRole('link', { name: 'Import' })).toBeVisible()
-  await expect(secondNav.getByRole('link', { name: 'Audit log' })).toHaveCount(0)
-  await expect(secondNav.getByRole('link', { name: 'Ops' })).toHaveCount(0)
-  await expect(secondNav.getByRole('link', { name: 'Users' })).toHaveCount(0)
+  await second.keyboard.press('Escape')
+  expect(await adminPagesInMenu(second)).toEqual(['Import'])
   // Typing the address does not help: back to the Import page.
   await second.goto('/admin/ops')
   await expect(second).toHaveURL(/\/admin$/)
@@ -66,7 +68,7 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
 
   // The new admin changes their own password; the current one has to be right.
   const changedPassword = 'a long second password'
-  await second.getByTestId('change-password').click()
+  await (await openAccountMenu(second)).getByRole('menuitem', { name: 'Change password' }).click()
   const own = second.getByRole('dialog')
   await own.getByLabel('Current password').fill('not my password')
   await own.getByLabel('New password', { exact: true }).fill(changedPassword)
@@ -96,9 +98,8 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   // On their next page load: Ops is there, Import is not.
   await second.goto('/admin')
   await expect(second.getByTestId('no-import-access')).toContainText('has not given you the Import page')
-  await expect(secondNav.getByRole('link', { name: 'Ops' })).toBeVisible()
-  await expect(secondNav.getByRole('link', { name: 'Import' })).toHaveCount(0)
-  await secondNav.getByRole('link', { name: 'Ops' }).click()
+  expect(await adminPagesInMenu(second)).toEqual(['Ops'])
+  await goToAdminPage(second, 'Ops')
   await expect(second.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
 
   // The main admin disables the account: the new admin is signed out.
@@ -113,13 +114,13 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await other.close()
 
   // All of it is in the audit log.
-  await nav.getByRole('link', { name: 'Audit log' }).click()
+  await goToAdminPage(page, 'Audit log')
   const log = page.getByTestId('audit-table')
   await expect(log).toContainText('Admin added')
   await expect(log).toContainText('Access changed')
   await expect(log).toContainText('Admin disabled')
   await expect(log).toContainText('Own password changed')
-  await page.getByRole('button', { name: 'Log out' }).click()
+  await logOut(page)
 })
 
 test('an admin is warned after 28 idle minutes and logged out after 30', async ({ page }) => {
@@ -131,7 +132,7 @@ test('an admin is warned after 28 idle minutes and logged out after 30', async (
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await expect(page.getByTestId('signed-in')).toBeVisible()
+  await expect(page.getByTestId('account-menu')).toBeVisible()
 
   // Two minutes before the end: a warning, and staying starts the clock again.
   await page.clock.runFor('28:30')
