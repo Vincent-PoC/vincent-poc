@@ -156,6 +156,7 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
         :items="kindItems"
         aria-label="Chart type"
         class="w-full sm:w-48"
+        :ui="{ content: 'min-w-80 max-h-[min(24rem,var(--reka-select-content-available-height,24rem))]', itemDescription: 'whitespace-normal' }"
         data-testid="chart-kind"
         @update:model-value="(v) => update({ chart: v as BuilderState['chart'] })"
       >
