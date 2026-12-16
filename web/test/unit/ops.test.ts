@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DARK, LIGHT } from '~/utils/chartTheme'
-import { checksHint, formatMs, formatRate, k6Hint, k6Status, opsTrendChart, overall, P95_TARGET_MS, suiteHint, suiteStatus } from '~/utils/ops'
+import { checksHint, formatMs, formatRate, k6Hint, k6Status, opsTrendChart, overall, P95_TARGET_MS, runStatus, STATUS_UI, suiteHint, suiteStatus } from '~/utils/ops'
 import type { OpsTrendPoint } from '~/types/api'
 
 type Formatter = (p: unknown) => string
@@ -76,5 +76,18 @@ describe('badge hints', () => {
   it('lists each check with its result in words', () => {
     expect(checksHint([{ name: 'Trivy', status: 'pass' }, { name: 'composer audit', status: 'fail' }, { name: 'Gitleaks', status: null }]))
       .toBe('Trivy: Passed · composer audit: Failed · Gitleaks: Not run')
+  })
+})
+
+describe('GitHub runs as a status', () => {
+  it('is running until it completes, then its conclusion', () => {
+    expect(runStatus({ status: 'queued', conclusion: null })).toBe('running')
+    expect(runStatus({ status: 'in_progress', conclusion: null })).toBe('running')
+    expect(runStatus({ status: 'completed', conclusion: 'success' })).toBe('pass')
+    expect(runStatus({ status: 'completed', conclusion: 'failure' })).toBe('fail')
+    expect(runStatus({ status: 'completed', conclusion: 'timed_out' })).toBe('fail')
+    expect(runStatus({ status: 'completed', conclusion: 'cancelled' })).toBe('skip')
+    // Shown with an icon and a word, never colour alone.
+    expect(STATUS_UI.running).toMatchObject({ label: 'Running', icon: expect.stringContaining('loader') })
   })
 })

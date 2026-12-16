@@ -270,7 +270,7 @@ export interface ImportRunDetail extends ImportRun {
 }
 
 // CloudOps (GET /api/admin/ops): summaries CI posts after merges and nightly runs.
-export type OpsStatus = 'pass' | 'fail' | 'skip'
+export type OpsStatus = 'pass' | 'fail' | 'skip' | 'running'
 
 export interface OpsSuite {
   tests: number

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OpsLoadTest, OpsLoadTestRun } from '~/types/api'
+import type { OpsLoadTest } from '~/types/api'
 
 /**
  * Starts the nightly workflow on GitHub Actions with other load-test VUs, and
@@ -55,25 +55,34 @@ async function start() {
     starting.value = false
   }
 }
-
-function runLabel(run: OpsLoadTestRun): { label: string, color: 'success' | 'error' | 'warning' | 'neutral' } {
-  if (run.status !== 'completed') return { label: 'Running', color: 'warning' }
-  if (run.conclusion === 'success') return { label: 'Passed', color: 'success' }
-  if (run.conclusion === 'failure') return { label: 'Failed', color: 'error' }
-  return { label: run.conclusion ?? run.status, color: 'neutral' }
-}
 </script>
 
 <template>
   <UCard data-testid="ops-load-test">
     <template #header>
-      <h2 class="font-semibold text-highlighted">
-        Run a load test
-      </h2>
-      <p class="text-sm text-muted">
-        Starts the nightly workflow now on GitHub Actions with the VUs below: k6 load and spike against the production
-        image with 2,600 synthetic rows, plus the scans and health checks. About 16 minutes of Actions time per run.
-      </p>
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2
+            id="ops-load-test-title"
+            class="font-semibold text-highlighted"
+          >
+            Run a load test
+          </h2>
+          <p class="text-sm text-muted">
+            Starts the nightly workflow now on GitHub Actions with the VUs below: k6 load and spike against the production
+            image with 2,600 synthetic rows, plus the scans and health checks. About 16 minutes of Actions time per run.
+          </p>
+        </div>
+        <div
+          v-if="running"
+          class="shrink-0"
+        >
+          <OpsStatusBadge
+            status="running"
+            hint="A nightly run is in progress: start another when it has finished."
+          />
+        </div>
+      </div>
     </template>
 
     <UAlert
@@ -128,6 +137,8 @@ function runLabel(run: OpsLoadTestRun): { label: string, color: 'success' | 'err
         <UButton
           type="submit"
           icon="i-lucide-gauge"
+          color="neutral"
+          variant="outline"
           :loading="starting"
           :disabled="!ready"
           data-testid="start-load-test"
@@ -166,32 +177,59 @@ function runLabel(run: OpsLoadTestRun): { label: string, color: 'success' | 'err
         icon="i-lucide-triangle-alert"
         :title="info.error"
       />
-      <div v-if="info.runs.length">
-        <h3 class="mb-1 text-sm font-semibold text-highlighted">
-          Latest nightly runs
-        </h3>
-        <ul class="divide-y divide-default text-sm">
-          <li
-            v-for="run in info.runs"
-            :key="run.id"
-            class="flex flex-wrap items-center justify-between gap-2 py-1.5"
-          >
-            <span class="min-w-0">
-              <ULink
-                :to="run.url"
-                target="_blank"
-                class="text-highlighted underline"
-              >{{ run.title }}</ULink>
-              <span class="text-muted"> · {{ formatDateTime(run.created_at) }} · {{ run.event === 'schedule' ? 'scheduled' : 'started by hand' }}</span>
-            </span>
-            <UBadge
-              :color="runLabel(run).color"
-              variant="subtle"
+      <div
+        v-if="info.runs.length"
+        class="overflow-x-auto"
+      >
+        <table
+          class="w-full text-sm"
+          aria-labelledby="ops-load-test-title"
+        >
+          <caption class="mb-1 text-start text-sm font-semibold text-highlighted">
+            Latest nightly runs
+          </caption>
+          <thead>
+            <tr class="border-b border-default text-start text-muted">
+              <th class="py-2 pe-4 text-start font-medium">
+                Run
+              </th>
+              <th class="py-2 pe-4 text-start font-medium">
+                Started
+              </th>
+              <th class="py-2 pe-4 text-start font-medium">
+                By
+              </th>
+              <th class="py-2 text-start font-medium">
+                Result
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="run in info.runs"
+              :key="run.id"
+              class="border-b border-default last:border-0"
+              data-testid="load-test-run"
             >
-              {{ runLabel(run).label }}
-            </UBadge>
-          </li>
-        </ul>
+              <td class="py-2 pe-4">
+                <ULink
+                  :to="run.url"
+                  target="_blank"
+                  class="text-highlighted underline"
+                >{{ run.title }}</ULink>
+              </td>
+              <td class="py-2 pe-4 whitespace-nowrap text-muted">
+                {{ formatDateTime(run.created_at) }}
+              </td>
+              <td class="py-2 pe-4 whitespace-nowrap text-muted">
+                {{ run.event === 'schedule' ? 'Schedule' : 'Ops page' }}
+              </td>
+              <td class="py-2">
+                <OpsStatusBadge :status="runStatus(run)" />
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </UCard>
