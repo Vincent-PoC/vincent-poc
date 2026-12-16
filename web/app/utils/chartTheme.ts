@@ -21,8 +21,13 @@ export interface ChartTheme {
   ramps: Record<RampHue, string[]>
   /**
    * Categorical slots 1–5 in fixed order (one per named licence holder) and a
-   * neutral for "Other". Validated in each mode; the neutral is meant to read
-   * as grey. Slots under 3:1 on the surface carry direct labels and a table.
+   * neutral for "Other": blue, orange, teal, crimson, purple. Slots 1–2 are
+   * the AC/DC pair; 3–5 were chosen so that every pair, not only neighbours,
+   * stays apart under red- and green-weak vision (validator `--pairs all`:
+   * worst CVD ΔE 12.2 light / 11.5 dark, normal vision 20.0 / 19.6), since a
+   * reader matches legend swatches to segments anywhere in the bar. The
+   * neutral is meant to read as grey. Slots under 3:1 on the surface carry
+   * direct labels and a table.
    */
   categorical: string[]
   other: string
@@ -46,7 +51,7 @@ export const LIGHT: ChartTheme = {
     aqua: ['#ccf1e9', '#7fdcc8', '#00b894', '#00876c', '#005443'],
     magenta: ['#fbe0eb', '#f4a9c8', '#e2639a', '#c13a76', '#7d1f4a'],
   },
-  categorical: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac'],
+  categorical: ['#257de0', '#f47230', '#23b189', '#990a39', '#6331a0'],
   other: '#6b6b6b',
 }
 
@@ -66,6 +71,6 @@ export const DARK: ChartTheme = {
     aqua: ['#003d32', '#006e5a', '#00a888', '#5fd4bb', '#c7f0e6'],
     magenta: ['#5a1430', '#962553', '#e24d8b', '#ef8db6', '#fad6e5'],
   },
-  categorical: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'],
+  categorical: ['#338ced', '#e76624', '#29b58c', '#aa2446', '#7141b0'],
   other: '#5c5c5c',
 }
