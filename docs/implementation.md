@@ -190,6 +190,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.6.1` | 2026-12-16 | 成功，一次通过（`release` → `f86eaff`）：导航栏横向滚动不显示滚动条（两端渐隐加箭头）、Overview 市场集中度图的 legend 按卡片宽度排版不再重叠并去掉与图条重复的百分比、Import 页「Edit / Change the live data」统一改叫「Update」（PR #79–#82）。验证：`/api/ping` 返回 `f86eaff`、`/health` 200、前端 200；在 production 前端 700 px 截图确认 legend 单栏无重叠、导航滚动区已上线、新文案已在构建里；k6 smoke p95 304.6 ms，低于 500 ms |
 | `v1.6.2` | 2026-12-16 | 成功，一次通过（`release` → `c431ca1`）：图表分类色第 3–5 格改为青绿、深红、紫，任何两色对红/绿色弱都分得开（最差 ΔE 浅色 12.2 / 深色 11.5）；市场集中度条变细、段间 2 px 间隔、百分比加粗、「Other」改浅灰、上方加「Top 5」括号，Charts 页组成条同样式（PR #83–#85）。验证：`/api/ping` 返回 `c431ca1`、`/health` 200；production 前端截图确认新配色和新条已上线；k6 smoke p95 280.5 ms |
 | `v1.6.3` | 2026-12-16 | 成功，一次通过（`release` → `8064f7e`）：Overview 集中度条的「Top 5」文字放到括号中间；Charts 页「As」菜单把选项不能用的原因整句显示，选项下方加一行说明各种图什么时候能用（PR #86–#89）。验证：`/api/ping` 返回 `8064f7e`、`/health` 200；在 production 前端确认说明文字、菜单里的完整原因和括号文字位置；k6 smoke p95 275.9 ms |
+| `v1.7.0` | 2026-12-16 | 成功，一次通过（`release` → `29fa369`）：admin 页面放回顶部导航，头像菜单只留账号和 Log out；Import 页改名 Data management，登出时标题是 Log in；预览用 licence 字眼、默认列出全部执照可筛选；充电桩规格用数字填；深色模式底色亮一级；上传时可选 Merge（默认，保留文件里没有的执照）或 Replace（新增 `imports.merge` 栏，部署时自动迁移）（PR #91、#92）。验证：`/api/ping` 返回 `29fa369`、`/health` 200（迁移在启动时执行，服务正常起来）；production 前端的打包文件已含新文字；k6 smoke p95 271.3 ms |
 
 ## 还没做
 
