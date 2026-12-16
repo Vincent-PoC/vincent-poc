@@ -109,9 +109,9 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   await page.getByTestId('discard-import').click()
   await expect(page.getByTestId('import-result')).toContainText(/discarded/)
 
-  // Edit the live data: a copy of the live import, with its fixes kept, where any row can be found or added.
+  // Update the live data: a copy of the live import, with its fixes kept, where any row can be found or added.
   await page.getByTestId('edit-live').click()
-  await expect(review).toContainText('Edit the live data', { timeout: 60_000 })
+  await expect(review).toContainText('Update the live data', { timeout: 60_000 })
   await page.getByRole('combobox', { name: 'Show rows' }).click()
   await page.getByRole('option', { name: 'Corrected by admin' }).click()
   await expect(page.getByTestId('row-fix')).toHaveCount(1)

@@ -74,7 +74,7 @@ const lists = computed(() => {
         class="font-semibold text-highlighted"
       >
         <template v-if="editOf">
-          Edit the live data (import #{{ run.id }}, a copy of #{{ editOf }})
+          Update the live data (import #{{ run.id }}, a copy of #{{ editOf }})
         </template>
         <template v-else>
           Review import #{{ run.id }}: {{ run.filename }}

@@ -403,7 +403,7 @@ const columns: TableColumn<ImportRun>[] = [
           class="mt-6 border-t border-default pt-4"
         >
           <h3 class="text-sm font-semibold text-highlighted">
-            Change the live data
+            Update the live data
           </h3>
           <p class="mt-1 text-sm text-muted">
             Correct, leave out or add a licence row without a new export. A copy of the live data opens for review below;
@@ -419,7 +419,7 @@ const columns: TableColumn<ImportRun>[] = [
             data-testid="edit-live"
             @click="startEdit"
           >
-            {{ startingEdit ? 'Opening…' : 'Edit the live data' }}
+            {{ startingEdit ? 'Opening…' : 'Start an update' }}
           </UButton>
           <p
             v-if="review"
@@ -535,7 +535,7 @@ const columns: TableColumn<ImportRun>[] = [
             <span
               v-if="row.original.edit_of"
               class="block text-xs text-muted"
-            >Edit of #{{ row.original.edit_of }}</span>
+            >Update of #{{ row.original.edit_of }}</span>
             <span
               v-if="row.original.error"
               class="block max-w-80 whitespace-normal text-xs text-error"
