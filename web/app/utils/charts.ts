@@ -161,16 +161,27 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   // and a gutter, so a long name ends in an ellipsis before the next column.
   const textWidth = Math.max(120, Math.floor(width / columns.length) - 15 - 16)
   const legendText = { color: theme.muted, overflow: 'truncate' as const, width: textWidth }
+  // A bracket over the named holders with their combined share: the card's point.
+  const total = rows.reduce((sum, r) => sum + r.units, 0)
+  const named = rows.filter(r => r.name !== 'Other')
+  const namedShare = named.reduce((sum, r) => sum + r.share_pct, 0)
+  const bracketEnd = total > 0 ? Math.max(0, Math.round(named.reduce((sum, r) => sum + r.units, 0) / total * width) - 2) : 0
+  const bracket = named.length && named.length < rows.length
+    ? [
+        { type: 'text' as const, left: 0, top: 0, silent: true, style: { text: `Top ${named.length} licence holders: ${formatPct(namedShare)}`, fill: theme.text, font: '600 12px sans-serif' } },
+        { type: 'polyline' as const, silent: true, shape: { points: [[0.5, CONCENTRATION_BAR_TOP - 4], [0.5, CONCENTRATION_BAR_TOP - 9], [bracketEnd, CONCENTRATION_BAR_TOP - 9], [bracketEnd, CONCENTRATION_BAR_TOP - 4]] }, style: { stroke: theme.muted, lineWidth: 1, fill: 'none' } },
+      ]
+    : []
 
   return {
-    grid: { top: 8, left: 0, right: 0, height: 40 },
+    grid: { top: CONCENTRATION_BAR_TOP, left: 0, right: 0, height: CONCENTRATION_BAR },
     // A hairline between the bar (with its labels) and the legend under it.
-    graphic: [{ type: 'rect', left: 0, top: 78, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
+    graphic: [...bracket, { type: 'rect', left: 0, top: CONCENTRATION_LEGEND_TOP - 14, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
     // One row per holder: units first (a fixed column), then the name, cut to
     // what is left of the column. Wide cards split the rows into two columns.
     legend: columns.map((names, col, all) => ({
       ...legend(theme),
-      top: 92,
+      top: CONCENTRATION_LEGEND_TOP,
       left: all.length > 1 ? `${col * 50}%` : 0,
       orient: 'vertical' as const,
       itemGap: 8,
@@ -207,8 +218,9 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
       name: r.name,
       type: 'bar' as const,
       stack: 'share',
-      barWidth: 40,
-      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
+      barWidth: CONCENTRATION_BAR,
+      // A 2 px surface gap between segments.
+      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 2 },
       // A share under every segment; on a phone only under the wide ones
       // (the legend then gives the others').
       label: {
@@ -217,6 +229,7 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
         distance: 8,
         color: theme.text,
         fontSize: 12,
+        fontWeight: 600,
         formatter: () => formatPct(r.share_pct),
       },
       data: [r.units],
@@ -226,6 +239,11 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
 
 /** Chart width assumed until the card is measured (a full-width card on a laptop). */
 export const CONCENTRATION_WIDTH = 1000
+
+/** The bar: its top (under the bracket), its thickness, and where the legend starts. */
+const CONCENTRATION_BAR_TOP = 30
+const CONCENTRATION_BAR = 28
+const CONCENTRATION_LEGEND_TOP = 104
 
 /** On a phone, segments under this share have no label of their own. */
 const CONCENTRATION_LABEL_MIN = 15
@@ -243,7 +261,7 @@ function legendColumns(rows: ShareRow[], narrow: boolean, width = CONCENTRATION_
 
 /** Height that fits the bar, its labels and the legend rows (one or two columns). */
 export function concentrationHeight(rows: ShareRow[], narrow = false, width = CONCENTRATION_WIDTH): number {
-  return 92 + Math.max(...legendColumns(rows, narrow, width).map(c => c.length), 0) * 22 + 4
+  return CONCENTRATION_LEGEND_TOP + Math.max(...legendColumns(rows, narrow, width).map(c => c.length), 0) * 22 + 4
 }
 
 /** Units per power band, in band order (ordered categories), AC and DC told apart by colour and legend. */

@@ -126,7 +126,7 @@ describe('chart types', () => {
     expect(share.series.every(s => s.stack === 'share')).toBe(true)
     expect(share.series[0]!.itemStyle.color).toBe(DARK.categorical[0])
     expect(share.series[2]!.itemStyle.color).toBe(DARK.other)
-    expect(builderHeight(holders, 'share')).toBe(96 + 3 * 24)
+    expect(builderHeight(holders, 'share')).toBe(84 + 3 * 24)
     expect(builderHeight(holders, 'column')).toBe(360)
   })
 })

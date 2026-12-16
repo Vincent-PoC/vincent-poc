@@ -188,7 +188,7 @@ export function builderRows(data: Breakdown | undefined): BuilderRow[] {
 export function builderHeight(data: Breakdown | undefined, kind?: ChartKind): number {
   if (!data) return 360
   kind ??= defaultKind(data.by)
-  if (kind === 'share') return 96 + builderRows(data).length * 24
+  if (kind === 'share') return 84 + builderRows(data).length * 24
   if (kind !== 'bar') return 360
   return Math.max(240, builderRows(data).length * 28 + 48)
 }
@@ -329,9 +329,9 @@ function shareChart(rows: BuilderRow[], data: Breakdown, theme: ChartTheme): ECh
   const color = (i: number) => (rows[i]!.other ? theme.other : theme.categorical[i] ?? theme.other)
   const byName = new Map(rows.map(r => [r.label, r]))
   return {
-    grid: { top: 8, left: 0, right: 0, height: 40 },
+    grid: { top: 8, left: 0, right: 0, height: 28 },
     legend: {
-      top: 76,
+      top: 64,
       left: 0,
       orient: 'vertical',
       selectedMode: false,
@@ -358,9 +358,9 @@ function shareChart(rows: BuilderRow[], data: Breakdown, theme: ChartTheme): ECh
       name: r.label,
       type: 'bar' as const,
       stack: 'share',
-      barWidth: 40,
-      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 1 },
-      label: { show: r.share_pct >= 10, position: 'bottom' as const, color: theme.text, fontSize: 12, formatter: () => formatPct(r.share_pct) },
+      barWidth: 28,
+      itemStyle: { color: color(i), borderRadius: radius(i), borderColor: theme.surface, borderWidth: 2 },
+      label: { show: r.share_pct >= 10, position: 'bottom' as const, color: theme.text, fontSize: 12, fontWeight: 600, formatter: () => formatPct(r.share_pct) },
       data: [r.value],
     })),
   }
