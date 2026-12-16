@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { goToAdminPage, logOut } from './account'
 
 // CloudOps page. Needs the seeded admin (E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD)
 // and the stack's ingest token (E2E_OPS_TOKEN = OPS_INGEST_TOKEN); CI sets
@@ -36,7 +37,9 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await page.getByLabel('Password', { exact: true }).fill(password!)
   await page.getByRole('button', { name: 'Log in' }).click()
 
-  await page.getByRole('navigation').getByRole('link', { name: 'Ops' }).click()
+  // Admin pages are in the account menu; the main nav keeps the public pages only.
+  await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Ops' })).toHaveCount(0)
+  await goToAdminPage(page, 'Ops')
   await expect(page.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
   await expect(page.getByTestId('ops-runs')).toContainText('run #900002')
 
@@ -94,6 +97,6 @@ test('the admin sees the latest CI reports on the Ops page', async ({ page, requ
   await expect(page.getByTestId('ask-status-off')).toContainText('AI_API_KEY')
   await expect(report).toContainText('Email is not set up on this server')
 
-  await page.getByRole('button', { name: 'Log out' }).click()
-  await expect(page.getByRole('navigation').getByRole('link', { name: 'Ops' })).toHaveCount(0)
+  await logOut(page)
+  await expect(page.getByTestId('account-menu')).toHaveCount(0)
 })
