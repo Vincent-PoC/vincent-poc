@@ -370,8 +370,9 @@ const columns: TableColumn<ImportRun>[] = [
           </p>
         </template>
 
+        <!-- One row: a low drop area (icon and text side by side) with the button beside it. -->
         <form
-          class="space-y-4"
+          class="flex flex-col gap-3 sm:flex-row sm:items-start"
           @submit.prevent="upload"
         >
           <UFileUpload
@@ -382,10 +383,12 @@ const columns: TableColumn<ImportRun>[] = [
             icon="i-lucide-file-spreadsheet"
             layout="list"
             :disabled="uploading"
-            class="w-full"
+            class="w-full sm:flex-1"
+            :ui="{ base: 'px-3 py-1.5', avatar: 'size-7', wrapper: 'flex-row flex-wrap justify-start gap-x-2 gap-y-0 px-0 py-0 text-start', label: 'mt-0', description: 'mt-0' }"
             aria-label="Excel or CSV file"
           />
           <UButton
+            class="shrink-0 sm:mt-0.5"
             type="submit"
             icon="i-lucide-upload"
             :loading="uploading"
