@@ -17,7 +17,7 @@ export const AUDIT_ACTIONS: Record<AuditActionCode, { label: string, icon: strin
   'import.row_edited': { label: 'Row corrected', icon: 'i-lucide-pencil', color: 'warning' },
   'import.row_excluded': { label: 'Row left out', icon: 'i-lucide-eye-off', color: 'warning' },
   'import.row_added': { label: 'Row added', icon: 'i-lucide-plus', color: 'warning' },
-  'import.edit_started': { label: 'Live data opened for editing', icon: 'i-lucide-file-pen', color: 'warning' },
+  'import.edit_started': { label: 'Live data opened for an update', icon: 'i-lucide-file-pen', color: 'warning' },
   'ops.digest_sent': { label: 'Ops report emailed', icon: 'i-lucide-mail', color: 'neutral' },
   'ops.load_test_started': { label: 'Load test started', icon: 'i-lucide-gauge', color: 'primary' },
   'user.created': { label: 'Admin added', icon: 'i-lucide-user-plus', color: 'primary' },

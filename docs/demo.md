@@ -105,7 +105,7 @@
    > "A new export never goes live on its own. The admin sees what changed, and anything suspicious — a state disappearing, a big drop — is flagged before it can replace the data."
 3. 点 **Discard**。公开窗口刷新：数字没变。
 4. （可选）再上传一次完整 Excel：会被拒绝，"identical to the live import"。
-5. （可选）点 **Edit the live data**：打开线上数据的一份副本，可以搜任何一行来更正、排除或新增一行，确认后才生效。示范完点 **Discard**。
+5. （可选）在 **Update the live data** 点 **Start an update**：打开线上数据的一份副本，可以搜任何一行来更正、排除或新增一行，确认后才生效。示范完点 **Discard**。
    > "Corrections are kept with the reason, and applied again to the next official export as long as that row has not changed."
 6. 从头像菜单打开 **Audit log**：刚才的登录、上传、丢弃都在，有时间和 IP。
 7. 从头像菜单打开 **Ops**：测试数量、后端覆盖率、每晚压测的 p95、安全扫描、staging 和 production 的健康状态，全部来自 CI。往下是：
@@ -138,7 +138,7 @@
 | 站点和执照为什么不一样？ | 站点 = 去掉完全重复后的行（2,513）；执照 = 不同的执照号（2,488）。有 50 行共用执照号，都保留 |
 | Health Score 怎么算？ | 原始行里没有未解决问题的比例。导入时已修正的问题不扣分 |
 | ST 发了新的导出怎么办？ | admin 上传 → 预览和比对 → 有警告时要确认 → 生效；错了可以回滚一步。每一步都记进 Audit log。第 7 段就是在示范这个 |
-| admin 能不能直接改数据？ | 能，但都走同一个预览：在导入预览里更正、排除或新增一行（要写理由），或用「Edit the live data」改线上数据，确认后才生效，每一步记进 Audit log。下一次上传官方导出时，原始值没变的行会自动重新套用这些更正；官方改了的行以官方为准，并列出没套用的 |
+| admin 能不能直接改数据？ | 能，但都走同一个预览：在导入预览里更正、排除或新增一行（要写理由），或用「Update the live data」改线上数据，确认后才生效，每一步记进 Audit log。下一次上传官方导出时，原始值没变的行会自动重新套用这些更正；官方改了的行以官方为准，并列出没套用的 |
 | 能承受多少流量？ | 本机 200 并发 p95 37 ms、300 并发突增也没有错误。每晚在 GitHub runner 上跑 80 / 120 并发（runner 只有 2 核，跑 200 会排队变慢但不出错），结果都在 Ops 页 |
 | 安全怎么做？ | 公开接口只读、限流 120 次/分钟、CORS 只允许自己的前端；admin 用 Sanctum token（8 小时）、登录限 5 次/分钟；CI 用另一个只能写报告的 token；每个 PR 和每晚扫镜像（Trivy）、依赖（`composer audit`、Dependabot）、密钥（Gitleaks）；密钥只放在 Railway / GitHub / Cloudflare |
 | 为什么选 Railway / Cloudflare / Supabase？ | 都不用绑信用卡，免费额度够用，staging 和 production 各一套也只要每月 1–2 美元。都是容器和静态文件，要换云就用 `infra/cloudrun/` |
