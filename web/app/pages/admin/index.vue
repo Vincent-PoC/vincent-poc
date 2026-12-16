@@ -377,6 +377,18 @@ const columns: TableColumn<ImportRun>[] = [
           </p>
         </template>
 
+        <URadioGroup
+          v-if="historyMeta.live_id"
+          v-model="mode"
+          :items="MODES"
+          :disabled="uploading"
+          class="mb-4"
+          legend="How the file is used"
+          orientation="horizontal"
+          variant="card"
+          :ui="{ fieldset: 'flex-col sm:flex-row', item: 'flex-1' }"
+          data-testid="import-mode"
+        />
         <!-- One row: a low drop area (icon and text side by side) with the button beside it. -->
         <form
           class="flex flex-col gap-3 sm:flex-row sm:items-start"
@@ -404,18 +416,6 @@ const columns: TableColumn<ImportRun>[] = [
             {{ uploading ? 'Checking…' : 'Upload and check' }}
           </UButton>
         </form>
-        <URadioGroup
-          v-if="historyMeta.live_id"
-          v-model="mode"
-          :items="MODES"
-          :disabled="uploading"
-          class="mt-4"
-          legend="How the file is used"
-          orientation="horizontal"
-          variant="card"
-          :ui="{ fieldset: 'flex-col sm:flex-row', item: 'flex-1' }"
-          data-testid="import-mode"
-        />
 
         <div
           v-if="historyMeta.live_id"

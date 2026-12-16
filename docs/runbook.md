@@ -88,6 +88,7 @@ the Data management page shows how it differs from the live data. Only **Import 
 | --- | --- | --- |
 | Upload refused: missing columns / no data rows | Not the licence export, or its columns changed | Check it is the Looker Studio export. If the source renamed columns, the importer's column map (`api/app/Import/`) needs a change |
 | Upload refused: same file as the live import | Nothing new to import | Nothing |
+| A licence ST withdrew is still on the pages after an upload | The upload was merged (the default): live licences the file does not have are kept | Upload the full export again with **Replace the live data**, or **Leave out** the licence in the review |
 | Warnings in the review (rows, units or MW down more than 10 %, more than 5 % of licences gone, a state at 0 units, health score down 5+ points) | The export may be partial or wrong | Compare with the source. **Discard** if it is wrong; **Import anyway** only if the drop is real |
 | Licences with issues in the review (filter **Needs attention**) (spec unreadable, kW mismatch, invalid period, shared licence no.) | The rules flagged them | Optional: **Correct** the values as they should read, or **Leave out** with a reason. Only for this import; tell ST if the source is wrong |
 | "Another import action is running" (409) | Someone else, or another tab, is importing or confirming | Wait a minute and reload the Data management page |

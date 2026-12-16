@@ -97,7 +97,7 @@
 
 切到 **admin 窗口**（已登录）。admin 页面接在主导航的公开页面后面（竖线后的 Data management、Ops、Audit log、Users），右上角的**头像菜单**里是账号信息和 Log out。
 
-1. **Data management** 页 → 上传 `demo-next-export.xlsx`。
+1. **Data management** 页 → 选 **Replace the live data**（这是完整的导出；默认的 Merge 会保留文件里没有的执照，Perlis 就不会消失）→ 上传 `demo-next-export.xlsx`。
 2. 预览会显示：
    - 站点 2,513 → 2,511、执照 2,488 → 2,486、台数 6,087 → 6,085、装机 208.26 → 208.14 MW、Health Score 92.5 → 92.4
    - **警告：No charging units in the new file for: Perlis**
