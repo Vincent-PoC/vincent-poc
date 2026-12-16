@@ -78,6 +78,12 @@ const review = ref<ImportRunDetail | null>(null)
 const acting = ref(false)
 const actionError = ref('')
 const outcome = ref<{ title: string, description: string } | null>(null)
+// With live data: merge the file into it (default) or replace it.
+const mode = ref<'merge' | 'replace'>('merge')
+const MODES = [
+  { value: 'merge', label: 'Merge into the live data', description: 'Licences in the file are added or updated; live licences the file does not have are kept. For a partial export.' },
+  { value: 'replace', label: 'Replace the live data', description: 'The file becomes the whole register; licences it does not have are removed. For a full export.' },
+]
 
 async function upload() {
   if (!file.value) return
@@ -89,6 +95,7 @@ async function upload() {
   try {
     const body = new FormData()
     body.append('file', file.value)
+    if (historyMeta.value.live_id) body.append('mode', mode.value)
     review.value = (await request<{ data: ImportRunDetail }>('/api/admin/imports', { method: 'POST', body })).data
     file.value = null
   }
@@ -370,6 +377,18 @@ const columns: TableColumn<ImportRun>[] = [
           </p>
         </template>
 
+        <URadioGroup
+          v-if="historyMeta.live_id"
+          v-model="mode"
+          :items="MODES"
+          :disabled="uploading"
+          class="mb-4"
+          legend="How the file is used"
+          orientation="horizontal"
+          variant="card"
+          :ui="{ fieldset: 'flex-col sm:flex-row', item: 'flex-1' }"
+          data-testid="import-mode"
+        />
         <!-- One row: a low drop area (icon and text side by side) with the button beside it. -->
         <form
           class="flex flex-col gap-3 sm:flex-row sm:items-start"

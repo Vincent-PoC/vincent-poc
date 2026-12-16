@@ -129,7 +129,10 @@ batch is marked `failed` and the current data stays.
 From the browser (Data management page) an upload is checked first: the file is staged (`pending`),
 compared with the live data (headline numbers, units per state, licences added, removed and
 changed, and warnings when it looks wrong), and only replaces the data once the admin confirms
-it. A file identical to the live import is refused. The last 5 confirmed imports are kept, with
+it. Once there is live data the admin chooses how the file is used: **Merge into the live data**
+(the default: licences in the file are added or replace the live entries of the same licence
+number, live licences the file does not have are kept, with their fixes) or **Replace the live
+data** (the file is the whole register; licences it does not have are removed). A file identical to the live import is refused. The last 5 confirmed imports are kept, with
 their original Excel file (stored in the database, `import_files`): the admin can download each
 file again and roll back to any of them. Each import's rows are in `site_rows`; `sites` is a view of the live
 import (the latest `completed` one), so every read query sees only the live data. A column added

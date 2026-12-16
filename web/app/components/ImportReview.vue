@@ -139,6 +139,15 @@ const lists = computed(() => {
       />
 
       <UAlert
+        v-if="run.merge"
+        color="info"
+        variant="subtle"
+        icon="i-lucide-git-merge"
+        data-testid="merge-kept"
+        :title="`Merged into the live data: ${formatInt(run.merge.kept_licences)} ${run.merge.kept_licences === 1 ? 'licence' : 'licences'} not in this file kept`"
+        :description="`They stay as they are in import #${run.merge.from_import}, with their corrections and left-out entries. Licences in the file replace the live entries of the same licence number. To remove a licence, leave it out below.`"
+      />
+      <UAlert
         v-if="carried?.applied.length"
         color="info"
         variant="subtle"

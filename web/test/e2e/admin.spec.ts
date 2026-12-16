@@ -18,8 +18,8 @@ const fixtureExport = fileURLToPath(new URL('../../../api/tests/Fixtures/evcs-fi
 
 test('admin logs in, reviews a new export, imports it, rolls back and logs out', async ({ page }) => {
   test.skip(!email || !password, 'E2E_ADMIN_EMAIL / E2E_ADMIN_PASSWORD not set')
-  // Three uploads and an edit of the live data, each read and checked by the API.
-  test.setTimeout(120_000)
+  // Four uploads and an edit of the live data, each read and checked by the API.
+  test.setTimeout(150_000)
 
   await page.goto('/')
   await expect(page.getByTestId('account-menu')).toHaveCount(0)
@@ -50,11 +50,20 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   expect(await adminPagesInNav(page)).toContain('Data management')
   await expect(page.getByRole('link', { name: 'Log in' })).toHaveCount(0)
 
-  // Upload: the file is checked and compared, nothing is live yet.
+  // Upload, merged into the live data by default: the licence the file does not have is kept.
+  await expect(page.getByRole('radio', { name: /Merge into the live data/ })).toBeChecked()
   await page.locator('input[type="file"]').setInputFiles(nextExport)
   await page.getByRole('button', { name: 'Upload and check' }).click()
   const review = page.getByTestId('import-review')
   await expect(review).toContainText('evcs-fixture-next.xlsx', { timeout: 60_000 })
+  await expect(page.getByTestId('merge-kept')).toContainText(/[\d,]+ licences? not in this file kept/)
+  await expect(page.getByTestId('review-licences')).toContainText(/\b0 no longer in the file/)
+
+  // Replacing the live data instead: the file is checked and compared, nothing is live yet.
+  await page.getByRole('radio', { name: /Replace the live data/ }).check()
+  await page.locator('input[type="file"]').setInputFiles(nextExport)
+  await page.getByRole('button', { name: 'Upload and check' }).click()
+  await expect(page.getByTestId('merge-kept')).toHaveCount(0, { timeout: 60_000 })
   await expect(page.getByTestId('import-warnings')).toContainText('not in the new file')
   await expect(page.getByTestId('review-licences')).toContainText(/[\d,]+ no longer in the file/)
   await expect(page.getByTestId('review-totals')).toContainText('Charging units')

@@ -17,19 +17,25 @@ use Illuminate\Support\Facades\DB;
  * Rows an admin added are added again, as they are now (with any correction),
  * unless the new export brings their licence number while the live export did
  * not: the Energy Commission's row then stands instead.
+ *
+ * When an upload is merged into the live data, only the licences in the file
+ * are carried this way: the others are kept as they are, fixes and all
+ * (LicenceImporter::keepLive).
  */
 final class CarriedFixes
 {
     /**
      * What was carried; null when the live import has nothing to carry.
      *
+     * @param  list<string>|null  $onlyLicences  when merging: the licence numbers in the file; fixes of other licences are left alone
      * @return array{from_import: int, applied: list<array<string, mixed>>, not_applied: list<array<string, mixed>>}|null
      */
-    public static function apply(ImportBatch $batch, ?ImportBatch $live): ?array
+    public static function apply(ImportBatch $batch, ?ImportBatch $live, ?array $onlyLicences = null): ?array
     {
         if ($live === null) {
             return null;
         }
+        $only = $onlyLicences === null ? null : array_flip($onlyLicences);
 
         $fixes = DB::table('import_issues')->where('import_id', $live->id)
             ->whereIn('code', [IssueCode::ManualFix->value, IssueCode::RowExcluded->value, IssueCode::RowAdded->value])
@@ -55,6 +61,13 @@ final class CarriedFixes
             }
             $context = (array) json_decode((string) $fix->context, true);
             $excluded = $fix->code === IssueCode::RowExcluded->value;
+            if ($only !== null) {
+                $licence = $excluded ? (string) ($context['licence_no'] ?? '')
+                    : (string) DB::table('site_rows')->where('import_id', $live->id)->where('source_row', $fix->source_row)->value('licence_no');
+                if (! isset($only[$licence])) {
+                    continue; // kept with the live data, fix included
+                }
+            }
             $about = [
                 'kind' => $excluded ? 'excluded' : 'corrected',
                 'licence_no' => $excluded ? ($context['licence_no'] ?? '') : ($context['fields']['licence_no']['from'] ?? self::liveLicence($live->id, (int) $fix->source_row)),
@@ -82,7 +95,7 @@ final class CarriedFixes
             }
         }
 
-        [$applied, $notApplied] = self::addAgain($batch, $live, $additions->all(), $applied, $notApplied);
+        [$applied, $notApplied] = self::addAgain($batch, $live, $additions->all(), $applied, $notApplied, $only);
 
         return ['from_import' => $live->id, 'applied' => $applied, 'not_applied' => $notApplied];
     }
@@ -91,9 +104,10 @@ final class CarriedFixes
      * @param  list<object>  $additions  the live import's row_added issues
      * @param  list<array<string, mixed>>  $applied
      * @param  list<array<string, mixed>>  $notApplied
+     * @param  array<string, int>|null  $only  when merging: the licence numbers in the file
      * @return array{list<array<string, mixed>>, list<array<string, mixed>>}
      */
-    private static function addAgain(ImportBatch $batch, ImportBatch $live, array $additions, array $applied, array $notApplied): array
+    private static function addAgain(ImportBatch $batch, ImportBatch $live, array $additions, array $applied, array $notApplied, ?array $only = null): array
     {
         if ($additions === []) {
             return [$applied, $notApplied];
@@ -105,8 +119,8 @@ final class CarriedFixes
 
         foreach ($additions as $fix) {
             $row = DB::table('site_rows')->where('import_id', $live->id)->where('source_row', $fix->source_row)->first();
-            if ($row === null) {
-                continue;
+            if ($row === null || ($only !== null && ! isset($only[$row->licence_no]))) {
+                continue; // when merging, a licence not in the file is kept with the live data
             }
             $why = (string) (((array) json_decode((string) $fix->context, true))['reason'] ?? '');
             $about = ['kind' => 'added', 'licence_no' => (string) $row->licence_no, 'why' => $why];

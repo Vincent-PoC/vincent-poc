@@ -208,6 +208,8 @@ export interface ImportRun {
   carried_fixes?: CarriedFixes | null
   /** An edit of the live data: the import it was made from. Null for an uploaded file. */
   edit_of?: number | null
+  /** Set when an upload was merged into the live data: the live licences the file does not have were kept. */
+  merge?: { from_import: number, kept_licences: number, kept_rows: number } | null
 }
 
 export interface CarriedFix {

@@ -58,6 +58,7 @@ final class Audit
             'rows_imported' => $batch->rows_imported,
             'health_score' => $batch->health_score === null ? null : (float) $batch->health_score,
             'warnings' => $batch->comparison === null ? null : count($batch->comparison['warnings'] ?? []),
+            'kept_licences' => $batch->merge['kept_licences'] ?? null,
         ], fn (mixed $value): bool => $value !== null);
     }
 }
