@@ -9,10 +9,19 @@ import { escapeHtml, formatDateTime, formatInt } from '~/utils/format'
 /** k6 thresholds the load test enforces: p95 under this is the target. */
 export const P95_TARGET_MS = 500
 
-export const STATUS_UI: Record<OpsStatus, { label: string, icon: string, color: 'success' | 'error' | 'neutral' }> = {
+export const STATUS_UI: Record<OpsStatus, { label: string, icon: string, color: 'success' | 'error' | 'neutral' | 'warning' }> = {
   pass: { label: 'Passed', icon: 'i-lucide-circle-check', color: 'success' },
   fail: { label: 'Failed', icon: 'i-lucide-circle-x', color: 'error' },
   skip: { label: 'Not run', icon: 'i-lucide-circle-minus', color: 'neutral' },
+  running: { label: 'Running', icon: 'i-lucide-loader-circle', color: 'warning' },
+}
+
+/** A GitHub Actions run as an Ops status: running until it completes, then its conclusion. */
+export function runStatus(run: { status: string, conclusion: string | null }): OpsStatus {
+  if (run.status !== 'completed') return 'running'
+  if (run.conclusion === 'success') return 'pass'
+  if (run.conclusion === 'failure' || run.conclusion === 'timed_out') return 'fail'
+  return 'skip'
 }
 
 export function suiteStatus(suite: OpsSuite | null | undefined): OpsStatus {

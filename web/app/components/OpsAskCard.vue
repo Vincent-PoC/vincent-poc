@@ -17,17 +17,44 @@ onMounted(async () => {
     error.value = apiErrorMessage(e)
   }
 })
+
+const stats = computed(() => {
+  const s = status.value
+  if (!s?.enabled) return []
+  const pct = s.daily_limit > 0 ? Math.round((s.used_today / s.daily_limit) * 100) : 0
+  return [
+    { label: 'Model', value: s.model ?? '—', detail: 'AI_MODEL on Railway' },
+    { label: 'Requests today', value: `${formatInt(s.used_today)} / ${formatInt(s.daily_limit)}`, detail: `${pct} % of the daily limit (AI_DAILY_LIMIT)` },
+    { label: 'Left today', value: formatInt(s.remaining_today), detail: 'Resets at midnight, Malaysia time' },
+  ]
+})
 </script>
 
 <template>
   <UCard data-testid="ops-ask">
     <template #header>
-      <h2 class="font-semibold text-highlighted">
-        Ask the data (AI)
-      </h2>
-      <p class="text-sm text-muted">
-        The public Ask page. Each question uses up to 3 model requests; answers to a repeated question come from the cache.
-      </p>
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2
+            id="ops-ask-title"
+            class="font-semibold text-highlighted"
+          >
+            Ask the data (AI)
+          </h2>
+          <p class="text-sm text-muted">
+            The public Ask page. Each question uses up to 3 model requests; answers to a repeated question come from the cache.
+          </p>
+        </div>
+        <UBadge
+          v-if="status"
+          :color="status.enabled ? 'success' : 'neutral'"
+          variant="subtle"
+          :icon="status.enabled ? 'i-lucide-circle-check' : 'i-lucide-circle-minus'"
+          :label="status.enabled ? 'On' : 'Off'"
+          class="shrink-0"
+          data-testid="ask-status-badge"
+        />
+      </div>
     </template>
 
     <UAlert
@@ -49,30 +76,21 @@ onMounted(async () => {
     />
     <dl
       v-else-if="status"
-      class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"
+      class="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3"
     >
-      <div>
-        <dt class="text-muted">
-          Model
+      <div
+        v-for="stat in stats"
+        :key="stat.label"
+        data-testid="ask-stat"
+      >
+        <dt class="text-sm text-muted">
+          {{ stat.label }}
         </dt>
-        <dd class="text-highlighted">
-          {{ status.model }}
+        <dd class="text-lg font-semibold text-highlighted">
+          {{ stat.value }}
         </dd>
-      </div>
-      <div>
-        <dt class="text-muted">
-          Requests today
-        </dt>
-        <dd class="text-highlighted tabular-nums">
-          {{ formatInt(status.used_today) }} / {{ formatInt(status.daily_limit) }}
-        </dd>
-      </div>
-      <div>
-        <dt class="text-muted">
-          Left today
-        </dt>
-        <dd class="text-highlighted tabular-nums">
-          {{ formatInt(status.remaining_today) }}
+        <dd class="text-xs text-muted">
+          {{ stat.detail }}
         </dd>
       </div>
     </dl>
