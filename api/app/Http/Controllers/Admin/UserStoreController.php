@@ -13,9 +13,9 @@ use Illuminate\Validation\Rule;
 class UserStoreController extends Controller
 {
     /**
-     * Adds an admin account with an initial password, which the main admin
-     * hands over, and the admin pages it may use (Import and Audit log unless
-     * chosen otherwise).
+     * Adds an admin account with an initial password, which the admin adding
+     * it hands over, and the admin pages it may use (Data management unless
+     * chosen otherwise). One can only give the pages one has.
      */
     public function __invoke(Request $request): JsonResponse
     {
@@ -29,13 +29,17 @@ class UserStoreController extends Controller
 
         /** @var User $owner */
         $owner = $request->user();
+        $requested = array_values(array_unique($data['permissions'] ?? User::DEFAULT_PAGES));
+        if (array_diff($requested, $owner->pages()) !== []) {
+            return response()->json(['message' => 'You can only give pages you can open yourself.'], 422);
+        }
 
         $user = User::create([
             'name' => $data['name'],
             'email' => mb_strtolower($data['email']),
             'password' => $data['password'],
             'role' => User::ROLE_ADMIN,
-            'permissions' => array_values(array_unique($data['permissions'] ?? User::DEFAULT_PAGES)),
+            'permissions' => $owner->grant($requested),
         ]);
 
         Audit::record(AuditAction::UserCreated, $owner, target: $user->email, details: ['name' => $user->name, 'pages' => implode(', ', $user->pages()) ?: 'none']);
