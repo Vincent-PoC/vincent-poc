@@ -85,14 +85,10 @@ function showRule(code: FlagCode) {
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        Data Quality
-      </h1>
-      <p class="mt-1 text-muted">
-        What the import found in the licence export, what it fixed, and what is still flagged.
-      </p>
-    </div>
+    <PageHeader
+      title="Data Quality"
+      description="What the import found in the licence export, what it fixed, and what is still flagged."
+    />
 
     <UAlert
       v-if="summary.error.value || issues.error.value"
@@ -115,7 +111,7 @@ function showRule(code: FlagCode) {
     <template v-if="dq && totals && hasData">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
+        class="reveal-stagger grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
       >
         <KpiTile
           icon="i-lucide-heart-pulse"

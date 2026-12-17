@@ -177,7 +177,7 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
   return {
     grid: { top: CONCENTRATION_BAR_TOP, left: 0, right: 0, height: CONCENTRATION_BAR },
     // A hairline between the bar (with its labels) and the legend under it.
-    graphic: [...bracket, { type: 'rect', left: 0, top: CONCENTRATION_LEGEND_TOP - 14, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
+    graphic: [...bracket, { type: 'rect', left: 0, top: CONCENTRATION_LEGEND_TOP - CONCENTRATION_LEGEND_GAP, silent: true, shape: { width: 4000, height: 1 }, style: { fill: theme.grid } }],
     // One row per holder: units first (a fixed column), then the name, cut to
     // what is left of the column. Wide cards split the rows into two columns.
     legend: columns.map((names, col, all) => ({
@@ -244,7 +244,14 @@ export const CONCENTRATION_WIDTH = 1000
 /** The bar: its top (under the bracket), its thickness, and where the legend starts. */
 const CONCENTRATION_BAR_TOP = 30
 const CONCENTRATION_BAR = 28
-const CONCENTRATION_LEGEND_TOP = 104
+const CONCENTRATION_LEGEND_TOP = 118
+
+/**
+ * From the hairline down to the legend: as much as there is under the legend
+ * (the rest of the chart's height and the card's padding), so the legend sits
+ * evenly between the two lines.
+ */
+const CONCENTRATION_LEGEND_GAP = 31
 
 /** On a phone, segments under this share have no label of their own. */
 const CONCENTRATION_LABEL_MIN = 15

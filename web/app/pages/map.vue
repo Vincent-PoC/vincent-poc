@@ -78,14 +78,10 @@ const columns: TableColumn<StateTotals>[] = [
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        Map
-      </h1>
-      <p class="mt-1 text-muted">
-        Charging infrastructure by state. Click a state for its own page, and to compare it with another.
-      </p>
-    </div>
+    <PageHeader
+      title="Map"
+      description="Charging infrastructure by state. Click a state for its own page, and to compare it with another."
+    />
 
     <UAlert
       v-if="states.error.value || outline.error.value"

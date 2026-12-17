@@ -24,13 +24,13 @@ withDefaults(defineProps<{
       </p>
       <span
         v-if="icon"
-        class="flex shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary"
-        :class="size === 'lg' ? 'size-7 sm:size-9' : 'size-7'"
+        class="flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        :class="size === 'lg' ? 'size-9 sm:size-12' : 'size-9'"
         aria-hidden="true"
       >
         <UIcon
           :name="icon"
-          :class="size === 'lg' ? 'size-4 sm:size-5' : 'size-4'"
+          :class="size === 'lg' ? 'size-5 sm:size-6' : 'size-5'"
         />
       </span>
     </div>

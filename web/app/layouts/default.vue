@@ -245,7 +245,7 @@ watch(navLinks, showActiveTab)
       </UContainer>
     </div>
 
-    <main class="flex-1 min-h-[calc(100dvh-3.5rem)]">
+    <main class="page-reveal flex-1 min-h-[calc(100dvh-3.5rem)]">
       <slot />
     </main>
 
