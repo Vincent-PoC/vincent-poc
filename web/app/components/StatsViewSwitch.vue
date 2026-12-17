@@ -16,7 +16,11 @@ const options: { value: StatsView, label: string, short: string }[] = [
     class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
     data-testid="stats-view"
   >
-    <span class="text-muted">Totals:</span>
+    <UIcon
+      name="i-lucide-calculator"
+      class="size-4 shrink-0 text-muted"
+      aria-hidden="true"
+    />
     <div
       role="radiogroup"
       aria-label="Which rows the totals count"
