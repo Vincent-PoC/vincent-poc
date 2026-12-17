@@ -125,26 +125,23 @@ watch(filters, () => {
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-semibold text-highlighted">
-          Sites
-        </h1>
-        <p class="mt-1 text-muted">
-          Every licensed charging site, with the cleaning flags raised during import.
-        </p>
-      </div>
-      <UButton
-        :to="exportHref"
-        external
-        icon="i-lucide-download"
-        color="neutral"
-        variant="outline"
-        :disabled="!hasData || meta?.total === 0"
-      >
-        Export CSV
-      </UButton>
-    </div>
+    <PageHeader
+      title="Sites"
+      description="Every licensed charging site, with the cleaning flags raised during import."
+    >
+      <template #actions>
+        <UButton
+          :to="exportHref"
+          external
+          icon="i-lucide-download"
+          color="neutral"
+          variant="outline"
+          :disabled="!hasData || meta?.total === 0"
+        >
+          Export CSV
+        </UButton>
+      </template>
+    </PageHeader>
 
     <UAlert
       v-if="sites.error.value || options.error.value"

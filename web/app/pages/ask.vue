@@ -74,14 +74,10 @@ function newConversation() {
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div class="rounded-xl border border-default bg-gradient-to-r from-green-600/10 to-teal-700/10 p-5">
-      <h1 class="text-2xl font-bold text-highlighted sm:text-3xl">
-        Ask the data
-      </h1>
-      <p class="mt-1 text-muted">
-        Ask about the licensed EV chargers in plain language, in English or Malay. An AI looks up the dashboard's own figures and answers; the figures it used are listed under the answer.
-      </p>
-    </div>
+    <PageHeader
+      title="Ask the data"
+      description="Ask about the licensed EV chargers in plain language, in English or Malay. An AI looks up the dashboard's own figures and answers; the figures it used are listed under the answer."
+    />
 
     <div
       v-if="turns.length"

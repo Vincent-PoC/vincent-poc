@@ -97,14 +97,10 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div class="rounded-xl bg-gradient-to-r from-primary/15 via-primary/5 to-transparent px-5 py-5 ring ring-primary/15">
-      <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
-        EV charging licensees in Malaysia
-      </h1>
-      <p class="mt-1 text-muted">
-        Where the chargers are, who builds them, and how much of it is fast (DC) charging.
-      </p>
-    </div>
+    <PageHeader
+      title="EV charging licensees in Malaysia"
+      description="Where the chargers are, who builds them, and how much of it is fast (DC) charging."
+    />
 
     <UAlert
       v-if="failed"
@@ -127,7 +123,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
     <template v-if="kpis && hasData">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-6 xl:grid-cols-12"
+        class="reveal-stagger grid grid-cols-2 gap-4 md:grid-cols-6 xl:grid-cols-12"
       >
         <KpiTile
           class="col-span-2 xl:col-span-4"

@@ -90,14 +90,10 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        Charts
-      </h1>
-      <p class="mt-1 text-muted">
-        Pick what to count and how to group it. The link in the address bar keeps your chart.
-      </p>
-    </div>
+    <PageHeader
+      title="Charts"
+      description="Pick what to count and how to group it. The link in the address bar keeps your chart."
+    />
 
     <div
       class="flex flex-wrap items-center gap-2"

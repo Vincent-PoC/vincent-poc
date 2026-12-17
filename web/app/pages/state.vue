@@ -103,16 +103,11 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
   <UContainer class="py-6 space-y-5">
     <UBreadcrumb :items="[{ label: 'Map', to: '/map', icon: 'i-lucide-map' }, { label: current ? titleCase(current.state) : 'State' }]" />
 
-    <div class="rounded-xl border border-default bg-gradient-to-r from-green-600/10 to-teal-700/10 p-5">
-      <div class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="text-2xl font-bold text-highlighted sm:text-3xl">
-            {{ current ? titleCase(current.state) : 'Choose a state' }}
-          </h1>
-          <p class="mt-1 text-muted">
-            EV charging licences in one state or federal territory, and how it compares.
-          </p>
-        </div>
+    <PageHeader
+      :title="current ? titleCase(current.state) : 'Choose a state'"
+      description="EV charging licences in one state or federal territory, and how it compares."
+    >
+      <template #actions>
         <div
           class="flex flex-wrap items-center gap-2"
           role="group"
@@ -141,8 +136,8 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
             </template>
           </USelect>
         </div>
-      </div>
-    </div>
+      </template>
+    </PageHeader>
 
     <UAlert
       v-if="notFound"
@@ -163,7 +158,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
     <template v-if="current">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
+        class="reveal-stagger grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
       >
         <KpiTile
           icon="i-lucide-plug-zap"

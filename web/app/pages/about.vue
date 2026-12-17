@@ -38,20 +38,17 @@ const FAQ: { q: string, a: string }[] = [
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div class="rounded-xl border border-default bg-gradient-to-r from-green-600/10 to-teal-700/10 p-5">
-      <h1 class="text-2xl font-bold text-highlighted sm:text-3xl">
-        About this data
-      </h1>
-      <p class="mt-1 text-muted">
-        Where the numbers come from, what each one means, and what they leave out.
-      </p>
+    <PageHeader
+      title="About this data"
+      description="Where the numbers come from, what each one means, and what they leave out."
+    >
       <p
         class="mt-3 text-sm text-highlighted"
         data-testid="about-as-of"
       >
         Data as of {{ importedAt ? formatDate(importedAt) : '—' }}.
       </p>
-    </div>
+    </PageHeader>
 
     <UCard
       as="section"

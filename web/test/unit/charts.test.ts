@@ -131,9 +131,9 @@ describe('concentration', () => {
     // Names are cut to their column, so they never reach the next one.
     expect(wide[0]!.textStyle.width).toBe(500 - 15 - 16)
     expect(phone[0]!.textStyle.width).toBe(350 - 15 - 16)
-    expect(concentrationHeight(rows)).toBe(104 + 3 * 22 + 4)
-    expect(concentrationHeight(rows, false, 600)).toBe(104 + 6 * 22 + 4)
-    expect(concentrationHeight(rows, true)).toBe(104 + 6 * 22 + 4)
+    expect(concentrationHeight(rows)).toBe(118 + 3 * 22 + 4)
+    expect(concentrationHeight(rows, false, 600)).toBe(118 + 6 * 22 + 4)
+    expect(concentrationHeight(rows, true)).toBe(118 + 6 * 22 + 4)
   })
 })
 
