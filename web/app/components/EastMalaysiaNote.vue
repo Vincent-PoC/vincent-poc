@@ -13,8 +13,13 @@
   >
     <h2
       id="east-malaysia-heading"
-      class="text-base font-semibold text-highlighted"
+      class="flex items-center gap-2 text-base font-semibold text-highlighted"
     >
+      <UIcon
+        name="i-lucide-map-pin-off"
+        class="size-5 shrink-0 text-primary"
+        aria-hidden="true"
+      />
       Why are Sabah and Sarawak not here?
     </h2>
     <p class="mt-2 text-sm text-muted">

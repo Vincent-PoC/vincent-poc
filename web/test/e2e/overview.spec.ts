@@ -14,8 +14,11 @@ test('overview shows the key figures, four charts and the data notes', async ({ 
 
   const kpis = page.getByTestId('kpi')
   await expect(kpis).toHaveCount(7)
+  // Two rows: the three headline figures, then four more.
   await expect(kpis.first()).toContainText(/Charging units\s*[\d,]+/)
-  await expect(kpis.nth(1)).toContainText(/Charging bays\s*[\d,]+/)
+  await expect(kpis.nth(1)).toContainText(/Installed capacity\s*[\d.]+ MW/)
+  await expect(kpis.nth(2)).toContainText(/Sites\s*[\d,]+/)
+  await expect(kpis.nth(3)).toContainText(/Charging bays\s*[\d,]+/)
 
   // Key findings: plain sentences worked out from the data, each with a link.
   const findings = page.getByTestId('key-findings').getByTestId('finding')

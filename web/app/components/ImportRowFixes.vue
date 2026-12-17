@@ -290,11 +290,11 @@ const editable = computed(() => meta.value?.editable ?? false)
             {{ titleCase(entry.site.state) }}, {{ titleCase(entry.site.district) }} ·
             AC {{ entry.site.units_ac }} / DC {{ entry.site.units_dc }} · {{ formatKw(entry.site.capacity_kw) }}
           </p>
-          <ul class="space-y-0.5">
+          <ul class="space-y-1">
             <li
               v-for="(issue, i) in entry.issues"
               :key="i"
-              class="flex flex-wrap items-start gap-x-2 gap-y-0.5 text-xs"
+              class="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs"
             >
               <UBadge
                 :color="FLAGS[issue.code]?.fixed ? 'neutral' : 'warning'"

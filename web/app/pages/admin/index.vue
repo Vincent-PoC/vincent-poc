@@ -408,7 +408,7 @@ const columns: TableColumn<ImportRun>[] = [
             layout="list"
             :disabled="uploading"
             class="w-full sm:flex-1"
-            :ui="{ base: 'px-3 py-1.5', avatar: 'size-7', wrapper: 'flex-row flex-wrap justify-start gap-x-2 gap-y-0 px-0 py-0 text-start', label: 'mt-0', description: 'mt-0' }"
+            :ui="{ base: 'px-3 py-2', avatar: 'size-7', wrapper: 'flex-row flex-wrap justify-start gap-x-2 gap-y-0 px-0 py-0 text-start', label: 'mt-0', description: 'mt-0' }"
             aria-label="Excel or CSV file"
           />
           <UButton

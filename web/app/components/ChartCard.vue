@@ -6,13 +6,15 @@ import type { ApiResponse, Overview } from '~/types/api'
 const props = withDefaults(defineProps<{
   title: string
   description?: string
+  /** A Lucide icon before the title, e.g. i-lucide-map. */
+  icon?: string
   option: EChartsOption
   height?: number
   /** Change it to redraw the chart from its option, e.g. to undo map zoom and pan. */
   resetKey?: number
   /** Line under the chart in the downloaded PNG; by default the data source and date. */
   imageCaption?: string
-}>(), { description: undefined, height: 320, resetKey: 0, imageCaption: undefined })
+}>(), { description: undefined, icon: undefined, height: 320, resetKey: 0, imageCaption: undefined })
 
 // A click on a chart mark (the Map uses it to drill down).
 const emit = defineEmits<{ select: [params: { name: string }] }>()
@@ -78,8 +80,14 @@ async function downloadPng() {
       <div>
         <h2
           :id="headingId"
-          class="font-semibold text-highlighted"
+          class="flex items-center gap-2 font-semibold text-highlighted"
         >
+          <UIcon
+            v-if="icon"
+            :name="icon"
+            class="size-5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
           {{ title }}
         </h2>
         <p

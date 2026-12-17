@@ -59,8 +59,13 @@ const FAQ: { q: string, a: string }[] = [
     >
       <h2
         id="source-heading"
-        class="text-base font-semibold text-highlighted"
+        class="flex items-center gap-2 text-base font-semibold text-highlighted"
       >
+        <UIcon
+          name="i-lucide-database"
+          class="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
         Where it comes from
       </h2>
       <p class="mt-2 text-sm text-muted">
@@ -82,8 +87,13 @@ const FAQ: { q: string, a: string }[] = [
     >
       <h2
         id="measures-heading"
-        class="text-base font-semibold text-highlighted"
+        class="flex items-center gap-2 text-base font-semibold text-highlighted"
       >
+        <UIcon
+          name="i-lucide-ruler"
+          class="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
         What the numbers mean
       </h2>
       <dl
@@ -111,8 +121,13 @@ const FAQ: { q: string, a: string }[] = [
     >
       <h2
         id="cleaning-heading"
-        class="text-base font-semibold text-highlighted"
+        class="flex items-center gap-2 text-base font-semibold text-highlighted"
       >
+        <UIcon
+          name="i-lucide-sparkles"
+          class="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
         How the data is cleaned
       </h2>
       <p class="mt-2 text-sm text-muted">
@@ -149,8 +164,13 @@ const FAQ: { q: string, a: string }[] = [
     >
       <h2
         id="faq-heading"
-        class="text-base font-semibold text-highlighted"
+        class="flex items-center gap-2 text-base font-semibold text-highlighted"
       >
+        <UIcon
+          name="i-lucide-circle-help"
+          class="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
         Questions
       </h2>
       <dl

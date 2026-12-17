@@ -20,7 +20,7 @@ const options: { value: StatsView, label: string, short: string }[] = [
     <div
       role="radiogroup"
       aria-label="Which rows the totals count"
-      class="inline-flex rounded-md border border-default p-0.5"
+      class="inline-flex rounded-md border border-default p-1"
     >
       <UButton
         v-for="o in options"

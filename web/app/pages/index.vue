@@ -127,37 +127,53 @@ const trendColumns: TableColumn<TrendPoint>[] = [
     <template v-if="kpis && hasData">
       <section
         aria-label="Key figures"
-        class="grid grid-cols-2 gap-4 md:grid-cols-4 xl:grid-cols-7"
+        class="grid grid-cols-2 gap-4 md:grid-cols-6 xl:grid-cols-12"
       >
         <KpiTile
+          class="col-span-2 xl:col-span-4"
+          size="lg"
+          icon="i-lucide-plug-zap"
           label="Charging units"
           :value="formatInt(kpis.units)"
           :detail="`AC ${formatInt(kpis.units_ac)} · DC ${formatInt(kpis.units_dc)}`"
         />
         <KpiTile
+          class="md:col-span-2 xl:col-span-4"
+          size="lg"
+          icon="i-lucide-gauge"
+          label="Installed capacity"
+          :value="formatMw(kpis.installed_mw)"
+        />
+        <KpiTile
+          class="md:col-span-2 xl:col-span-4"
+          size="lg"
+          icon="i-lucide-map-pin"
+          label="Sites"
+          :value="formatInt(kpis.sites)"
+        />
+        <KpiTile
+          class="md:col-span-3"
+          icon="i-lucide-square-parking"
           label="Charging bays"
           :value="formatInt(kpis.bays)"
           :detail="`AC ${formatInt(kpis.bays_ac)} · DC ${formatInt(kpis.bays_dc)}`"
         />
         <KpiTile
+          class="md:col-span-3"
+          icon="i-lucide-zap"
           label="DC (fast) share"
           :value="formatPct(kpis.dc_share_pct)"
           detail="of charging units"
         />
         <KpiTile
-          label="Installed capacity"
-          :value="formatMw(kpis.installed_mw)"
-        />
-        <KpiTile
-          label="Sites"
-          :value="formatInt(kpis.sites)"
-        />
-        <KpiTile
+          class="md:col-span-3"
+          icon="i-lucide-file-badge"
           label="Licences"
           :value="formatInt(kpis.licences)"
         />
         <KpiTile
-          class="col-span-2 md:col-span-1"
+          class="md:col-span-3"
+          icon="i-lucide-building-2"
           label="Licence holders"
           :value="formatInt(kpis.holders)"
           :detail="`in ${kpis.states} states and territories`"
@@ -212,6 +228,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
       <div ref="concentrationBox">
         <ChartCard
           title="How concentrated is the market?"
+          icon="i-lucide-chart-pie"
           description="Share of all charging units: the top 5 licence holders and everyone else"
           :option="concentrationOption"
           :height="concentrationHeight(shareRows, narrow, concentrationWidth)"
@@ -234,6 +251,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
       <div class="grid gap-5 lg:grid-cols-2">
         <ChartCard
           title="Where are the chargers?"
+          icon="i-lucide-map"
           description="Charging units per state, AC and DC"
           :option="statesOption"
           :height="400"
@@ -257,6 +275,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 
         <ChartCard
           title="Who is building them?"
+          icon="i-lucide-building-2"
           description="Top 10 licence holders by charging units, AC and DC"
           :option="operatorsOption"
           :height="400"
@@ -278,6 +297,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 
         <ChartCard
           title="How fast are they?"
+          icon="i-lucide-gauge"
           description="Charging units per power band"
           :option="bandsOption"
         >
@@ -298,6 +318,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
 
         <ChartCard
           title="New licences per month"
+          icon="i-lucide-calendar-plus"
           description="Sites by licence start date"
           :option="trendOption"
         >

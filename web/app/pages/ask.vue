@@ -164,10 +164,10 @@ function newConversation() {
                     :key="row.label"
                     class="border-b border-default last:border-0"
                   >
-                    <td class="px-3 py-1.5">
+                    <td class="px-3 py-2">
                       {{ row.label }}
                     </td>
-                    <td class="px-3 py-1.5 text-right tabular-nums">
+                    <td class="px-3 py-2 text-right tabular-nums">
                       {{ row.value }}
                     </td>
                   </tr>

@@ -127,7 +127,7 @@ defineExpose({ load })
         data-testid="digest-status"
       >
         <template #description>
-          <ul class="mt-1 list-disc space-y-0.5 ps-5">
+          <ul class="mt-1 list-disc space-y-1 ps-5">
             <li
               v-for="item in digest.attention"
               :key="item"
