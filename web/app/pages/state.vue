@@ -166,30 +166,36 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-6"
       >
         <KpiTile
+          icon="i-lucide-plug-zap"
           label="Charging units"
           :value="formatInt(current.units)"
           :detail="`AC ${formatInt(current.units_ac)} · DC ${formatInt(current.units_dc)}`"
         />
         <KpiTile
+          icon="i-lucide-zap"
           label="DC (fast) share"
           :value="formatPct(current.dc_share_pct)"
           :detail="`${formatPct(national.dc_share_pct)} nationally`"
         />
         <KpiTile
+          icon="i-lucide-square-parking"
           label="Charging bays"
           :value="formatInt(current.bays)"
           :detail="`AC ${formatInt(current.bays_ac)} · DC ${formatInt(current.bays_dc)}`"
         />
         <KpiTile
+          icon="i-lucide-gauge"
           label="Installed capacity"
           :value="formatMw(current.installed_mw)"
         />
         <KpiTile
+          icon="i-lucide-map-pin"
           label="Sites"
           :value="formatInt(current.sites)"
           :detail="`${formatInt(current.licences)} licences`"
         />
         <KpiTile
+          icon="i-lucide-building-2"
           label="Licence holders"
           :value="holderTotal ? formatInt(holderTotal) : '—'"
         />
@@ -256,6 +262,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         <div class="grid gap-5 lg:grid-cols-2">
           <ChartCard
             title="Power mix"
+            icon="i-lucide-zap"
             description="Each power band's share of the state's charging units, so states of different size compare fairly"
             :option="mixOption"
             :height="360"
@@ -278,6 +285,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
           </ChartCard>
           <ChartCard
             title="Growth"
+            icon="i-lucide-trending-up"
             description="Sites licensed so far, by licence start month"
             :option="growthOption"
             :height="360"
@@ -308,6 +316,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         <ChartCard
           v-if="holdersData?.rows.length"
           title="Who builds here?"
+          icon="i-lucide-building-2"
           :description="`Top licence holders in ${titleCase(current.state)} by charging units`"
           :option="builderChart(holdersData, theme, 'bar')"
           :height="builderHeight(holdersData, 'bar')"
@@ -322,6 +331,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         <ChartCard
           v-if="districtsData?.rows.length"
           title="Where in the state?"
+          icon="i-lucide-map-pinned"
           description="Charging units by district"
           :option="builderChart(districtsData, theme, 'bar')"
           :height="builderHeight(districtsData, 'bar')"
@@ -336,6 +346,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         <ChartCard
           v-if="bandsData?.rows.length"
           title="How fast are they?"
+          icon="i-lucide-gauge"
           description="Charging units by power band"
           :option="builderChart(bandsData, theme, 'bar')"
           :height="builderHeight(bandsData, 'bar')"
@@ -350,6 +361,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
         <ChartCard
           v-if="monthsData?.rows.length"
           title="New licences per month"
+          icon="i-lucide-calendar-plus"
           description="Sites by licence start month"
           :option="builderChart(monthsData, theme, 'line')"
           :height="builderHeight(monthsData, 'line')"

@@ -188,7 +188,7 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
       </UButton>
     </div>
     <p
-      class="-mt-2 flex items-start gap-1.5 text-xs text-muted"
+      class="-mt-2 flex items-start gap-2 text-xs text-muted"
       data-testid="chart-kind-note"
     >
       <UIcon

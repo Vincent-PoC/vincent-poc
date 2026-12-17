@@ -118,26 +118,31 @@ function showRule(code: FlagCode) {
         class="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5"
       >
         <KpiTile
+          icon="i-lucide-heart-pulse"
           label="Data Health Score"
           :value="dq.health_score === null ? '—' : `${dq.health_score.toFixed(1)}`"
           detail="out of 100: share of source rows with no open issue"
         />
         <KpiTile
+          icon="i-lucide-file-spreadsheet"
           label="Rows read"
           :value="formatInt(dq.rows_read)"
           detail="in the Excel export"
         />
         <KpiTile
+          icon="i-lucide-database"
           label="Rows imported"
           :value="formatInt(dq.rows_imported)"
           :detail="`${formatInt(totals.removed)} exact duplicates removed`"
         />
         <KpiTile
+          icon="i-lucide-circle-alert"
           label="Open issues"
           :value="formatInt(totals.flagged)"
           detail="still flagged; they lower the score"
         />
         <KpiTile
+          icon="i-lucide-wrench"
           label="Fixed on import"
           :value="formatInt(totals.fixed)"
           detail="repaired; they do not lower the score"
@@ -152,8 +157,13 @@ function showRule(code: FlagCode) {
       >
         <h2
           id="reconcile-heading"
-          class="font-semibold text-highlighted"
+          class="flex items-center gap-2 font-semibold text-highlighted"
         >
+          <UIcon
+            name="i-lucide-scale"
+            class="size-5 shrink-0 text-primary"
+            aria-hidden="true"
+          />
           Why the totals differ from the Energy Commission's own report
         </h2>
         <p class="mt-2 text-sm text-muted">
@@ -176,8 +186,13 @@ function showRule(code: FlagCode) {
         <template #header>
           <h2
             id="rules-heading"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-list-checks"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Rows affected by each cleaning rule
           </h2>
           <p class="mt-1 text-sm text-muted">
@@ -240,8 +255,13 @@ function showRule(code: FlagCode) {
           <div>
             <h2
               id="issues-heading"
-              class="font-semibold text-highlighted"
+              class="flex items-center gap-2 font-semibold text-highlighted"
             >
+              <UIcon
+                name="i-lucide-flag"
+                class="size-5 shrink-0 text-primary"
+                aria-hidden="true"
+              />
               Issue records
             </h2>
             <p class="mt-1 text-sm text-muted">

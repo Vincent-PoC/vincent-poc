@@ -112,6 +112,7 @@ const columns: TableColumn<StateTotals>[] = [
       <ChartCard
         class="lg:col-span-2"
         :title="`${MAP_METRICS[metric].label} by state`"
+        icon="i-lucide-map"
         :description="`Peninsular Malaysia. ${scaleHint}`"
         :option="option"
         :height="mapHeight"
