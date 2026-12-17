@@ -195,6 +195,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.6.2` | 2026-12-16 | 成功，一次通过（`release` → `c431ca1`）：图表分类色第 3–5 格改为青绿、深红、紫，任何两色对红/绿色弱都分得开（最差 ΔE 浅色 12.2 / 深色 11.5）；市场集中度条变细、段间 2 px 间隔、百分比加粗、「Other」改浅灰、上方加「Top 5」括号，Charts 页组成条同样式（PR #83–#85）。验证：`/api/ping` 返回 `c431ca1`、`/health` 200；production 前端截图确认新配色和新条已上线；k6 smoke p95 280.5 ms |
 | `v1.6.3` | 2026-12-16 | 成功，一次通过（`release` → `8064f7e`）：Overview 集中度条的「Top 5」文字放到括号中间；Charts 页「As」菜单把选项不能用的原因整句显示，选项下方加一行说明各种图什么时候能用（PR #86–#89）。验证：`/api/ping` 返回 `8064f7e`、`/health` 200；在 production 前端确认说明文字、菜单里的完整原因和括号文字位置；k6 smoke p95 275.9 ms |
 | `v1.7.0` | 2026-12-16 | 成功，一次通过（`release` → `29fa369`）：admin 页面放回顶部导航，头像菜单只留账号和 Log out；Import 页改名 Data management，登出时标题是 Log in；预览用 licence 字眼、默认列出全部执照可筛选；充电桩规格用数字填；深色模式底色亮一级；上传时可选 Merge（默认，保留文件里没有的执照）或 Replace（新增 `imports.merge` 栏，部署时自动迁移）（PR #91、#92）。验证：`/api/ping` 返回 `29fa369`、`/health` 200（迁移在启动时执行，服务正常起来）；production 前端的打包文件已含新文字；k6 smoke p95 271.3 ms |
+| `v1.8.0` | 2026-12-17 | 成功，一次通过（`release` → `f17dead`）：Audit log 与 Users 页可分给其他 admin、main admin 不可改（PR #95）；Ask 可追问（#96）；Symfony / Guzzle 安全补丁（#97）；公开页面 Totals 开关，默认 Match ST's report（新 view `sites_as_reported`，部署时自动迁移）（#98）；换文件时清掉上传错误、旧修正列表框内滚动（#99）；没套用的旧修正可选择照样套用（#100）；Users 页说明文字占满宽度（#101）。验证：`/api/ping` 返回 `f17dead`、`/health` 200；production `view=st` 返回 `meta.view = st`，`POST /api/admin/imports/{id}/carried/apply` 未登录 401；k6 smoke p95 472.1 ms（刚部署后，接近 500 ms 门槛） |
 
 ## 还没做
 
