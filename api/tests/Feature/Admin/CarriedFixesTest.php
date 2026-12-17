@@ -132,3 +132,58 @@ it('shows what was carried in the upload response', function () {
         ->assertJsonCount(1, 'data.carried_fixes.applied')
         ->assertJsonCount(1, 'data.carried_fixes.not_applied');
 });
+
+it('names the row of the same licence a fix that was not applied could still go to', function () {
+    $next = $this->importer->stage(fixtureWith(8, 'KAPASITI PEPASANGAN(kW)', '230'), 'next.xlsx');
+
+    expect($next->carried_fixes['not_applied'][0]['source_row'])->toBe(8);
+});
+
+it('lets the admin apply a correction that was not applied anyway', function () {
+    $next = $this->importer->stage(fixtureWith(8, 'KAPASITI PEPASANGAN(kW)', '230'), 'next.xlsx');
+
+    $this->postJson("/api/admin/imports/{$next->id}/carried/apply", ['source_row' => 8])
+        ->assertOk()
+        ->assertJsonCount(0, 'data.import.carried_fixes.not_applied')
+        ->assertJsonCount(2, 'data.import.carried_fixes.applied')
+        ->assertJsonPath('data.import.carried_fixes.applied.1.by_admin', true)
+        ->assertJsonPath('data.import.carried_fixes.applied.1.fields.capacity_kw.from', '230')
+        ->assertJsonPath('data.import.carried_fixes.applied.1.fields.capacity_kw.to', '22')
+        ->assertJsonStructure(['data' => ['import' => ['comparison']]]);
+
+    expect((float) DB::table('site_rows')->where('import_id', $next->id)->where('source_row', 8)->value('capacity_kw'))->toEqual(22.0)
+        ->and(codesOf($next, 8))->toContain('manual_fix')
+        ->and(DB::table('audit_logs')->where('action', 'import.row_edited')->latest('id')->value('details'))->toContain('applied_anyway');
+
+    // Remembered like any correction: the next upload of the same export applies it again.
+    $this->importer->confirm($next->refresh());
+    $again = $this->importer->stage(fixtureWith(8, 'KAPASITI PEPASANGAN(kW)', '230'), 'again.xlsx');
+    expect($again->carried_fixes['not_applied'])->toBe([]);
+});
+
+it('lets the admin leave out a row anyway', function () {
+    $next = $this->importer->stage(fixtureWith(11, 'KAPASITI PEPASANGAN(kW)', '999'), 'next.xlsx');
+    $waiting = collect($next->carried_fixes['not_applied'])->firstWhere('kind', 'excluded');
+    expect($waiting)->not->toBeNull();
+
+    $this->postJson("/api/admin/imports/{$next->id}/carried/apply", ['source_row' => $waiting['source_row']])
+        ->assertOk()
+        ->assertJsonCount(0, 'data.import.carried_fixes.not_applied');
+
+    expect(DB::table('site_rows')->where('import_id', $next->id)->where('source_row', $waiting['source_row'])->exists())->toBeFalse()
+        ->and(codesOf($next, $waiting['source_row']))->toBe(['row_excluded']);
+});
+
+it('refuses a fix that is not waiting, a confirmed import and a guest', function () {
+    $next = $this->importer->stage(fixtureWith(8, 'KAPASITI PEPASANGAN(kW)', '230'), 'next.xlsx');
+
+    $this->postJson("/api/admin/imports/{$next->id}/carried/apply", ['source_row' => 3])->assertNotFound();
+    $this->postJson("/api/admin/imports/{$next->id}/carried/apply", [])->assertUnprocessable();
+    $this->postJson("/api/admin/imports/{$this->live->id}/carried/apply", ['source_row' => 8])->assertNotFound();
+
+    $this->importer->confirm($next);
+    $this->postJson("/api/admin/imports/{$next->id}/carried/apply", ['source_row' => 8])->assertConflict();
+
+    app('auth')->forgetGuards();
+    $this->withHeaders(['Authorization' => ''])->postJson("/api/admin/imports/{$next->id}/carried/apply", ['source_row' => 8])->assertUnauthorized();
+});

@@ -215,8 +215,10 @@ export interface ImportRun {
 export interface CarriedFix {
   kind: 'corrected' | 'excluded' | 'added'
   licence_no: string
-  /** The row in the new import (applied fixes only). */
+  /** The row in the new import: where it was applied, or, not applied, the licence's one row it can still be applied to. */
   source_row?: number
+  /** Applied: not applied at first, then applied because the admin chose to. */
+  by_admin?: boolean
   /** Corrections: each field's value in the export and the admin's value. */
   fields?: Partial<Record<ImportRowField, { from: string, to: string }>>
   /** Left-out and added rows: the admin's reason. */

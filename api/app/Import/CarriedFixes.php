@@ -77,9 +77,12 @@ final class CarriedFixes
             unset($rows[(string) $fingerprint]); // one fix per row
 
             if ($row === null) {
+                $licence = $excluded ? (string) ($context['licence_no'] ?? '')
+                    : (string) DB::table('site_rows')->where('import_id', $live->id)->where('source_row', $fix->source_row)->value('licence_no');
                 $notApplied[] = $about + [
                     'reason' => $fingerprint === null ? 'made before fixes were remembered' : 'the row changed in the new export',
-                ] + ($excluded ? ['why' => $context['reason'] ?? ''] : ['fields' => $context['fields'] ?? []]);
+                ] + ($excluded ? ['why' => $context['reason'] ?? ''] : ['fields' => $context['fields'] ?? []])
+                    + self::onlyRowOf($batch->id, $licence);
 
                 continue;
             }
@@ -98,6 +101,67 @@ final class CarriedFixes
         [$applied, $notApplied] = self::addAgain($batch, $live, $additions->all(), $applied, $notApplied, $only);
 
         return ['from_import' => $live->id, 'applied' => $applied, 'not_applied' => $notApplied];
+    }
+
+    /**
+     * Applies a fix that was not applied, because the admin chose to: the
+     * correction or exclusion is made on the row of the same licence in the
+     * new import, and the fix moves to the applied list (`by_admin`). Only a
+     * correction or exclusion whose licence has one row in the new import
+     * can be applied this way; a licence the new export has is not added again.
+     *
+     * @return array<string, mixed> the fix as now applied
+     *
+     * @throws ImportStateConflict unless the import is pending
+     * @throws RowNotFound when no such fix is waiting, or its row is gone
+     */
+    public static function applyAnyway(ImportBatch $batch, int $sourceRow, ImportRowEditor $editor): array
+    {
+        $carried = $batch->carried_fixes ?? ['from_import' => null, 'applied' => [], 'not_applied' => []];
+        $index = null;
+        foreach ($carried['not_applied'] as $i => $fix) {
+            if (($fix['source_row'] ?? null) === $sourceRow && in_array($fix['kind'], ['corrected', 'excluded'], true)) {
+                $index = $i;
+                break;
+            }
+        }
+        if ($index === null) {
+            throw new RowNotFound('No fix that was not applied is waiting for this row');
+        }
+        $fix = $carried['not_applied'][$index];
+
+        return DB::transaction(function () use ($batch, $sourceRow, $editor, $carried, $index, $fix): array {
+            unset($fix['reason']);
+            if ($fix['kind'] === 'excluded') {
+                $editor->exclude($batch, $sourceRow, (string) ($fix['why'] ?? ''));
+            } else {
+                $to = array_map(fn (array $f): string => (string) $f['to'], (array) ($fix['fields'] ?? []));
+                $fix['fields'] = $editor->correct($batch, $sourceRow, $to) ?: $fix['fields']; // already so: nothing to change
+            }
+            $fix['by_admin'] = true;
+
+            array_splice($carried['not_applied'], $index, 1);
+            $carried['applied'][] = $fix;
+            $batch->update(['carried_fixes' => $carried]);
+
+            return $fix;
+        });
+    }
+
+    /**
+     * The row of a licence in an import, when it has exactly one: the row a
+     * fix that was not applied can still be applied to.
+     *
+     * @return array{source_row?: int}
+     */
+    private static function onlyRowOf(int $importId, string $licence): array
+    {
+        if ($licence === '') {
+            return [];
+        }
+        $rows = DB::table('site_rows')->where('import_id', $importId)->where('licence_no', $licence)->limit(2)->pluck('source_row');
+
+        return $rows->count() === 1 ? ['source_row' => (int) $rows->first()] : [];
     }
 
     /**

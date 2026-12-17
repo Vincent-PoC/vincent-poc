@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { TableColumn } from '@nuxt/ui'
-import type { ImportRunDetail, LicenceChange, LicenceSnapshot } from '~/types/api'
+import type { CarriedFix, ImportRunDetail, LicenceChange, LicenceSnapshot } from '~/types/api'
 
 const props = defineProps<{
   run: ImportRunDetail
@@ -11,6 +11,29 @@ const emit = defineEmits<{ confirm: [], discard: [], updated: [run: ImportRunDet
 
 // The live import's fixes, carried to this one where the row did not change.
 const carried = computed(() => props.run.carried_fixes ?? null)
+// A fix that was not applied can still be applied, when the admin chooses to keep it.
+const { request } = useAdmin()
+const applying = ref<number | null>(null)
+const applyError = ref('')
+async function applyAnyway(fix: CarriedFix) {
+  if (fix.source_row === undefined) return
+  applying.value = fix.source_row
+  applyError.value = ''
+  try {
+    const result = await request<{ data: { import: ImportRunDetail } }>(
+      `/api/admin/imports/${props.run.id}/carried/apply`,
+      { method: 'POST', body: { source_row: fix.source_row } },
+    )
+    emit('updated', result.data.import)
+  }
+  catch (error) {
+    applyError.value = apiErrorMessage(error)
+  }
+  finally {
+    applying.value = null
+  }
+}
+
 // An edit of the live data: a copy of the live import's rows, with its fixes.
 const editOf = computed(() => props.run.edit_of ?? null)
 
@@ -169,7 +192,10 @@ const lists = computed(() => {
               v-for="(fix, i) in carried.applied"
               :key="i"
             >
-              {{ describeCarried(fix) }}
+              {{ describeCarried(fix) }}<span
+                v-if="fix.by_admin"
+                class="text-muted"
+              > (applied by an admin after the export changed it)</span>
             </li>
           </ul>
         </template>
@@ -183,7 +209,14 @@ const lists = computed(() => {
         :title="`${carried.not_applied.length} earlier ${carried.not_applied.length === 1 ? 'fix was' : 'fixes were'} not applied`"
       >
         <template #description>
-          <p>The Energy Commission changed these licences, or now lists a licence an admin had added, since import #{{ carried.from_import }}, so the new data stands. Check them, and correct, leave out or add them again if needed.</p>
+          <p>The Energy Commission changed these licences, or now lists a licence an admin had added, since import #{{ carried.from_import }}, so the new data stands. Check them: keep the new data, apply the earlier fix anyway where a button offers it, or correct, leave out or add them again below.</p>
+          <p
+            v-if="applyError"
+            class="mt-1 text-error"
+            role="alert"
+          >
+            {{ applyError }}
+          </p>
           <ul
             class="mt-1 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 pr-2"
             tabindex="0"
@@ -195,6 +228,19 @@ const lists = computed(() => {
               :key="i"
             >
               {{ describeCarried(fix) }} <span class="text-muted">({{ fix.reason }})</span>
+              <UButton
+                v-if="fix.source_row !== undefined && fix.kind !== 'added'"
+                class="ml-1 align-baseline"
+                size="xs"
+                color="neutral"
+                variant="outline"
+                icon="i-lucide-undo-2"
+                :label="fix.kind === 'excluded' ? 'Leave it out anyway' : 'Apply my fix anyway'"
+                :loading="applying === fix.source_row"
+                :disabled="busy || applying !== null"
+                :data-testid="`apply-anyway-${fix.source_row}`"
+                @click="applyAnyway(fix)"
+              />
             </li>
           </ul>
         </template>
