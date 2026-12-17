@@ -174,7 +174,7 @@ export interface AdminSession {
 export type AdminRole = 'owner' | 'admin'
 
 /** An admin page the main admin can give: Import, Ops. Users and the Audit log are the main admin's. */
-export type AdminPage = 'imports' | 'ops'
+export type AdminPage = 'imports' | 'ops' | 'audit' | 'users'
 
 /** An admin account (GET /api/admin/users, main admin only). */
 export interface AdminAccount {

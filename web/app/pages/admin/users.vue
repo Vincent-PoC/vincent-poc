@@ -4,12 +4,17 @@ import type { AdminAccount, AdminPage } from '~/types/api'
 
 useHead({ title: 'Users · EVCS Licensees', meta: [{ name: 'robots', content: 'noindex' }] })
 
-const { session, isOwner, knowsAccess, request } = useAdmin()
+const { session, isOwner, pages, knowsAccess, request } = useAdmin()
 
-// Main admin only: without a session, or as another admin, go to the admin start page.
-watch([() => session.value, isOwner, knowsAccess], ([s, owner, known]) => {
-  if (!s || (known && !owner)) navigateTo('/admin')
+// Only for an account given Users: without a session, or without it, go to the admin start page.
+watch([() => session.value, pages, knowsAccess], ([s, given, known]) => {
+  if (!s || (known && !given.includes('users'))) navigateTo('/admin')
 }, { immediate: true })
+
+/** The main admin's account is never changed here, nor one's own (Change password is for that). */
+function canManage(user: AdminAccount): boolean {
+  return user.role !== 'owner' && (isOwner.value || user.email !== session.value?.user.email)
+}
 
 const users = ref<AdminAccount[]>([])
 const loading = ref(false)
@@ -49,7 +54,7 @@ const addError = ref('')
 const adding = ref(false)
 
 function openAdd() {
-  Object.assign(addForm, { name: '', email: '', password: '', permissions: [...DEFAULT_ADMIN_PAGES] })
+  Object.assign(addForm, { name: '', email: '', password: '', permissions: DEFAULT_ADMIN_PAGES.filter(p => pages.value.includes(p)) })
   addError.value = ''
   addOpen.value = true
 }
@@ -142,7 +147,13 @@ async function savePages() {
   }
 }
 
-const pageItems = ADMIN_PAGE_ORDER.map(p => ({ label: ADMIN_PAGES[p].label, description: ADMIN_PAGES[p].help, value: p }))
+// Only the pages one has can be given or taken away.
+const pageItems = computed(() => ADMIN_PAGE_ORDER.map(p => ({
+  label: ADMIN_PAGES[p].label,
+  description: pages.value.includes(p) ? ADMIN_PAGES[p].help : `${ADMIN_PAGES[p].help}. You do not have this page, so you cannot give or take it away.`,
+  value: p,
+  disabled: !pages.value.includes(p),
+})))
 
 // Disable or enable.
 const toggling = ref<number | null>(null)
@@ -174,9 +185,16 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           Users
         </h1>
         <p class="mt-1 max-w-3xl text-muted">
-          Admin accounts, and which admin pages each one can open: Data management, Ops.
-          Only you, the main admin, manage accounts and read the audit log; you have every page. Your own account is set with
-          <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> on Railway.
+          Add admins and choose which pages each one can open: Data management, Ops, Audit log, Users.
+          You can only give the pages you have yourself.
+        </p>
+        <p
+          class="mt-1 max-w-3xl text-sm text-muted"
+          data-testid="main-admin-note"
+        >
+          The main admin always has every page and cannot be changed or disabled here, so the dashboard is never left without an admin.
+          Its email and password are the Railway variables <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code>.
+          Your own account is not changed here either: use Change password in the account menu.
         </p>
       </div>
       <UButton
@@ -276,7 +294,7 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           </template>
           <template #actions-cell="{ row }">
             <div
-              v-if="row.original.role !== 'owner'"
+              v-if="canManage(row.original)"
               class="flex flex-wrap justify-end gap-2"
             >
               <UButton

@@ -80,27 +80,39 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await expect(own.getByTestId('password-changed')).toBeVisible()
   await own.getByRole('button', { name: 'Done' }).click()
 
-  // The main admin gives Ops and takes Data management away: saving needs CONFIRM typed.
+  // The main admin gives Ops and Users and takes Data management away: saving needs CONFIRM typed.
   await row.getByRole('button', { name: 'Change the pages E2E Admin can open' }).click()
   const pages = page.getByRole('dialog')
   await pages.getByLabel('Ops').check()
+  await pages.getByLabel('Users').check()
   await pages.getByLabel('Data management').uncheck()
-  await expect(pages.getByTestId('pages-summary')).toContainText('Data management → Ops')
+  await expect(pages.getByTestId('pages-summary')).toContainText('Data management → Ops, Users')
   const save = pages.getByRole('button', { name: 'Save pages' })
   await expect(save).toBeDisabled()
   await pages.getByTestId('pages-confirm').fill('confirm')
   await expect(save).toBeDisabled()
   await pages.getByTestId('pages-confirm').fill('CONFIRM')
   await save.click()
-  await expect(page.getByTestId('users-notice')).toContainText('can now open: Ops')
+  await expect(page.getByTestId('users-notice')).toContainText('can now open: Ops, Users')
   await expect(row).toContainText('Ops')
 
-  // On their next page load: Ops is there, Data management is not.
+  // On their next page load: Ops and Users are there, Data management is not.
   await second.goto('/admin')
-  await expect(second.getByTestId('no-import-access')).toContainText('has not given you the Data management page')
-  expect(await adminPagesInNav(second)).toEqual(['Ops'])
+  await expect(second.getByTestId('no-import-access')).toContainText('not been given the Data management page')
+  expect(await adminPagesInNav(second)).toEqual(['Ops', 'Users'])
   await goToAdminPage(second, 'Ops')
   await expect(second.getByRole('heading', { name: 'Operations', level: 1 })).toBeVisible()
+  // With Users they see the accounts, but cannot change the main admin or their own account,
+  // and can only give the pages they have.
+  await goToAdminPage(second, 'Users')
+  const accounts = second.getByTestId('users-table')
+  await expect(accounts).toContainText('Main admin')
+  await expect(accounts.getByRole('button', { name: /Disable/ })).toHaveCount(0)
+  await second.getByRole('button', { name: 'Add admin' }).first().click()
+  const addPages = second.getByTestId('add-pages')
+  await expect(addPages.getByLabel('Audit log')).toBeDisabled()
+  await expect(addPages.getByLabel('Users')).toBeEnabled()
+  await second.keyboard.press('Escape')
 
   // The main admin disables the account: the new admin is signed out.
   await row.getByRole('button', { name: 'Disable E2E Admin' }).click()

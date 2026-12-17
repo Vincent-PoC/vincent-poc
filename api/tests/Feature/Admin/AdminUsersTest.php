@@ -134,7 +134,7 @@ describe('the main admin manages accounts', function () {
 });
 
 describe('page access', function () {
-    it('gives a new admin Import unless chosen otherwise', function () {
+    it('gives a new admin Data management unless chosen otherwise', function () {
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/admin/users', [
             'name' => 'A', 'email' => 'a@example.test', 'password' => 'a long first password',
         ])->assertCreated()->assertJsonPath('data.permissions', ['imports']);
@@ -149,7 +149,7 @@ describe('page access', function () {
 
     it('refuses a page that does not exist', function () {
         $this->actingAs($this->owner, 'sanctum')->postJson('/api/admin/users', [
-            'name' => 'A', 'email' => 'a@example.test', 'password' => 'a long first password', 'permissions' => ['users'],
+            'name' => 'A', 'email' => 'a@example.test', 'password' => 'a long first password', 'permissions' => ['billing'],
         ])->assertUnprocessable()->assertJsonValidationErrors('permissions.0');
     });
 
@@ -177,7 +177,7 @@ describe('page access', function () {
         $admin = $admin->fresh();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/ops')->assertOk();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/imports')
-            ->assertForbidden()->assertJson(['message' => 'The main admin has not given you access to this page.']);
+            ->assertForbidden()->assertJson(['message' => 'You have not been given access to this page.']);
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')->assertForbidden();
         $this->actingAs($admin, 'sanctum')->getJson('/api/admin/me')->assertOk()->assertJsonPath('data.permissions', ['ops']);
     });
@@ -195,7 +195,20 @@ describe('page access', function () {
 
     it('gives the main admin every page', function () {
         $this->actingAs($this->owner, 'sanctum')->getJson('/api/admin/me')
-            ->assertOk()->assertJsonPath('data.permissions', ['imports', 'ops']);
+            ->assertOk()->assertJsonPath('data.permissions', ['imports', 'ops', 'audit', 'users']);
+    });
+
+    it('can give the Audit log and Users to another admin', function () {
+        $admin = User::factory()->create();
+
+        $this->actingAs($this->owner, 'sanctum')
+            ->patchJson("/api/admin/users/{$admin->id}", ['permissions' => ['audit', 'users'], 'confirm' => 'CONFIRM'])
+            ->assertOk()->assertJsonPath('data.permissions', ['audit', 'users']);
+
+        $admin = $admin->fresh();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')->assertOk();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/users')->assertOk();
+        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/imports')->assertForbidden();
     });
 });
 
@@ -203,31 +216,58 @@ describe('other admins', function () {
     it('cannot see Ops unless given it', function (string $method, string $uri) {
         $this->actingAs(User::factory()->create(), 'sanctum')
             ->json($method, $uri, ['period' => 'daily'])
-            ->assertForbidden()->assertJson(['message' => 'The main admin has not given you access to this page.']);
+            ->assertForbidden()->assertJson(['message' => 'You have not been given access to this page.']);
     })->with([
         ['GET', '/api/admin/ops'],
         ['GET', '/api/admin/ops/digest?period=daily'],
         ['POST', '/api/admin/ops/digest/send'],
     ]);
 
-    it('cannot manage accounts, even with every page', function (string $method, string $uri) {
-        $this->actingAs(User::factory()->create(['permissions' => User::PAGES]), 'sanctum')
+    it('cannot manage accounts or read the audit log unless given them', function (string $method, string $uri) {
+        $this->actingAs(User::factory()->create(['permissions' => ['imports', 'ops']]), 'sanctum')
             ->json($method, str_replace('{owner}', (string) $this->owner->id, $uri), ['name' => 'X', 'email' => 'x@example.test', 'password' => 'a long first password'])
-            ->assertForbidden()->assertJson(['message' => 'Only the main admin can do this.']);
+            ->assertForbidden()->assertJson(['message' => 'You have not been given access to this page.']);
     })->with([
         ['GET', '/api/admin/users'],
         ['POST', '/api/admin/users'],
         ['PATCH', '/api/admin/users/{owner}'],
+        ['GET', '/api/admin/audit-logs'],
+        ['GET', '/api/admin/audit-logs/export'],
     ]);
 
-    it('can use imports but not the audit log, even with every page', function () {
-        $admin = User::factory()->create(['permissions' => User::PAGES]);
+    it('with Users, never changes the main admin or their own account', function () {
+        $manager = User::factory()->create(['permissions' => ['users']]);
 
-        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/imports')->assertOk();
-        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs')
-            ->assertForbidden()->assertJson(['message' => 'Only the main admin can do this.']);
-        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/audit-logs/export')->assertForbidden();
-        $this->actingAs($admin, 'sanctum')->getJson('/api/admin/me')->assertOk()->assertJsonPath('data.role', 'admin');
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$this->owner->id}", ['disabled' => true])->assertUnprocessable();
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$manager->id}", ['permissions' => User::PAGES, 'confirm' => 'CONFIRM'])
+            ->assertForbidden();
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$manager->id}", ['disabled' => true])->assertForbidden();
+
+        expect($this->owner->fresh()->disabled_at)->toBeNull()
+            ->and($manager->fresh()->pages())->toBe(['users'])
+            ->and($manager->fresh()->disabled_at)->toBeNull();
+    });
+
+    it('with Users, gives and takes away only the pages they have', function () {
+        $manager = User::factory()->create(['permissions' => ['imports', 'users']]);
+        $other = User::factory()->create(['permissions' => ['ops']]);
+
+        // A page the manager does not have cannot be given, to a new or an existing admin.
+        $this->actingAs($manager, 'sanctum')->postJson('/api/admin/users', [
+            'name' => 'C', 'email' => 'c@example.test', 'password' => 'a long first password', 'permissions' => ['imports', 'audit'],
+        ])->assertUnprocessable()->assertJson(['message' => 'You can only give pages you can open yourself.']);
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$other->id}", ['permissions' => ['ops', 'audit'], 'confirm' => 'CONFIRM'])
+            ->assertUnprocessable();
+
+        // Giving Data management works; Ops, which the manager does not have, stays even when left out.
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$other->id}", ['permissions' => ['imports'], 'confirm' => 'CONFIRM'])
+            ->assertOk()->assertJsonPath('data.permissions', ['imports', 'ops']);
+        // A new admin with the manager's pages, and a new password for another admin.
+        $this->actingAs($manager, 'sanctum')->postJson('/api/admin/users', [
+            'name' => 'D', 'email' => 'd@example.test', 'password' => 'a long first password', 'permissions' => ['imports', 'users'],
+        ])->assertCreated()->assertJsonPath('data.permissions', ['imports', 'users']);
+        $this->actingAs($manager, 'sanctum')->patchJson("/api/admin/users/{$other->id}", ['password' => 'another long password'])->assertOk();
+        expect(AuditLog::where('action', AuditAction::UserPasswordReset)->sole()->actor)->toBe($manager->email);
     });
 
     it('need a login for the accounts endpoints', function () {

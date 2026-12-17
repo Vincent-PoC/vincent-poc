@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveAdmin;
-use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -32,7 +31,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(at: '*');
         $middleware->throttleApi();
         $middleware->alias([
-            'owner' => EnsureOwner::class,
             'admin.active' => EnsureActiveAdmin::class,
             'page' => EnsurePageAccess::class,
         ]);
