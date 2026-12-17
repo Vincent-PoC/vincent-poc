@@ -180,51 +180,6 @@ const trendColumns: TableColumn<TrendPoint>[] = [
         />
       </section>
 
-      <UCard
-        v-if="findings.length"
-        as="section"
-        aria-labelledby="findings-heading"
-        data-testid="key-findings"
-      >
-        <h2
-          id="findings-heading"
-          class="flex items-center gap-2 font-semibold text-highlighted"
-        >
-          <UIcon
-            name="i-lucide-lightbulb"
-            class="size-5 text-primary"
-            aria-hidden="true"
-          />
-          Key findings
-        </h2>
-        <p class="mt-1 text-sm text-muted">
-          What the numbers say, worked out again from the data on every import.
-        </p>
-        <ul class="mt-4 grid gap-3 md:grid-cols-2">
-          <li
-            v-for="f in findings"
-            :key="f.key"
-            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm md:last:odd:col-span-2"
-            data-testid="finding"
-          >
-            <p class="text-default">
-              {{ f.text }}
-            </p>
-            <ULink
-              :to="f.to"
-              class="mt-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
-            >
-              {{ f.link }}
-              <UIcon
-                name="i-lucide-arrow-right"
-                class="size-3.5"
-                aria-hidden="true"
-              />
-            </ULink>
-          </li>
-        </ul>
-      </UCard>
-
       <div ref="concentrationBox">
         <ChartCard
           title="How concentrated is the market?"
@@ -333,6 +288,51 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           </template>
         </ChartCard>
       </div>
+
+      <UCard
+        v-if="findings.length"
+        as="section"
+        aria-labelledby="findings-heading"
+        data-testid="key-findings"
+      >
+        <h2
+          id="findings-heading"
+          class="flex items-center gap-2 font-semibold text-highlighted"
+        >
+          <UIcon
+            name="i-lucide-lightbulb"
+            class="size-5 text-primary"
+            aria-hidden="true"
+          />
+          Key findings
+        </h2>
+        <p class="mt-1 text-sm text-muted">
+          What the numbers say, worked out again from the data on every import.
+        </p>
+        <ul class="mt-4 grid gap-3 md:grid-cols-2">
+          <li
+            v-for="f in findings"
+            :key="f.key"
+            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm md:last:odd:col-span-2"
+            data-testid="finding"
+          >
+            <p class="text-default">
+              {{ f.text }}
+            </p>
+            <ULink
+              :to="f.to"
+              class="mt-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
+            >
+              {{ f.link }}
+              <UIcon
+                name="i-lucide-arrow-right"
+                class="size-3.5"
+                aria-hidden="true"
+              />
+            </ULink>
+          </li>
+        </ul>
+      </UCard>
     </template>
   </UContainer>
 </template>
