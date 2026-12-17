@@ -180,16 +180,16 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
 <template>
   <UContainer class="py-6 space-y-5">
     <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
+      <div class="min-w-0 flex-1 basis-80">
         <h1 class="text-2xl font-semibold text-highlighted">
           Users
         </h1>
-        <p class="mt-1 max-w-3xl text-muted">
+        <p class="mt-1 text-muted">
           Add admins and choose which pages each one can open: Data management, Ops, Audit log, Users.
           You can only give the pages you have yourself.
         </p>
         <p
-          class="mt-1 max-w-3xl text-sm text-muted"
+          class="mt-1 text-sm text-muted"
           data-testid="main-admin-note"
         >
           The main admin always has every page and cannot be changed or disabled here, so the dashboard is never left without an admin.
