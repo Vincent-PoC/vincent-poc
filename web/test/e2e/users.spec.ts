@@ -28,6 +28,7 @@ test('the main admin adds an admin, changes the pages they can open, then disabl
   await goToAdminPage(page, 'Users')
   await expect(page.getByRole('heading', { name: 'Users', level: 1 })).toBeVisible()
   await expect(page.getByTestId('users-table')).toContainText('Main admin')
+  await expect(page.getByTestId('main-admin-note')).toContainText('cannot be disabled here')
 
   // Add an admin; a too-short password is refused first.
   await page.getByRole('button', { name: 'Add admin' }).first().click()

@@ -174,9 +174,15 @@ async function setDisabled(user: AdminAccount, disabled: boolean) {
           Users
         </h1>
         <p class="mt-1 max-w-3xl text-muted">
-          Admin accounts, and which admin pages each one can open: Data management, Ops.
-          Only you, the main admin, manage accounts and read the audit log; you have every page. Your own account is set with
-          <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> on Railway.
+          Add admins and choose which pages each one can open: Data management, Ops, or both.
+          Only you, the main admin, can manage accounts and read the audit log.
+        </p>
+        <p
+          class="mt-1 max-w-3xl text-sm text-muted"
+          data-testid="main-admin-note"
+        >
+          Your own account always has every page and cannot be disabled here, so the dashboard is never left without an admin.
+          Its email and password are the Railway variables <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code>.
         </p>
       </div>
       <UButton
