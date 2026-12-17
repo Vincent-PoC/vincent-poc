@@ -27,6 +27,8 @@ final class CurrentImport
 
     private ?ImportBatch $import = null;
 
+    public function __construct(private readonly StatsView $view) {}
+
     private bool $loaded = false;
 
     public function batch(): ?ImportBatch
@@ -54,7 +56,7 @@ final class CurrentImport
     }
 
     /**
-     * @return array{import_id: int|null, imported_at: string|null, states_not_covered: list<string>}
+     * @return array{import_id: int|null, imported_at: string|null, states_not_covered: list<string>, view: string}
      */
     public function meta(): array
     {
@@ -64,6 +66,8 @@ final class CurrentImport
             'import_id' => $batch?->id,
             'imported_at' => $batch?->finished_at?->toIso8601String(),
             'states_not_covered' => self::STATES_NOT_COVERED,
+            // Which rows were counted: st (as ST's report) or cleaned (App\Stats\StatsView).
+            'view' => $this->view->view,
         ];
     }
 
@@ -77,6 +81,6 @@ final class CurrentImport
     {
         $importId = $this->batch()->id ?? 0;
 
-        return Cache::remember("stats:{$importId}:{$key}", self::CACHE_TTL_SECONDS, $compute);
+        return Cache::remember("stats:{$importId}:{$this->view->view}:{$key}", self::CACHE_TTL_SECONDS, $compute);
     }
 }

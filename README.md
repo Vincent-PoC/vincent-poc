@@ -147,6 +147,8 @@ Public, read-only, rate limited. Responses are `{ "data": ..., "meta": { "import
 "states_not_covered" } }`, cached per import on the server and for 5 minutes in browsers.
 Before the first import they return zeros and empty lists.
 
+Every stats endpoint, `GET /api/sites`, `/api/sites/export` and `POST /api/ask` take `view`: `cleaned` (default) leaves out the rows that repeat another apart from BIL.; `st` counts every row of the export, as the Energy Commission's own report does, so the totals equal that report's. `meta.view` says which was used; anything else is a 422. The web's **Totals** switch (under the nav on Overview, Sites, Map, Charts, State and Ask) starts on **Match ST's report** and remembers the visitor's choice; `?view=cleaned` in a link opens on Cleaned.
+
 | Endpoint | Returns |
 | --- | --- |
 | `GET /api/stats/overview` | sites, licences, units (AC/DC), DC share, charging bays (AC/DC), installed MW, holders, states |

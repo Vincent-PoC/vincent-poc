@@ -159,7 +159,8 @@ function showRule(code: FlagCode) {
         <p class="mt-2 text-sm text-muted">
           The Energy Commission's public report adds up every row of the register. {{ formatInt(dq.reconciliation.duplicates.rows) }}
           rows repeat an earlier row exactly (only the running number BIL. differs), so their chargers are counted twice
-          there. This dashboard keeps one of each; the Exact duplicate rule below lists them.
+          there. With <strong>Totals: Match ST's report</strong> (the default) the dashboard counts them the same way, so its totals
+          equal the report's; with <strong>Cleaned</strong> it keeps one of each. The Exact duplicate rule below lists them.
         </p>
         <UTable
           class="mt-3"

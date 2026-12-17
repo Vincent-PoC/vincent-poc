@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Stats\StatsView;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -19,7 +20,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request: SetStatsView sets it from `?view=`, the stats read it.
+        $this->app->scoped(StatsView::class);
     }
 
     /**

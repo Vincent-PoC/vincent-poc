@@ -31,9 +31,9 @@ describe('explorer filters', () => {
   })
 
   it('builds the CSV export link without paging', () => {
-    expect(exportUrl('http://localhost:8080/', DEFAULT_FILTERS)).toBe('http://localhost:8080/api/sites/export')
-    expect(exportUrl('https://api.test', { ...DEFAULT_FILTERS, q: 'a&b', state: 'PULAU PINANG', page: 5 }))
-      .toBe('https://api.test/api/sites/export?q=a%26b&state=PULAU+PINANG')
+    expect(exportUrl('http://localhost:8080/', DEFAULT_FILTERS)).toBe('http://localhost:8080/api/sites/export?view=st')
+    expect(exportUrl('https://api.test', { ...DEFAULT_FILTERS, q: 'a&b', state: 'PULAU PINANG', page: 5 }, 'cleaned'))
+      .toBe('https://api.test/api/sites/export?q=a%26b&state=PULAU+PINANG&view=cleaned')
   })
 
   it('flips the direction on the same column, starts ascending on a new one', () => {

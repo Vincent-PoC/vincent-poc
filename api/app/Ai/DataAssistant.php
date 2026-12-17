@@ -72,7 +72,8 @@ final class DataAssistant
         // Same question, same data: answered from the cache until the next import.
         // A follow-up is cached with its conversation: the same words can mean something else after another question.
         $context = $history === [] ? '' : '|'.json_encode($history, JSON_UNESCAPED_UNICODE);
-        $key = 'ask:'.(int) ($this->current->meta()['import_id'] ?? 0).':'.md5((string) config('services.ai.model').'|'.$normalised.$context);
+        $meta = $this->current->meta();
+        $key = 'ask:'.(int) ($meta['import_id'] ?? 0).':'.$meta['view'].':'.md5((string) config('services.ai.model').'|'.$normalised.$context);
         $hit = Cache::get($key);
         if (is_array($hit)) {
             return [...$hit, 'cached' => true];

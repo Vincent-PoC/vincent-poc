@@ -236,6 +236,15 @@ watch(navLinks, showActiveTab)
       </UContainer>
     </div>
 
+    <div
+      v-if="showsStatsView(route.path)"
+      class="border-b border-default bg-elevated/40"
+    >
+      <UContainer class="py-2">
+        <StatsViewSwitch />
+      </UContainer>
+    </div>
+
     <main class="flex-1 min-h-[calc(100dvh-3.5rem)]">
       <slot />
     </main>

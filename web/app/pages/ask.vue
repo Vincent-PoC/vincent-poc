@@ -8,6 +8,8 @@ useHead({
 
 const { public: { apiBase } } = useRuntimeConfig()
 const { track } = useSlowRequests()
+// The AI looks the figures up with the same Totals switch as the other pages.
+const { view } = useStatsView()
 
 // Whether the assistant is on; never cached, so the count left is current.
 const status = ref<AskStatus | null>(null)
@@ -47,7 +49,7 @@ async function ask(text?: string) {
     const answer = (await track($fetch<ApiResponse<AskAnswer>>('/api/ask', {
       baseURL: apiBase,
       method: 'POST',
-      body: history.length ? { question: question.value.trim(), history } : { question: question.value.trim() },
+      body: history.length ? { question: question.value.trim(), history, view: view.value } : { question: question.value.trim(), view: view.value },
     }))).data
     turns.value.push(answer)
     question.value = ''

@@ -19,12 +19,14 @@ final class SiteSearch
         'bays_total', 'bays_ac', 'bays_dc',
     ];
 
+    public function __construct(private readonly StatsView $view) {}
+
     /**
      * @param  array{q: string|null, state: string|null, district: string|null, holder: string|null, band: string|null, sort: string, dir: string}  $filters
      */
     public function query(array $filters): Builder
     {
-        $query = DB::table('sites')
+        $query = DB::table($this->view->table())
             ->select(array_map(fn (string $c): string => "sites.{$c}", self::COLUMNS))
             ->selectRaw(
                 "(select coalesce(jsonb_agg(distinct i.code), '[]'::jsonb) from import_issues i

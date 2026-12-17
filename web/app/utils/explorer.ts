@@ -1,5 +1,6 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
 import type { FlagCode } from '~/types/api'
+import { DEFAULT_STATS_VIEW, type StatsView } from '~/utils/statsView'
 
 // The Explorer's filters live in the page URL, so a filtered view can be
 // shared or linked to (the Map drills down with /explorer?state=...).
@@ -63,9 +64,10 @@ export function sitesApiQuery(filters: ExplorerFilters): Record<string, string |
 }
 
 /** Link to the CSV export of every site matching the filters (no paging). */
-export function exportUrl(apiBase: string, filters: ExplorerFilters): string {
+export function exportUrl(apiBase: string, filters: ExplorerFilters, view: StatsView = DEFAULT_STATS_VIEW): string {
   const query = filtersToQuery({ ...filters, page: 1 })
   const params = new URLSearchParams(query as Record<string, string>)
+  params.set('view', view)
   const search = params.toString()
   return `${apiBase.replace(/\/$/, '')}/api/sites/export${search ? `?${search}` : ''}`
 }

@@ -80,7 +80,7 @@ test('market concentration shows the top 5 holders and Other', async ({ page }) 
 })
 
 test('a slow API shows the waking-up notice until the data arrives', async ({ page }) => {
-  await page.route('**/api/stats/overview', async (route) => {
+  await page.route('**/api/stats/overview?*', async (route) => {
     await new Promise(resolve => setTimeout(resolve, 4500))
     await route.continue()
   })
@@ -107,4 +107,30 @@ test('on a narrow screen the nav scrolls with arrows instead of a scrollbar', as
   await page.getByTestId('nav-right').click()
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'About' }).click()
   await expect(page).toHaveURL(/\/about$/)
+})
+
+// The panel compares the dashboard with the Energy Commission's own report:
+// it starts on ST's numbers, and Cleaned counts the exact duplicates once.
+test('the Totals switch shows ST\'s numbers or the cleaned ones', async ({ page, request }) => {
+  const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8080'
+  const st = (await (await request.get(`${apiBase}/api/stats/overview?view=st`)).json()).data
+  const cleaned = (await (await request.get(`${apiBase}/api/stats/overview?view=cleaned`)).json()).data
+  expect(st.units).toBeGreaterThanOrEqual(cleaned.units)
+
+  await page.goto('/')
+  const units = page.getByTestId('kpi').first()
+  await expect(page.getByTestId('stats-view-st')).toHaveAttribute('aria-checked', 'true')
+  await expect(units).toContainText(st.units.toLocaleString('en-US'))
+
+  await page.getByTestId('stats-view-cleaned').click()
+  await expect(units).toContainText(cleaned.units.toLocaleString('en-US'))
+  await expect(page.getByTestId('stats-view-note')).toContainText('counted once')
+
+  // The choice is kept on other pages and after a reload.
+  await page.reload()
+  await expect(page.getByTestId('stats-view-cleaned')).toHaveAttribute('aria-checked', 'true')
+  await page.goto('/data-quality')
+  await expect(page.getByTestId('stats-view')).toHaveCount(0)
+  await page.goto('/explorer')
+  await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /view=cleaned/)
 })

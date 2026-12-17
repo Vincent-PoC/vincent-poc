@@ -44,7 +44,7 @@ final class Breakdown
 
     public const DEFAULT_LIMIT = 15;
 
-    public function __construct(private readonly CurrentImport $current) {}
+    public function __construct(private readonly CurrentImport $current, private readonly StatsView $view) {}
 
     /**
      * @param  Query  $q
@@ -196,7 +196,7 @@ final class Breakdown
     /** @param  Query  $q */
     private function filtered(array $q, bool $withBand = true): Builder
     {
-        $query = DB::table('sites');
+        $query = DB::table($this->view->table());
         if ($q['state'] !== null) {
             $query->whereRaw('upper(state) = upper(?)', [$q['state']]);
         }

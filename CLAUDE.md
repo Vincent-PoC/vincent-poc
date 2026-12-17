@@ -67,6 +67,7 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/
   - **installed MW** = sum of the `KAPASITI PEPASANGAN(kW)` column / 1000. Never use kW parsed from the spec text.
   - **power bands** come from the parsed spec text and exclude `spec_unparsed` rows
   - **trend** excludes `date_invalid` rows
+  - These are the `cleaned` view, the API default. `?view=st` on the stats, `/api/sites`, its export and `POST /api/ask` counts every row of the export as ST's own report does: the `exact_duplicate` rows count again (view `sites_as_reported`, `App\Stats\StatsView`, middleware `stats.view`). The web's **Totals** switch starts on `st` (user's choice, 2026-12-17).
 - Sabah and Sarawak are not in the data (outside ST's jurisdiction). The UI must say so rather than show them as zero.
 - Every import creates an `imports` batch with per-rule counts. The Data Health Score is derived from those counts.
 - Tests use a small fixture workbook in `api/tests/Fixtures/` with at least one row for every rule. Don't commit the full source Excel unless I ask.
