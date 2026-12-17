@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnsureActiveAdmin;
 use App\Http\Middleware\EnsurePageAccess;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetStatsView;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin.active' => EnsureActiveAdmin::class,
             'page' => EnsurePageAccess::class,
+            'stats.view' => SetStatsView::class,
         ]);
         // No login page to redirect to: a guest always gets 401 JSON.
         $middleware->redirectGuestsTo(fn () => null);

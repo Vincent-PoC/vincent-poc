@@ -12,10 +12,10 @@ use Illuminate\Support\Facades\DB;
  */
 final class DashboardStats
 {
-    public function __construct(private readonly CurrentImport $current) {}
+    public function __construct(private readonly CurrentImport $current, private readonly StatsView $view) {}
 
     /**
-     * @return array{import_id: int|null, imported_at: string|null, states_not_covered: list<string>}
+     * @return array{import_id: int|null, imported_at: string|null, states_not_covered: list<string>, view: string}
      */
     public function meta(): array
     {
@@ -28,7 +28,7 @@ final class DashboardStats
     public function kpis(): array
     {
         return $this->cached('kpis', function (): array {
-            $row = DB::table('sites')->selectRaw(
+            $row = DB::table($this->view->table())->selectRaw(
                 'count(*) as sites, count(distinct licence_no) as licences,
                  coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc,
                  coalesce(sum(bays_ac), 0) as bays_ac, coalesce(sum(bays_dc), 0) as bays_dc,
@@ -61,7 +61,7 @@ final class DashboardStats
      */
     public function states(): array
     {
-        return $this->cached('states', fn (): array => DB::table('sites')
+        return $this->cached('states', fn (): array => DB::table($this->view->table())
             ->selectRaw(
                 'state, count(*) as sites, count(distinct licence_no) as licences,
                  sum(units_ac) as units_ac, sum(units_dc) as units_dc,
@@ -99,7 +99,7 @@ final class DashboardStats
         return $this->cached("operators:{$by}:{$limit}", function () use ($by, $limit): array {
             $measure = $by === 'kw' ? 'sum(capacity_kw)' : 'sum(units_ac + units_dc)';
 
-            $rows = DB::table('sites')
+            $rows = DB::table($this->view->table())
                 ->selectRaw('holder_name, count(*) as sites, sum(units_ac + units_dc) as units, sum(units_ac) as units_ac, sum(units_dc) as units_dc, sum(capacity_kw) as installed_kw')
                 ->groupBy('holder_name')
                 ->orderByRaw("{$measure} desc, holder_name")
@@ -148,7 +148,7 @@ final class DashboardStats
         return $this->cached('power-bands', function (): array {
             $case = PowerBand::caseSql("c->>'type'", "(c->>'kw')::numeric");
 
-            $units = DB::table('sites')
+            $units = DB::table($this->view->table())
                 ->crossJoin(DB::raw('jsonb_array_elements(sites.chargers) as c'))
                 ->where('spec_parsed', true)
                 ->selectRaw("{$case} as band, sum((c->>'units')::int) as units")
@@ -156,7 +156,7 @@ final class DashboardStats
                 ->pluck('units', 'band');
 
             $banded = (int) $units->sum();
-            $unbanded = (int) DB::table('sites')->where('spec_parsed', false)->sum(DB::raw('units_ac + units_dc'));
+            $unbanded = (int) DB::table($this->view->table())->where('spec_parsed', false)->sum(DB::raw('units_ac + units_dc'));
 
             return [
                 'bands' => array_map(fn (array $band): array => [
@@ -180,10 +180,12 @@ final class DashboardStats
      */
     public function trend(): array
     {
-        return $this->cached('trend', fn (): array => collect(DB::select(<<<'SQL'
+        $from = $this->view->from();
+
+        return $this->cached('trend', fn (): array => collect(DB::select(<<<SQL
             with monthly as (
                 select date_trunc('month', valid_from) as month, count(*) as sites, sum(units_ac + units_dc) as units
-                from sites where valid_from is not null group by 1
+                from {$from} where valid_from is not null group by 1
             ),
             months as (
                 select generate_series(min(month), max(month), interval '1 month') as month from monthly

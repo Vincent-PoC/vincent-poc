@@ -70,7 +70,8 @@ function clearFilters() {
   router.replace({ query: {} })
 }
 
-const exportHref = computed(() => exportUrl(apiBase, filters.value))
+const { view } = useStatsView()
+const exportHref = computed(() => exportUrl(apiBase, filters.value, view.value))
 
 const page = computed({
   get: () => filters.value.page,

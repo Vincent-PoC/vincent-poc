@@ -21,6 +21,7 @@ describe('with an import', function () {
                 'import_id' => $this->batch->id,
                 'imported_at' => $this->batch->finished_at->toIso8601String(),
                 'states_not_covered' => ['SABAH', 'SARAWAK'],
+                'view' => 'cleaned',
                 'current_page' => 3,
                 'per_page' => 5,
                 'total' => 15,

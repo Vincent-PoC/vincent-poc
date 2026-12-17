@@ -36,6 +36,7 @@ describe('with an import', function () {
                     'import_id' => $this->batch->id,
                     'imported_at' => $this->batch->finished_at->toIso8601String(),
                     'states_not_covered' => ['SABAH', 'SARAWAK'],
+                    'view' => 'cleaned',
                 ],
             ]);
     });
@@ -174,7 +175,7 @@ describe('before the first import', function () {
 
         $this->getJson('/api/stats/states')->assertOk()->assertExactJson([
             'data' => [],
-            'meta' => ['import_id' => null, 'imported_at' => null, 'states_not_covered' => ['SABAH', 'SARAWAK']],
+            'meta' => ['import_id' => null, 'imported_at' => null, 'states_not_covered' => ['SABAH', 'SARAWAK'], 'view' => 'cleaned'],
         ]);
         $this->getJson('/api/stats/operators')->assertOk()->assertJsonPath('data.top', [])->assertJsonPath('data.others.holders', 0);
         $this->getJson('/api/stats/power-bands')->assertOk()->assertJsonPath('data.banded_units', 0)->assertJsonCount(8, 'data.bands');

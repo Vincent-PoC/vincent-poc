@@ -48,7 +48,7 @@ test('the Ask page shows an answer with the figures it used', async ({ page }) =
 
   const answer = page.getByTestId('ask-answer')
   await expect(answer).toBeVisible()
-  expect(asked).toEqual({ question: 'Which state has the most DC chargers?' })
+  expect(asked).toEqual({ question: 'Which state has the most DC chargers?', view: 'st' })
   await expect(page.getByTestId('ask-ai-badge')).toHaveText('AI generated')
   // Shown as text, never as HTML.
   await expect(answer).toContainText('<b>Selangor</b> has the most DC units')
@@ -106,9 +106,10 @@ test('the Ask page takes a follow-up question', async ({ page }) => {
   await expect(answers.nth(1)).toContainText('And Johor?')
   await expect(answers.nth(1)).toContainText('Johor has 300 sites.')
 
-  expect(asked[0]).toEqual({ question: 'Which state has the most sites?' })
+  expect(asked[0]).toEqual({ question: 'Which state has the most sites?', view: 'st' })
   expect(asked[1]).toEqual({
     question: 'And Johor?',
+    view: 'st',
     history: [
       { role: 'user', content: 'Which state has the most sites?' },
       { role: 'assistant', content: 'Selangor has the most sites.' },
@@ -120,5 +121,5 @@ test('the Ask page takes a follow-up question', async ({ page }) => {
   await page.getByTestId('ask-input').fill('How many sites in Perak?')
   await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(page.getByTestId('ask-answer')).toHaveCount(1)
-  expect(asked[2]).toEqual({ question: 'How many sites in Perak?' })
+  expect(asked[2]).toEqual({ question: 'How many sites in Perak?', view: 'st' })
 })

@@ -48,9 +48,10 @@ Route::get('/ping', PingController::class)->name('ping');
 
 // Public, read-only dashboard statistics. Rate limited by the api group,
 // cached server-side per import and cacheable by browsers for 5 minutes.
+// `?view=st` counts the rows as ST's own report does (App\Stats\StatsView).
 Route::prefix('stats')
     ->name('stats.')
-    ->middleware('cache.headers:public;max_age=300;etag')
+    ->middleware(['cache.headers:public;max_age=300;etag', 'stats.view'])
     ->group(function (): void {
         Route::get('/overview', OverviewController::class)->name('overview');
         Route::get('/states', StatesController::class)->name('states');
@@ -63,18 +64,18 @@ Route::prefix('stats')
 // Explorer and Data Quality: same caching as the stats. The CSV export is
 // streamed, so it sets its own Cache-Control instead of an ETag.
 Route::middleware('cache.headers:public;max_age=300;etag')->group(function (): void {
-    Route::get('/sites', SiteIndexController::class)->name('sites.index');
+    Route::get('/sites', SiteIndexController::class)->middleware('stats.view')->name('sites.index');
     Route::get('/sites/filters', SiteFiltersController::class)->name('sites.filters');
     Route::get('/data-quality', DataQualitySummaryController::class)->name('data-quality.summary');
     Route::get('/data-quality/issues', DataQualityIssuesController::class)->name('data-quality.issues');
 });
 
-Route::get('/sites/export', SiteExportController::class)->name('sites.export');
+Route::get('/sites/export', SiteExportController::class)->middleware('stats.view')->name('sites.export');
 
 // Ask the data: a chat model answers from the stats above. Never cached by
 // browsers; a few questions a minute per IP and a daily cap for everyone.
 Route::get('/ask', AskStatusController::class)->name('ask.status');
-Route::post('/ask', AskController::class)->middleware('throttle:ask')->name('ask');
+Route::post('/ask', AskController::class)->middleware(['throttle:ask', 'stats.view'])->name('ask');
 
 // Admin accounts, Sanctum bearer tokens. Never cached. The main admin (owner)
 // manages the other accounts, gives each the pages it may use (`page:`), and
