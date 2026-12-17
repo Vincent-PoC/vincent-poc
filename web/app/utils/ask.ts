@@ -14,6 +14,24 @@ export const ASK_EXAMPLES = [
 
 export const QUESTION_MIN = 3
 export const QUESTION_MAX = 300
+/** Earlier questions sent with a follow-up, and how long an earlier answer may be (the API allows 1,000 characters). */
+export const HISTORY_TURNS = 3
+export const HISTORY_ANSWER_MAX = 600
+
+export type AskTurn = { question: string, answer: string }
+export type AskHistoryMessage = { role: 'user' | 'assistant', content: string }
+
+/**
+ * The conversation so far, as the API takes it with a follow-up: the last
+ * HISTORY_TURNS questions and answers, oldest first, long answers shortened.
+ * Kept in the page only; nothing is stored.
+ */
+export function askHistory(turns: AskTurn[]): AskHistoryMessage[] {
+  return turns.slice(-HISTORY_TURNS).flatMap(t => [
+    { role: 'user' as const, content: t.question },
+    { role: 'assistant' as const, content: t.answer.length > HISTORY_ANSWER_MAX ? `${t.answer.slice(0, HISTORY_ANSWER_MAX - 1)}…` : t.answer },
+  ])
+}
 
 type Band = { key: string, type: string, label: string }
 

@@ -73,3 +73,52 @@ test('the Ask page explains a failed question', async ({ page }) => {
   await page.getByRole('button', { name: 'Ask', exact: true }).click()
   await expect(page.getByTestId('ask-error')).toContainText('used up')
 })
+
+// A follow-up sends the conversation so far; New conversation starts again without it.
+test('the Ask page takes a follow-up question', async ({ page }) => {
+  const asked: { question: string, history?: { role: string, content: string }[] }[] = []
+  await page.route(/\/api\/ask$/, async (route) => {
+    if (route.request().method() === 'GET') {
+      return route.fulfill({ json: { data: { enabled: true, model: 'test-model', daily_limit: 200, used_today: 0, remaining_today: 200 } } })
+    }
+    const body = route.request().postDataJSON()
+    asked.push(body)
+    const answer = body.question.startsWith('Which') ? 'Selangor has the most sites.' : 'Johor has 300 sites.'
+    return route.fulfill({
+      json: {
+        data: { question: body.question, answer, generated: true, model: 'test-model', cached: false, queries: [] },
+        meta: { import_id: 1, imported_at: '2026-12-15T00:00:00Z', states_not_covered: ['SABAH', 'SARAWAK'] },
+      },
+    })
+  })
+
+  await page.goto('/ask')
+  await page.getByTestId('ask-input').fill('Which state has the most sites?')
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(page.getByTestId('ask-answer')).toHaveCount(1)
+  await expect(page.getByTestId('ask-input')).toHaveValue('')
+
+  await page.getByTestId('ask-input').fill('And Johor?')
+  await page.getByTestId('ask-input').press('Enter')
+  const answers = page.getByTestId('ask-answer')
+  await expect(answers).toHaveCount(2)
+  await expect(answers.nth(0)).toContainText('Which state has the most sites?')
+  await expect(answers.nth(1)).toContainText('And Johor?')
+  await expect(answers.nth(1)).toContainText('Johor has 300 sites.')
+
+  expect(asked[0]).toEqual({ question: 'Which state has the most sites?' })
+  expect(asked[1]).toEqual({
+    question: 'And Johor?',
+    history: [
+      { role: 'user', content: 'Which state has the most sites?' },
+      { role: 'assistant', content: 'Selangor has the most sites.' },
+    ],
+  })
+
+  await page.getByTestId('ask-new').click()
+  await expect(page.getByTestId('ask-thread')).toHaveCount(0)
+  await page.getByTestId('ask-input').fill('How many sites in Perak?')
+  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(page.getByTestId('ask-answer')).toHaveCount(1)
+  expect(asked[2]).toEqual({ question: 'How many sites in Perak?' })
+})
