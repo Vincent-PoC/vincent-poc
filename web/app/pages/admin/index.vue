@@ -329,7 +329,7 @@ const columns: TableColumn<ImportRun>[] = [
       data-testid="no-import-access"
     >
       <p class="text-highlighted">
-        The main admin has not given you the Data management page.
+        You have not been given the Data management page.
       </p>
       <p
         v-if="pages.length"
@@ -341,7 +341,7 @@ const columns: TableColumn<ImportRun>[] = [
         v-else
         class="mt-2 text-muted"
       >
-        You have no admin pages yet. Ask the main admin to give you access.
+        You have no admin pages yet. Ask the main admin, or an admin who has Users, to give you access.
       </p>
       <div
         v-if="pages.length"

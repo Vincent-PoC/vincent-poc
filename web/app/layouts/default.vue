@@ -13,20 +13,13 @@ const PUBLIC_LINKS: NavigationMenuItem[] = [
 // Shown only to the logged-in admin.
 const { session, isOwner, knowsAccess, pages, logout, refreshRole } = useAdmin()
 const { count: slowRequests } = useSlowRequests()
-// Logged in, the admin pages this account may open (the ones the main admin
-// gave it; the Audit log and Users are the main admin's) follow the public
-// pages in the nav, after a thin divider (the link icons then show only on
-// the widest screens, so the nav fits without scrolling on a laptop). The account menu holds who is
-// logged in, Change password and Log out.
-const adminPages = computed<NavigationMenuItem[]>(() => {
-  const list: NavigationMenuItem[] = ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
-    .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon }))
-  if (isOwner.value) {
-    list.push({ label: 'Audit log', to: '/admin/audit', icon: 'i-lucide-scroll-text' })
-    list.push({ label: 'Users', to: '/admin/users', icon: 'i-lucide-users' })
-  }
-  return list
-})
+// Logged in, the admin pages this account may open (all of them for the main
+// admin) follow the public pages in the nav, after a thin divider (the link
+// icons then show only on the widest screens, so the nav fits without
+// scrolling on a laptop). The account menu holds who is logged in, Change
+// password and Log out.
+const adminPages = computed<NavigationMenuItem[]>(() => ADMIN_PAGE_ORDER.filter(p => pages.value.includes(p))
+  .map(p => ({ label: ADMIN_PAGES[p].label, to: ADMIN_PAGES[p].to, icon: ADMIN_PAGES[p].icon })))
 const navLinks = computed<NavigationMenuItem[]>(() => {
   if (!session.value || adminPages.value.length === 0) return PUBLIC_LINKS
   const [first, ...rest] = adminPages.value

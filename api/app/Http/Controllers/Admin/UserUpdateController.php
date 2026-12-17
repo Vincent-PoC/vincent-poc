@@ -16,12 +16,19 @@ class UserUpdateController extends Controller
      * Renames, sets a new password for, disables or enables an admin account,
      * or changes the admin pages it may use (with `confirm`: "CONFIRM").
      * A new password or disabling signs the account out everywhere. The main
-     * admin's own account is managed with ADMIN_EMAIL / ADMIN_PASSWORD, not here.
+     * admin's own account is managed with ADMIN_EMAIL / ADMIN_PASSWORD, not here;
+     * an admin given Users does not change their own account here either, and
+     * gives or takes away only the pages they have.
      */
     public function __invoke(Request $request, User $user): JsonResponse
     {
         if ($user->isOwner()) {
             return response()->json(['message' => 'The main admin account is set with ADMIN_EMAIL and ADMIN_PASSWORD.'], 422);
+        }
+        /** @var User $owner */
+        $owner = $request->user();
+        if (! $owner->canManage($user)) {
+            return response()->json(['message' => 'You cannot change your own account here. Use Change password in the account menu.'], 403);
         }
 
         $data = $request->validate([
@@ -37,8 +44,6 @@ class UserUpdateController extends Controller
             'confirm.in' => 'Type CONFIRM to change what this admin can open.',
         ]);
 
-        /** @var User $owner */
-        $owner = $request->user();
         $actions = [];
 
         if (isset($data['name']) && $data['name'] !== $user->name) {
@@ -48,7 +53,11 @@ class UserUpdateController extends Controller
 
         if (isset($data['permissions'])) {
             $before = $user->pages();
-            $user->fill(['permissions' => array_values(array_intersect(User::PAGES, $data['permissions']))]);
+            $requested = array_values($data['permissions']);
+            if (array_diff(array_diff($requested, $before), $owner->pages()) !== []) {
+                return response()->json(['message' => 'You can only give pages you can open yourself.'], 422);
+            }
+            $user->fill(['permissions' => $owner->grant($requested, $before)]);
             $after = $user->pages();
             if ($before !== $after) {
                 $actions[] = [AuditAction::UserPermissionsChanged, ['from' => implode(', ', $before) ?: 'none', 'to' => implode(', ', $after) ?: 'none']];

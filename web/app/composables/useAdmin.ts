@@ -79,11 +79,11 @@ export function useAdmin() {
     }
   }
 
-  /** The main admin: has every page and manages the other accounts. */
+  /** The main admin: has every page, and no one can change its account or pages. */
   const isOwner = computed(() => session.value?.user.role === 'owner')
 
-  /** The admin pages this account may open (the main admin gave them). */
-  const pages = computed<AdminPage[]>(() => (isOwner.value ? ['imports', 'ops'] : session.value?.user.permissions ?? []))
+  /** The admin pages this account may open (every page for the main admin). */
+  const pages = computed<AdminPage[]>(() => (isOwner.value ? [...ADMIN_PAGE_ORDER] : session.value?.user.permissions ?? []))
 
   /** Whether the account is known: a session saved before roles and pages existed is not, until refreshRole. */
   const knowsAccess = computed(() => !!session.value?.user.role && !!session.value.user.permissions)

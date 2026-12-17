@@ -108,10 +108,11 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/ops/load-test', OpsLoadTestStoreController::class)->middleware('throttle:3,10')->name('ops.load-test.store');
         });
 
-        // The main admin only, never given to another admin.
-        Route::middleware('owner')->group(function (): void {
+        Route::middleware('page:audit')->group(function (): void {
             Route::get('/audit-logs', AuditLogIndexController::class)->name('audit-logs');
             Route::get('/audit-logs/export', AuditLogExportController::class)->name('audit-logs.export');
+        });
+        Route::middleware('page:users')->group(function (): void {
             Route::get('/users', UserIndexController::class)->name('users.index');
             Route::post('/users', UserStoreController::class)->name('users.store');
             Route::patch('/users/{user}', UserUpdateController::class)->whereNumber('user')->name('users.update');

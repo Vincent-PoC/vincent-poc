@@ -14,8 +14,8 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * An admin account. `owner` is the main admin, seeded from ADMIN_EMAIL: it
- * manages the other accounts and has every admin page. An `admin` account has
- * the pages the main admin gave it (`permissions`).
+ * has every admin page and cannot be changed from the Users page. An `admin`
+ * account has the pages it was given (`permissions`).
  *
  * @property string $role
  * @property Carbon|null $disabled_at
@@ -33,11 +33,11 @@ class User extends Authenticatable
     public const ROLE_ADMIN = 'admin';
 
     /**
-     * The admin pages the main admin can give: Import (upload, correct,
-     * confirm, discard, roll back, download the kept files) and Ops. Users and
-     * the Audit log are the main admin's only.
+     * The admin pages an account can be given: Data management (upload,
+     * correct, confirm, discard, roll back, download the kept files), Ops, the
+     * Audit log and Users (manage the other admin accounts).
      */
-    public const PAGES = ['imports', 'ops'];
+    public const PAGES = ['imports', 'ops', 'audit', 'users'];
 
     /** What a new admin gets unless the main admin chooses otherwise. */
     public const DEFAULT_PAGES = ['imports'];
@@ -62,6 +62,32 @@ class User extends Authenticatable
     public function canUse(string $page): bool
     {
         return in_array($page, $this->pages(), true);
+    }
+
+    /**
+     * Who may change an account on the Users page: not the main admin's (set
+     * with ADMIN_EMAIL / ADMIN_PASSWORD), and not one's own (Change password
+     * is for that), unless one is the main admin.
+     */
+    public function canManage(self $other): bool
+    {
+        return ! $other->isOwner() && ($this->isOwner() || $this->id !== $other->id);
+    }
+
+    /**
+     * The pages an account ends up with when this admin asks for $requested:
+     * one only gives or takes away pages one has; the others stay as they were.
+     *
+     * @param  list<string>  $requested
+     * @param  list<string>  $current
+     * @return list<string>
+     */
+    public function grant(array $requested, array $current = []): array
+    {
+        $mine = $this->pages();
+        $kept = array_diff($current, $mine);
+
+        return array_values(array_filter(self::PAGES, fn (string $p): bool => in_array($p, $kept, true) || (in_array($p, $mine, true) && in_array($p, $requested, true))));
     }
 
     public function isDisabled(): bool
