@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogExportController;
 use App\Http\Controllers\Admin\AuditLogIndexController;
+use App\Http\Controllers\Admin\ImportCarriedApplyController;
 use App\Http\Controllers\Admin\ImportConfirmController;
 use App\Http\Controllers\Admin\ImportDiscardController;
 use App\Http\Controllers\Admin\ImportEditController;
@@ -100,6 +101,7 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::post('/imports/{import}/rows', ImportRowStoreController::class)->whereNumber('import')->name('imports.rows.store');
             Route::patch('/imports/{import}/rows/{row}', ImportRowUpdateController::class)->whereNumber(['import', 'row'])->name('imports.rows.update');
             Route::post('/imports/{import}/rows/{row}/exclude', ImportRowExcludeController::class)->whereNumber(['import', 'row'])->name('imports.rows.exclude');
+            Route::post('/imports/{import}/carried/apply', ImportCarriedApplyController::class)->whereNumber('import')->name('imports.carried.apply');
         });
         Route::middleware('page:ops')->group(function (): void {
             Route::get('/ops', OpsSummaryController::class)->name('ops');
