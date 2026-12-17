@@ -182,7 +182,12 @@ const lists = computed(() => {
           <p>
             These licences are the same as in import #{{ carried.from_import }}, where an admin corrected, left out or added them, so the same was done here. To change a correction, show “Corrected by admin” in the list below.
           </p>
-          <ul class="mt-1 list-disc space-y-1 pl-5">
+          <ul
+            class="mt-1 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 pr-2"
+            tabindex="0"
+            aria-label="Fixes applied again"
+            data-testid="carried-applied-list"
+          >
             <li
               v-for="(fix, i) in carried.applied"
               :key="i"
@@ -212,7 +217,12 @@ const lists = computed(() => {
           >
             {{ applyError }}
           </p>
-          <ul class="mt-1 list-disc space-y-1 pl-5">
+          <ul
+            class="mt-1 max-h-60 list-disc space-y-1 overflow-y-auto pl-5 pr-2"
+            tabindex="0"
+            aria-label="Fixes not applied"
+            data-testid="carried-not-applied-list"
+          >
             <li
               v-for="(fix, i) in carried.not_applied"
               :key="i"
