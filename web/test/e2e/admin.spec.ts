@@ -50,9 +50,18 @@ test('admin logs in, reviews a new export, imports it, rolls back and logs out',
   expect(await adminPagesInNav(page)).toContain('Data management')
   await expect(page.getByRole('link', { name: 'Log in' })).toHaveCount(0)
 
+  // A file without the export's columns is refused; choosing another file clears the message.
+  const fileInput = page.locator('input[type="file"]')
+  await fileInput.setInputFiles({ name: 'wrong-columns.csv', mimeType: 'text/csv', buffer: Buffer.from('a,b\n1,2\n') })
+  await page.getByRole('button', { name: 'Upload and check' }).click()
+  const rejected = page.getByRole('alert').filter({ hasText: 'The file was not accepted' })
+  await expect(rejected).toContainText('Missing column(s)')
+  await fileInput.setInputFiles(nextExport)
+  await expect(rejected).toHaveCount(0)
+
   // Upload, merged into the live data by default: the licence the file does not have is kept.
   await expect(page.getByRole('radio', { name: /Merge into the live data/ })).toBeChecked()
-  await page.locator('input[type="file"]').setInputFiles(nextExport)
+  await fileInput.setInputFiles(nextExport)
   await page.getByRole('button', { name: 'Upload and check' }).click()
   const review = page.getByTestId('import-review')
   await expect(review).toContainText('evcs-fixture-next.xlsx', { timeout: 60_000 })

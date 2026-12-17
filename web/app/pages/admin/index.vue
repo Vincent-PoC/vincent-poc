@@ -85,6 +85,11 @@ const MODES = [
   { value: 'replace', label: 'Replace the live data', description: 'The file becomes the whole register; licences it does not have are removed. For a full export.' },
 ]
 
+// A rejection is about the file it named: choosing another file, or removing it, clears it.
+watch(file, () => {
+  uploadError.value = ''
+})
+
 async function upload() {
   if (!file.value) return
   uploading.value = true
