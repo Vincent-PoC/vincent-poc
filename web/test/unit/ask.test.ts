@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { askChartsLink, askErrorMessage, askQueryRows, askQueryTitle } from '~/utils/ask'
+import { askChartsLink, askErrorMessage, askHistory, askQueryRows, askQueryTitle, HISTORY_ANSWER_MAX } from '~/utils/ask'
 import type { AskQuery } from '~/types/api'
 
 const holders: AskQuery = {
@@ -66,5 +66,27 @@ describe('ask: errors', () => {
     expect(askErrorMessage({ status: 429, data: { message: 'Today\'s questions are used up.' } })).toBe('Today\'s questions are used up.')
     expect(askErrorMessage({ status: 429 })).toContain('Too many questions')
     expect(askErrorMessage(new Error('network'))).toContain('did not respond')
+  })
+})
+
+describe('askHistory', () => {
+  it('is empty for the first question', () => {
+    expect(askHistory([])).toEqual([])
+  })
+
+  it('sends the last three questions and answers, oldest first', () => {
+    const turns = [1, 2, 3, 4].map(i => ({ question: `Question ${i}`, answer: `Answer ${i}` }))
+    const history = askHistory(turns)
+    expect(history).toHaveLength(6)
+    expect(history[0]).toEqual({ role: 'user', content: 'Question 2' })
+    expect(history[1]).toEqual({ role: 'assistant', content: 'Answer 2' })
+    expect(history[5]).toEqual({ role: 'assistant', content: 'Answer 4' })
+  })
+
+  it('shortens a long answer, never past what the API takes', () => {
+    const [, answer] = askHistory([{ question: 'Q', answer: 'a'.repeat(2000) }])
+    expect(answer!.content).toHaveLength(HISTORY_ANSWER_MAX)
+    expect(answer!.content.endsWith('…')).toBe(true)
+    expect(askHistory([{ question: 'Q', answer: 'short' }])[1]!.content).toBe('short')
   })
 })
