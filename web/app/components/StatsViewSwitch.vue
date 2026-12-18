@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import type { StatsView } from '~/utils/statsView'
 
-// "Match ST's report" counts every row of the export, as the Energy
-// Commission's public report does; "Cleaned" leaves out the exact duplicates.
+// "Original" counts every row of the export, as the Energy Commission's
+// public report does (each row is a licence); "Cleaned" leaves out the exact
+// duplicates and counts distinct licence numbers.
 const { view, setView } = useStatsView()
 
 const options: { value: StatsView, label: string, short: string }[] = [
-  { value: 'st', label: 'Match ST\'s report', short: 'Match ST' },
+  { value: 'st', label: 'Original', short: 'Original' },
   { value: 'cleaned', label: 'Cleaned', short: 'Cleaned' },
 ]
 </script>
@@ -45,8 +46,8 @@ const options: { value: StatsView, label: string, short: string }[] = [
       class="text-xs text-muted"
       data-testid="stats-view-note"
     >
-      <template v-if="view === 'st'">Every row of the export, as the Energy Commission's own report counts them.</template>
-      <template v-else>Rows that repeat another exactly are counted once.</template>
+      <template v-if="view === 'st'">Every row of the export counts, each as a licence, as in the Energy Commission's own report.</template>
+      <template v-else>Rows that repeat another exactly are counted once, and licences by distinct number.</template>
       <ULink
         to="/data-quality#reconcile-heading"
         class="ms-1 underline"

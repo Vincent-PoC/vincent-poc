@@ -84,7 +84,7 @@ final class Breakdown
      */
     private function byColumn(array $q): array
     {
-        $measure = self::MEASURES[$q['measure']]['sql'];
+        $measure = $this->measureSql($q['measure']);
         $query = $this->filtered($q);
 
         if ($q['by'] === 'district') {
@@ -142,7 +142,7 @@ final class Breakdown
      */
     private function byMonth(array $q): array
     {
-        $measure = self::MEASURES[$q['measure']]['sql'];
+        $measure = $this->measureSql($q['measure']);
         $monthly = $this->filtered($q)
             ->whereNotNull('valid_from')
             ->selectRaw("to_char(date_trunc('month', valid_from), 'YYYY-MM') as month, {$measure} as value")
@@ -190,7 +190,7 @@ final class Breakdown
             $query->whereNotNull('valid_from');
         }
 
-        return $this->round((float) $query->selectRaw(self::MEASURES[$q['measure']]['sql'].' as value')->value('value'), $q['measure']);
+        return $this->round((float) $query->selectRaw($this->measureSql($q['measure']).' as value')->value('value'), $q['measure']);
     }
 
     /** @param  Query  $q */
@@ -212,5 +212,11 @@ final class Breakdown
     private function round(float $value, string $measure): float
     {
         return round($value, $measure === 'installed_mw' ? 2 : 0);
+    }
+
+    /** A measure's SQL; licences follow the view (every row in `st`). */
+    private function measureSql(string $measure): string
+    {
+        return $measure === 'licences' ? $this->view->licencesSql() : self::MEASURES[$measure]['sql'];
     }
 }

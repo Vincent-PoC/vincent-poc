@@ -4,7 +4,7 @@ import { usesStatsView } from '~/utils/statsView'
 /**
  * GET from the Laravel API. `key` caches the result across components;
  * a reactive `query` refetches when it changes. The stats and the Sites list
- * also follow the "Match ST's report" / "Cleaned" switch (`view`).
+ * also follow the "Original" / "Cleaned" switch (`view`).
  */
 export function useApi<T>(key: MaybeRefOrGetter<string>, path: string, query?: MaybeRefOrGetter<Record<string, unknown>>) {
   const { public: { apiBase } } = useRuntimeConfig()

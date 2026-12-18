@@ -21,9 +21,18 @@ it('counts the exact duplicates again with view=st', function () {
         ->and($st['sites'])->toBe($cleaned['sites'] + $this->duplicates['rows'])
         ->and($st['units_ac'])->toBe($cleaned['units_ac'] + $this->duplicates['units_ac'])
         ->and($st['units_dc'])->toBe($cleaned['units_dc'] + $this->duplicates['units_dc'])
-        ->and($st['licences'])->toBe($cleaned['licences']);
+        // Original (st) counts each row as a licence; cleaned counts distinct licence numbers.
+        ->and($st['licences'])->toBe($st['sites'])
+        ->and($cleaned['licences'])->toBeLessThan($cleaned['sites']);
 
     $this->getJson('/api/stats/overview?view=cleaned')->assertJsonPath('data', $cleaned);
+});
+
+it('counts licences by row in view=st on every endpoint', function () {
+    $sites = $this->getJson('/api/stats/overview?view=st')->json('data.sites');
+
+    expect(collect($this->getJson('/api/stats/states?view=st')->json('data'))->sum('licences'))->toBe($sites)
+        ->and($this->getJson('/api/stats/breakdown?by=state&measure=licences&view=st')->json('data.total'))->toEqual($sites);
 });
 
 it('gives the same totals on every stats endpoint in a view', function (string $view) {
