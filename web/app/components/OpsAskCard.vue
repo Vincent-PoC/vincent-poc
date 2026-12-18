@@ -37,8 +37,13 @@ const stats = computed(() => {
         <div class="min-w-0">
           <h2
             id="ops-ask-title"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-sparkles"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Ask the data (AI)
           </h2>
           <p class="text-sm text-muted">

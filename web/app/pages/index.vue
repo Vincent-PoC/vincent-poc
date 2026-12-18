@@ -309,7 +309,7 @@ const trendColumns: TableColumn<TrendPoint>[] = [
           <li
             v-for="f in findings"
             :key="f.key"
-            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm md:last:odd:col-span-2"
+            class="rounded-lg border-s-4 border-primary bg-elevated/50 p-3 text-sm transition duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 md:last:odd:col-span-2"
             data-testid="finding"
           >
             <p class="text-default">
@@ -317,12 +317,12 @@ const trendColumns: TableColumn<TrendPoint>[] = [
             </p>
             <ULink
               :to="f.to"
-              class="mt-1 inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline"
+              class="group/link mt-1 inline-flex items-center gap-1 font-medium text-primary no-underline hover:font-bold focus-visible:font-bold"
             >
               {{ f.link }}
               <UIcon
                 name="i-lucide-arrow-right"
-                class="size-3.5"
+                class="size-3.5 transition-transform duration-200 group-hover/link:translate-x-1 motion-reduce:transition-none"
                 aria-hidden="true"
               />
             </ULink>

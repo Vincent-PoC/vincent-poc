@@ -96,7 +96,7 @@ function sortHeader(label: string, field: SortField): TableColumn<Site>['header'
     return h(UButton, {
       'color': 'neutral',
       'variant': 'ghost',
-      'size': 'sm',
+      'size': 'md',
       label,
       'trailingIcon': icon,
       'class': '-mx-2.5 font-semibold',
@@ -134,11 +134,11 @@ watch(filters, () => {
           :to="exportHref"
           external
           icon="i-lucide-download"
-          color="neutral"
+          color="primary"
           variant="outline"
           :disabled="!hasData || meta?.total === 0"
         >
-          Export CSV
+          Download CSV
         </UButton>
       </template>
     </PageHeader>
@@ -291,7 +291,7 @@ watch(filters, () => {
                 :text="FLAGS[code]?.description ?? code"
               >
                 <UBadge
-                  :color="FLAGS[code]?.fixed ? 'neutral' : 'warning'"
+                  :color="FLAGS[code]?.fixed ? 'success' : 'warning'"
                   variant="subtle"
                   size="sm"
                   :icon="FLAGS[code]?.fixed ? 'i-lucide-wrench' : 'i-lucide-triangle-alert'"

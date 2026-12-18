@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The title band at the top of every public page: title, one line on what
+// The title band at the top of every page (public and admin): title, one line on what
 // the page is for, and optional controls on the right (`actions`).
 defineProps<{
   title: string
@@ -13,7 +13,8 @@ defineProps<{
     data-testid="page-header"
   >
     <div class="flex flex-wrap items-end justify-between gap-4">
-      <div class="min-w-0">
+      <!-- Grows and wraps its text, so the actions stay on the right. -->
+      <div class="min-w-0 flex-1 basis-80">
         <h1 class="text-2xl font-bold tracking-tight text-highlighted sm:text-3xl">
           {{ title }}
         </h1>

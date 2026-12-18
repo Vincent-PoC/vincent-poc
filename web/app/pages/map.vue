@@ -125,7 +125,7 @@ const columns: TableColumn<StateTotals>[] = [
                 v-for="(m, key) in MAP_METRICS"
                 :key="key"
                 :variant="metric === key ? 'solid' : 'outline'"
-                color="neutral"
+                :color="metric === key ? 'primary' : 'neutral'"
                 :aria-pressed="metric === key"
                 @click="metric = key"
               >
@@ -187,7 +187,7 @@ const columns: TableColumn<StateTotals>[] = [
             <div class="flex items-baseline justify-between gap-3 text-sm">
               <ULink
                 :to="stateLink(item.state)"
-                class="text-default hover:underline"
+                class="text-default no-underline hover:font-semibold hover:text-primary"
               >
                 {{ titleCase(item.state) }}
               </ULink>

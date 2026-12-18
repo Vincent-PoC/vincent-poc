@@ -9,7 +9,7 @@ test('map shows the states, the coverage note and a ranking', async ({ page }) =
   page.on('console', msg => msg.type() === 'error' && errors.push(msg.text()))
 
   await page.goto('/')
-  await page.getByRole('link', { name: 'Map' }).click()
+  await page.getByRole('link', { name: 'Map', exact: true }).click()
 
   await expect(page.getByRole('heading', { name: 'Map', level: 1 })).toBeVisible()
   await expect(page.getByRole('img', { name: 'Charging units by state' })).toBeVisible()

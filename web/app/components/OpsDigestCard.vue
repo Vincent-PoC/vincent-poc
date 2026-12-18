@@ -68,8 +68,13 @@ defineExpose({ load })
         <div>
           <h2
             id="ops-digest-title"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-mail"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Operations report
           </h2>
           <p class="text-sm text-muted">
@@ -81,7 +86,7 @@ defineExpose({ load })
             v-for="p in DIGEST_PERIODS"
             :key="p.value"
             :variant="period === p.value ? 'solid' : 'outline'"
-            color="neutral"
+            :color="period === p.value ? 'primary' : 'neutral'"
             :aria-pressed="period === p.value"
             @click="period = p.value"
           >
@@ -202,16 +207,16 @@ defineExpose({ load })
 
       <div class="flex flex-wrap items-center gap-3">
         <UButton
-          icon="i-lucide-file-down"
-          color="neutral"
+          icon="i-lucide-download"
+          color="primary"
           variant="outline"
           @click="downloadDigest(digest)"
         >
           Download report (.md)
         </UButton>
         <UButton
-          icon="i-lucide-printer"
-          color="neutral"
+          icon="i-lucide-download"
+          color="primary"
           variant="outline"
           @click="printDigest(digest)"
         >

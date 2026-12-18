@@ -102,7 +102,7 @@ watch(navLinks, showActiveTab)
 </script>
 
 <template>
-  <div class="min-h-screen flex flex-col bg-neutral-100 dark:bg-neutral-900">
+  <div class="page-surface min-h-screen flex flex-col">
     <header class="sticky top-0 z-30 border-b border-default bg-default/90 shadow-xs backdrop-blur">
       <!-- A thin brand stripe on top: the logo's green to teal. -->
       <div
