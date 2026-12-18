@@ -230,3 +230,45 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 
 - **压测规模回到 200 VU**：nightly 目前在 2 vCPU 的 runner 上用 80 / 120 VU。repo 公开后 runner 变为 4 vCPU，可以先在 Ops 页「Run a load test」试更高的人数，再改 nightly 的默认值；或者改用更大的 runner，或把 k6 放到另一台机器上，不和 API 抢 CPU。
 - **nginx 微缓存**：在 API 镜像的 nginx 上缓存公开 GET 响应（如 60 秒），命中时不进 PHP。runner 上大概率能过 200 VU，线上也更抗压；代价是多一份 nginx 配置，导入后最多 60 秒仍是旧数据。目前线上流量用不到。
+
+- **repo 改回 private 后的 CI 分钟与安全扫描**：2026-12-18 用户说展示后 repo 不会再公开，公司不打算付费。
+  - **现况（2026-12-18 查组织账单）**：
+    - 12 月 Actions 用了 2,280 分钟，原价 $13.69（$0.006/分钟），全部折抵，实付 $0；public repo 的标准 runner 免费、不限分钟。
+    - private repo 每月含 2,000 分钟，超出按 $0.006/分钟收费。开 PR、push、merge 本身不收钱，收的是工作流跑掉的分钟。
+  - **实测每次用量**（按 job 向上取整）：
+
+    | 工作流 | 用量 |
+    |---|---|
+    | PR CI（E2E 约 6 分钟） | 约 14 分钟 |
+    | merge 到 main | 约 3 分钟 |
+    | Nightly：k6 load + spike | 8 分钟 |
+    | Nightly：送运行摘要到 Ops 页 | 7 分钟（偏长，要查原因） |
+    | Nightly：安全扫描 | 2 分钟 |
+    | Nightly：健康检查 + k6 smoke | 1 分钟 |
+
+    Nightly 一个月约 540 分钟。安全扫描（Trivy、Gitleaks、`composer audit`）每次只要 1–3 分钟，不是耗分钟的主因。Dependabot 不算 Actions 分钟，private 也免费。
+  - **建议做法（按顺序）**：
+    1. 安全扫描留在 GitHub Actions，不换工具。
+    2. 省分钟：
+       - nightly 的 k6 load / spike 改成每周一次或只手动跑；
+       - 查清运行摘要 job 为什么要 7 分钟；
+       - 只改文档的 PR 跳过 E2E。
+    3. 在 GitHub 组织 billing 加付款方式并设每月上限（如 $10），超出时只付几块钱，不会被卡住。
+    4. 另加本地 Gitleaks pre-commit hook，作为不花钱的额外一层。
+  - **在自己电脑跑（self-hosted runner）**：
+    - 在用户电脑上装 GitHub runner，设成 Windows 服务开机启动，Docker Desktop 也开机启动；需要的 job 把 `runs-on: ubuntu-latest` 改成 `self-hosted`。
+    - 目前不算 GitHub 分钟（GitHub 2025-12 宣布对 private repo 的 self-hosted runner 收 $0.002/分钟，后来延后，届时要再确认）。
+    - nightly 仍由 GitHub 定时触发（现为 UTC 18:00，即马来西亚时间凌晨 2 点）。电脑关机或睡眠时任务排队，最多 24 小时后取消，所以要让电脑那时不睡眠，或把时间改到电脑开着的时候。
+    - 分法：
+      - 健康检查和 k6 smoke 继续放 GitHub：它负责 production `/health`、让 Supabase 保持活跃、请 production 发每日报告，不能因电脑没开而停；
+      - k6 load / spike 放用户电脑；
+      - 安全扫描两边都可以。
+  - **其他方案（评估过，暂不采用）**：
+    - Google Cloud Build：每月 2,500 免费分钟，超出同为 $0.006/分钟，与 `infra/cloudrun/` 同在 Google Cloud，但要多维护一套 `cloudbuild.yaml`。
+    - CircleCI 免费版：每月 30,000 credits，约 3,000–6,000 分钟。
+    - Azure Pipelines：private 每月 1,800 分钟，需申请。
+    - Bitbucket（50 分钟）和 AWS CodeBuild（约 100 分钟）都太少。
+    - 外部扫描服务 Aikido、Semgrep 免费版（约 10 个 repo）可一个服务替代 Trivy + Gitleaks + `composer audit`，但要把源代码读取权限交给外部服务，需公司同意。
+    - 换工具会改动 CLAUDE.md 定下的安全扫描组合，要另记决策。
+    - 以上免费额度多来自第三方比较文章，实施前以官网价格页为准。
+  - **时间**：12 月 22 日展示后、repo 改回 private 之前做；展示前不动 CI。
