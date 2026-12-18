@@ -318,15 +318,10 @@ const columns: TableColumn<ImportRun>[] = [
     v-else
     class="py-6 space-y-5"
   >
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        Data management
-      </h1>
-      <p class="mt-1 text-muted">
-        Upload a new licence export from the Energy Commission, or correct, leave out or add licences in the live data.
-        You review every change against the live data before it reaches the pages.
-      </p>
-    </div>
+    <PageHeader
+      title="Data management"
+      description="Upload a new licence export from the Energy Commission, or correct, leave out or add licences in the live data. You review every change against the live data before it reaches the pages."
+    />
 
     <UCard
       v-if="!canImport"
@@ -372,8 +367,13 @@ const columns: TableColumn<ImportRun>[] = [
         <template #header>
           <h2
             id="upload-heading"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-upload"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Upload a licence export
           </h2>
           <p class="mt-1 text-sm text-muted">
@@ -513,8 +513,13 @@ const columns: TableColumn<ImportRun>[] = [
         <template #header>
           <h2
             id="history-heading"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-history"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Import history
           </h2>
           <div class="mt-1 flex flex-wrap items-start justify-between gap-3">

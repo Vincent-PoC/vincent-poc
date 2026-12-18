@@ -64,8 +64,13 @@ async function start() {
         <div class="min-w-0">
           <h2
             id="ops-load-test-title"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-activity"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Run a load test
           </h2>
           <p class="text-sm text-muted">

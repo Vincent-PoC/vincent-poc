@@ -85,15 +85,10 @@ const columns: TableColumn<AuditEntry>[] = [
 
 <template>
   <UContainer class="py-6 space-y-5">
-    <div>
-      <h1 class="text-2xl font-semibold text-highlighted">
-        Audit log
-      </h1>
-      <p class="mt-1 text-muted">
-        Every log-in (failed ones too), log-out and import action, with who did it and from which IP address.
-        Entries cannot be changed and are kept for a year.
-      </p>
-    </div>
+    <PageHeader
+      title="Audit log"
+      description="Every log-in (failed ones too), log-out and import action, with who did it and from which IP address. Entries cannot be changed and are kept for a year."
+    />
 
     <UCard
       as="section"
@@ -104,8 +99,13 @@ const columns: TableColumn<AuditEntry>[] = [
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2
             id="audit-heading"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-scroll-text"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Entries
             <span
               v-if="data"

@@ -26,8 +26,8 @@
   --ui-error: var(--ui-color-error-400);
   --ui-text-dimmed: var(--ui-color-neutral-400);
   /*
-   * Dark surfaces one step lighter than Nuxt UI's (cards slate-800 on a
-   * slate-900 page, not slate-900 on slate-950), so the page is not near-black.
+   * Dark surfaces one step lighter than Nuxt UI's: cards slate-800, on a page
+   * between slate-900 and slate-950 (.page-surface below).
    * Raised surfaces sit halfway to slate-700 so muted text keeps 4.5:1.
    */
   --ui-bg: var(--ui-color-neutral-800);
@@ -93,4 +93,25 @@
   .page-reveal > * > :nth-child(5), .reveal-stagger > :nth-child(5) { animation-delay: 0.4s; }
   .page-reveal > * > :nth-child(6), .reveal-stagger > :nth-child(6) { animation-delay: 0.5s; }
   .page-reveal > * > :nth-child(n+7), .reveal-stagger > :nth-child(n+7) { animation-delay: 0.6s; }
+}
+
+/*
+ * The page behind the cards: slate-200 in light mode, between slate-900 and
+ * slate-950 in dark mode, so the white / slate-800 cards stand out. Muted text
+ * that sits straight on it (footer, notes, page header) is one step darker so
+ * it keeps 4.5:1; inside cards and other surfaces it is Nuxt UI's usual muted.
+ */
+.page-surface {
+  background-color: var(--ui-color-neutral-200);
+  --ui-text-muted: var(--ui-color-neutral-600);
+}
+.dark .page-surface {
+  background-color: color-mix(in oklab, var(--ui-color-neutral-900), var(--ui-color-neutral-950));
+  --ui-text-muted: var(--ui-color-neutral-400);
+}
+.page-surface .bg-default {
+  --ui-text-muted: var(--ui-color-neutral-500);
+}
+.dark .page-surface .bg-default {
+  --ui-text-muted: var(--ui-color-neutral-400);
 }

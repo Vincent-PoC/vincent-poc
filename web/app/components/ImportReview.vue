@@ -94,8 +94,13 @@ const lists = computed(() => {
     <template #header>
       <h2
         id="review-heading"
-        class="font-semibold text-highlighted"
+        class="flex items-center gap-2 font-semibold text-highlighted"
       >
+        <UIcon
+          name="i-lucide-clipboard-check"
+          class="size-5 shrink-0 text-primary"
+          aria-hidden="true"
+        />
         <template v-if="editOf">
           Update the live data (import #{{ run.id }}, a copy of #{{ editOf }})
         </template>

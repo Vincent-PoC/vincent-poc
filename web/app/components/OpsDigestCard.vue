@@ -68,8 +68,13 @@ defineExpose({ load })
         <div>
           <h2
             id="ops-digest-title"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-mail"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Operations report
           </h2>
           <p class="text-sm text-muted">

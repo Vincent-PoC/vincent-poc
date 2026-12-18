@@ -166,25 +166,22 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
     v-if="session"
     class="py-6 space-y-5"
   >
-    <div class="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h1 class="text-2xl font-semibold text-highlighted">
-          Operations
-        </h1>
-        <p class="mt-1 text-muted">
-          Tests, performance, security scans and health, as CI last reported them, and the daily and weekly report. Admin only.
-        </p>
-      </div>
-      <UButton
-        icon="i-lucide-refresh-cw"
-        color="neutral"
-        variant="outline"
-        :loading="loading"
-        @click="refresh"
-      >
-        Refresh
-      </UButton>
-    </div>
+    <PageHeader
+      title="Operations"
+      description="Tests, performance, security scans and health, as CI last reported them, and the daily and weekly report. Admin only."
+    >
+      <template #actions>
+        <UButton
+          icon="i-lucide-refresh-cw"
+          color="neutral"
+          variant="outline"
+          :loading="loading"
+          @click="refresh"
+        >
+          Refresh
+        </UButton>
+      </template>
+    </PageHeader>
 
     <UAlert
       v-if="error"
@@ -279,8 +276,13 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         <template #header>
           <h2
             id="ops-tests"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-flask-conical"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Tests
           </h2>
           <p class="text-sm text-muted">
@@ -305,8 +307,13 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         <template #header>
           <h2
             id="ops-k6"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-gauge"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Performance (k6)
           </h2>
           <p class="text-sm text-muted">
@@ -334,8 +341,13 @@ const trendRowsNewestFirst = computed(() => [...trend.value].reverse())
         <template #header>
           <h2
             id="ops-checks"
-            class="font-semibold text-highlighted"
+            class="flex items-center gap-2 font-semibold text-highlighted"
           >
+            <UIcon
+              name="i-lucide-shield-check"
+              class="size-5 shrink-0 text-primary"
+              aria-hidden="true"
+            />
             Security scans and health
           </h2>
           <p class="text-sm text-muted">
