@@ -85,12 +85,12 @@
 @media screen and (prefers-reduced-motion: no-preference) {
   .page-reveal > * > *,
   .reveal-stagger > * {
-    animation: page-reveal 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation: page-reveal 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   }
-  .page-reveal > * > :nth-child(2), .reveal-stagger > :nth-child(2) { animation-delay: 0.05s; }
-  .page-reveal > * > :nth-child(3), .reveal-stagger > :nth-child(3) { animation-delay: 0.1s; }
-  .page-reveal > * > :nth-child(4), .reveal-stagger > :nth-child(4) { animation-delay: 0.15s; }
-  .page-reveal > * > :nth-child(5), .reveal-stagger > :nth-child(5) { animation-delay: 0.2s; }
-  .page-reveal > * > :nth-child(6), .reveal-stagger > :nth-child(6) { animation-delay: 0.25s; }
-  .page-reveal > * > :nth-child(n+7), .reveal-stagger > :nth-child(n+7) { animation-delay: 0.3s; }
+  .page-reveal > * > :nth-child(2), .reveal-stagger > :nth-child(2) { animation-delay: 0.1s; }
+  .page-reveal > * > :nth-child(3), .reveal-stagger > :nth-child(3) { animation-delay: 0.2s; }
+  .page-reveal > * > :nth-child(4), .reveal-stagger > :nth-child(4) { animation-delay: 0.3s; }
+  .page-reveal > * > :nth-child(5), .reveal-stagger > :nth-child(5) { animation-delay: 0.4s; }
+  .page-reveal > * > :nth-child(6), .reveal-stagger > :nth-child(6) { animation-delay: 0.5s; }
+  .page-reveal > * > :nth-child(n+7), .reveal-stagger > :nth-child(n+7) { animation-delay: 0.6s; }
 }
