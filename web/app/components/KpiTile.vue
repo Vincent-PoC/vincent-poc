@@ -12,10 +12,14 @@ withDefaults(defineProps<{
 
 <template>
   <UCard
-    :ui="{ root: 'border-t-2 border-primary', body: size === 'lg' ? 'p-4 sm:p-6' : 'p-4 sm:p-4' }"
+    :ui="{ root: 'border-t-2 border-primary', body: size === 'lg' ? 'p-4 sm:p-5' : 'p-4 sm:p-4' }"
     data-testid="kpi"
   >
-    <div class="flex items-start justify-between gap-2">
+    <!--
+      The icon sits top right. From lg up it spans the label and the figure, so it
+      adds no height to the tile; on narrower screens the figure takes the full width below.
+    -->
+    <div class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
       <p
         class="text-muted"
         :class="size === 'lg' ? 'text-sm sm:text-base' : 'text-sm'"
@@ -24,7 +28,7 @@ withDefaults(defineProps<{
       </p>
       <span
         v-if="icon"
-        class="flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+        class="flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary lg:row-span-2"
         :class="size === 'lg' ? 'size-9 sm:size-12' : 'size-9'"
         aria-hidden="true"
       >
@@ -33,19 +37,19 @@ withDefaults(defineProps<{
           :class="size === 'lg' ? 'size-5 sm:size-6' : 'size-5'"
         />
       </span>
+      <p
+        class="col-span-2 mt-1 font-bold tracking-tight tabular-nums text-highlighted lg:col-span-1"
+        :class="size === 'lg' ? 'text-2xl sm:text-4xl' : 'text-2xl'"
+      >
+        {{ value }}
+      </p>
+      <p
+        v-if="detail"
+        class="col-span-2 mt-1 text-muted"
+        :class="size === 'lg' ? 'text-xs sm:text-sm' : 'text-xs'"
+      >
+        {{ detail }}
+      </p>
     </div>
-    <p
-      class="font-bold tracking-tight tabular-nums text-highlighted"
-      :class="size === 'lg' ? 'mt-2 text-2xl sm:text-4xl' : 'mt-1 text-2xl'"
-    >
-      {{ value }}
-    </p>
-    <p
-      v-if="detail"
-      class="mt-1 text-muted"
-      :class="size === 'lg' ? 'text-xs sm:text-sm' : 'text-xs'"
-    >
-      {{ detail }}
-    </p>
   </UCard>
 </template>
