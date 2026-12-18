@@ -29,7 +29,7 @@ final class DashboardStats
     {
         return $this->cached('kpis', function (): array {
             $row = DB::table($this->view->table())->selectRaw(
-                'count(*) as sites, count(distinct licence_no) as licences,
+                'count(*) as sites, '.$this->view->licencesSql().' as licences,
                  coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc,
                  coalesce(sum(bays_ac), 0) as bays_ac, coalesce(sum(bays_dc), 0) as bays_dc,
                  coalesce(sum(capacity_kw), 0) as capacity_kw,
@@ -63,7 +63,7 @@ final class DashboardStats
     {
         return $this->cached('states', fn (): array => DB::table($this->view->table())
             ->selectRaw(
-                'state, count(*) as sites, count(distinct licence_no) as licences,
+                'state, count(*) as sites, '.$this->view->licencesSql().' as licences,
                  sum(units_ac) as units_ac, sum(units_dc) as units_dc,
                  sum(bays_ac) as bays_ac, sum(bays_dc) as bays_dc, sum(capacity_kw) as capacity_kw'
             )

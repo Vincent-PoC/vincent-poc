@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
  * again. A duplicate is not stored; its issue names the imported row it
  * repeats, and that row's values are used, under the duplicate's own row
  * number and a negative id (the issue's) so it stays unique. `reported_copy`
- * marks those rows. The public pages read this view with "Match ST's report"
+ * marks those rows. The public pages read this view with "Original" (formerly "Match ST's report")
  * (App\Stats\StatsView); "Cleaned" reads `sites`.
  *
  * Lists the columns of site_rows as they are now: a column added to

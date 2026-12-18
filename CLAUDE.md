@@ -62,12 +62,12 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/
 - Every cleaning rule is its own class under `api/app/Cleaning/Rules/`, with at least one Pest unit test. A rule writes a row to `import_issues` with a stable code: `duplicate_licence`, `exact_duplicate`, `spec_unparsed`, `kw_mismatch`, `validity_format_fixed`, `date_invalid`, `licence_prefix_fixed`, `name_alias_applied`. Three more codes record what an admin did in the import preview, not a rule: `manual_fix` (row corrected, the rules ran again), `row_excluded` (row left out, with a reason) and `row_added` (row not in the export, added with a reason; counts as a source row in the Health Score); all count as fixed (`App\Import\ImportRowEditor`). The next upload applies them again to rows whose source values are unchanged, and adds added rows again unless the new export brings their licence number (`App\Import\CarriedFixes`, result in `imports.carried_fixes`).
 - KPI definitions:
   - **sites** = rows after removing exact duplicates
-  - **licences** = distinct normalised licence numbers
+  - **licences** = distinct normalised licence numbers (in the `st` view: every row, user's choice 2026-12-18)
   - **units** = sum of the `AC` and `DC` columns
   - **installed MW** = sum of the `KAPASITI PEPASANGAN(kW)` column / 1000. Never use kW parsed from the spec text.
   - **power bands** come from the parsed spec text and exclude `spec_unparsed` rows
   - **trend** excludes `date_invalid` rows
-  - These are the `cleaned` view, the API default. `?view=st` on the stats, `/api/sites`, its export and `POST /api/ask` counts every row of the export as ST's own report does: the `exact_duplicate` rows count again (view `sites_as_reported`, `App\Stats\StatsView`, middleware `stats.view`). The web's **Totals** switch starts on `st` (user's choice, 2026-12-17).
+  - These are the `cleaned` view, the API default. `?view=st` on the stats, `/api/sites`, its export and `POST /api/ask` counts every row of the export as ST's own report does: the `exact_duplicate` rows count again (view `sites_as_reported`, `App\Stats\StatsView`, middleware `stats.view`). The web's **Totals** switch starts on `st`, labelled **Original** (user's choice, 2026-12-17; renamed 2026-12-18).
 - Sabah and Sarawak are not in the data (outside ST's jurisdiction). The UI must say so rather than show them as zero.
 - Every import creates an `imports` batch with per-rule counts. The Data Health Score is derived from those counts.
 - Tests use a small fixture workbook in `api/tests/Fixtures/` with at least one row for every rule. Don't commit the full source Excel unless I ask.

@@ -23,6 +23,9 @@ final class CurrentImport
 
     private const CACHE_TTL_SECONDS = 3600;
 
+    /** Raise when a statistic is computed differently, so a deploy does not serve the old cached figures. */
+    private const CACHE_VERSION = 2;
+
     private const CURRENT_KEY = 'current-import';
 
     private ?ImportBatch $import = null;
@@ -81,6 +84,6 @@ final class CurrentImport
     {
         $importId = $this->batch()->id ?? 0;
 
-        return Cache::remember("stats:{$importId}:{$this->view->view}:{$key}", self::CACHE_TTL_SECONDS, $compute);
+        return Cache::remember('stats:v'.self::CACHE_VERSION.":{$importId}:{$this->view->view}:{$key}", self::CACHE_TTL_SECONDS, $compute);
     }
 }

@@ -17,7 +17,7 @@ const MEASURES: { term: string, text: string }[] = [
   { term: 'DC (fast) share', text: 'The share of charging units that are DC. DC chargers charge much faster than AC ones.' },
   { term: 'Installed capacity', text: 'The installed capacity column of the register in kW, added up and shown in MW (1 MW = 1,000 kW).' },
   { term: 'Sites', text: 'Rows of the register after removing exact duplicates. One site is one licensed location.' },
-  { term: 'Licences', text: 'Distinct licence numbers. One licence can cover more than one site.' },
+  { term: 'Licences', text: 'With Original, every row of the export, as the Energy Commission counts them. With Cleaned, distinct licence numbers: one licence can cover more than one site.' },
   { term: 'Licence holders', text: 'Distinct company names holding a licence, with spelling variants of one name merged.' },
   { term: 'Power bands', text: 'Chargers grouped by power (for example 22 kW AC, 50–89 kW DC), read from the charger description. Rows whose description cannot be read are left out of the bands only.' },
   { term: 'New licences per month', text: 'Sites by the month their licence period starts. Rows with an unreadable period are left out.' },

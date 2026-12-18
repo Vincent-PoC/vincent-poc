@@ -1,7 +1,7 @@
 import { DEFAULT_STATS_VIEW, parseStatsView, STATS_VIEW_STORAGE_KEY, type StatsView } from '~/utils/statsView'
 
 /**
- * The "Match ST's report" / "Cleaned" switch, shared by every page. Starts from
+ * The "Original" / "Cleaned" switch, shared by every page. Starts from
  * `?view=` in the link, else the visitor's last choice, else ST's numbers.
  */
 export function useStatsView() {
