@@ -216,7 +216,7 @@ const growthRows = computed(() => growthTable(monthRows(months), monthRows(month
           <li
             v-for="f in findings"
             :key="f"
-            class="rounded-lg border-s-4 border-primary bg-elevated/50 px-3 py-2"
+            class="rounded-lg border-s-4 border-primary bg-elevated/50 px-3 py-2 transition duration-200 hover:-translate-y-0.5 hover:bg-primary/10 hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
             {{ f }}
           </li>

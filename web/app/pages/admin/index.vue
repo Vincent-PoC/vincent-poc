@@ -588,7 +588,7 @@ const columns: TableColumn<ImportRun>[] = [
               <UButton
                 v-if="row.original.has_file"
                 size="xs"
-                color="neutral"
+                color="primary"
                 variant="outline"
                 icon="i-lucide-download"
                 label="File"

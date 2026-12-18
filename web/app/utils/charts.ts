@@ -185,6 +185,8 @@ export function concentrationChart(rows: ShareRow[], theme: ChartTheme, narrow =
       top: CONCENTRATION_LEGEND_TOP,
       left: all.length > 1 ? `${col * 50}%` : 0,
       orient: 'vertical' as const,
+      // No padding of its own, so the chart's height (concentrationHeight) is the legend's.
+      padding: 0,
       itemGap: 8,
       selectedMode: false,
       data: names,
@@ -244,14 +246,14 @@ export const CONCENTRATION_WIDTH = 1000
 /** The bar: its top (under the bracket), its thickness, and where the legend starts. */
 const CONCENTRATION_BAR_TOP = 30
 const CONCENTRATION_BAR = 28
-const CONCENTRATION_LEGEND_TOP = 118
+const CONCENTRATION_LEGEND_TOP = 114
 
 /**
  * From the hairline down to the legend: as much as there is under the legend
  * (the rest of the chart's height and the card's padding), so the legend sits
  * evenly between the two lines.
  */
-const CONCENTRATION_LEGEND_GAP = 31
+const CONCENTRATION_LEGEND_GAP = 27
 
 /** On a phone, segments under this share have no label of their own. */
 const CONCENTRATION_LABEL_MIN = 15
@@ -269,7 +271,7 @@ function legendColumns(rows: ShareRow[], narrow: boolean, width = CONCENTRATION_
 
 /** Height that fits the bar, its labels and the legend rows (one or two columns). */
 export function concentrationHeight(rows: ShareRow[], narrow = false, width = CONCENTRATION_WIDTH): number {
-  return CONCENTRATION_LEGEND_TOP + Math.max(...legendColumns(rows, narrow, width).map(c => c.length), 0) * 22 + 4
+  return CONCENTRATION_LEGEND_TOP + Math.max(...legendColumns(rows, narrow, width).map(c => c.length), 0) * 22 - 6
 }
 
 /** Units per power band, in band order (ordered categories), AC and DC told apart by colour and legend. */

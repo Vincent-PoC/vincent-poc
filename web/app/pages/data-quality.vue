@@ -6,7 +6,6 @@ useHead({ title: 'Data Quality · EVCS Licensees' })
 
 const route = useRoute()
 const router = useRouter()
-const theme = useChartTheme()
 
 // The issue filter lives in the URL, so a rule's rows can be linked to.
 const filter = computed(() => readIssueQuery(route.query))
@@ -196,21 +195,42 @@ function showRule(code: FlagCode) {
           </p>
         </template>
 
-        <div class="grid gap-8 lg:grid-cols-2">
-          <div
+        <!-- Still flagged (amber) and fixed during import (green) sit in their own panels, each with its total. -->
+        <div class="grid gap-4 lg:grid-cols-2">
+          <section
             v-for="group in [
-              { key: 'flagged', title: 'Still flagged', icon: 'i-lucide-triangle-alert', rules: groups.flagged },
-              { key: 'fixed', title: 'Fixed during import', icon: 'i-lucide-wrench', rules: groups.fixed },
+              { key: 'flagged', title: 'Still flagged', note: 'Open issues: they lower the Health Score.', icon: 'i-lucide-triangle-alert', rules: groups.flagged, panel: 'border-warning/40 bg-warning/5', text: 'text-warning', bar: 'var(--ui-warning)' },
+              { key: 'fixed', title: 'Fixed during import', note: 'Repaired by the import; they do not lower the score.', icon: 'i-lucide-wrench', rules: groups.fixed, panel: 'border-success/40 bg-success/5', text: 'text-success', bar: 'var(--ui-success)' },
             ]"
             :key="group.key"
+            class="rounded-lg border p-3 sm:p-4"
+            :class="group.panel"
+            :aria-labelledby="`rules-${group.key}`"
+            :data-testid="`rules-${group.key}`"
           >
-            <h3 class="mb-3 flex items-center gap-2 text-sm font-semibold text-highlighted">
+            <h3
+              :id="`rules-${group.key}`"
+              class="flex items-center gap-2 text-sm font-semibold"
+              :class="group.text"
+            >
               <UIcon
                 :name="group.icon"
                 class="size-4"
+                aria-hidden="true"
               />
               {{ group.title }}
+              <UBadge
+                :color="group.key === 'flagged' ? 'warning' : 'success'"
+                variant="subtle"
+                size="sm"
+                class="ms-auto tabular-nums"
+              >
+                {{ formatInt(group.rules.reduce((n, r) => n + r.rows, 0)) }} rows
+              </UBadge>
             </h3>
+            <p class="mt-1 mb-3 text-xs text-muted">
+              {{ group.note }}
+            </p>
             <ul class="space-y-1">
               <li
                 v-for="rule in group.rules"
@@ -219,8 +239,8 @@ function showRule(code: FlagCode) {
               >
                 <button
                   type="button"
-                  class="w-full rounded-md px-2 py-2 text-left hover:bg-elevated/60 focus-visible:outline-2 focus-visible:outline-primary"
-                  :class="filter.code === rule.code ? 'bg-elevated' : ''"
+                  class="w-full rounded-md px-2 py-2 text-left hover:bg-default/70 focus-visible:outline-2 focus-visible:outline-primary"
+                  :class="filter.code === rule.code ? 'bg-default ring ring-default' : ''"
                   :aria-pressed="filter.code === rule.code"
                   @click="showRule(rule.code)"
                 >
@@ -230,14 +250,14 @@ function showRule(code: FlagCode) {
                   </span>
                   <span
                     class="mt-1 block h-1.5 rounded-full"
-                    :style="{ width: `${Math.max(rule.pct, 0.5)}%`, backgroundColor: theme.ac }"
+                    :style="{ width: `${Math.max(rule.pct, 0.5)}%`, backgroundColor: group.bar }"
                     aria-hidden="true"
                   />
                   <span class="mt-1 block text-xs text-muted">{{ rule.description }}</span>
                 </button>
               </li>
             </ul>
-          </div>
+          </section>
         </div>
       </UCard>
 
@@ -290,7 +310,7 @@ function showRule(code: FlagCode) {
           </template>
           <template #code-cell="{ row }">
             <UBadge
-              :color="FLAGS[row.original.code]?.fixed ? 'neutral' : 'warning'"
+              :color="FLAGS[row.original.code]?.fixed ? 'success' : 'warning'"
               variant="subtle"
               size="sm"
               :icon="FLAGS[row.original.code]?.fixed ? 'i-lucide-wrench' : 'i-lucide-triangle-alert'"

@@ -264,7 +264,7 @@ const editable = computed(() => meta.value?.editable ?? false)
 
     <ul
       v-else
-      class="max-h-[60vh] divide-y divide-default overflow-y-auto rounded-md border border-default"
+      class="max-h-[60vh] divide-y divide-default overflow-y-auto rounded-lg border border-default"
       :aria-busy="loading"
       :aria-label="q ? 'Licences found on this page' : 'Licences on this page'"
       tabindex="0"
@@ -297,7 +297,7 @@ const editable = computed(() => meta.value?.editable ?? false)
               class="flex flex-wrap items-start gap-x-2 gap-y-1 text-xs"
             >
               <UBadge
-                :color="FLAGS[issue.code]?.fixed ? 'neutral' : 'warning'"
+                :color="FLAGS[issue.code]?.fixed ? 'success' : 'warning'"
                 variant="subtle"
                 size="sm"
                 class="shrink-0"

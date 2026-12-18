@@ -29,7 +29,7 @@
       not mean they have no chargers.
     </p>
     <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-      <div class="rounded-md border border-default p-3">
+      <div class="rounded-lg border border-default p-3">
         <dt class="font-semibold text-highlighted">
           Sabah
         </dt>
@@ -39,7 +39,7 @@
           August 2024 to EV Connection (JomCharge) and Gentari, which also run chargers in the Peninsula.
         </dd>
       </div>
-      <div class="rounded-md border border-default p-3">
+      <div class="rounded-lg border border-default p-3">
         <dt class="font-semibold text-highlighted">
           Sarawak
         </dt>

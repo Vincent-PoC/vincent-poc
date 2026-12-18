@@ -81,7 +81,7 @@ defineExpose({ load })
             v-for="p in DIGEST_PERIODS"
             :key="p.value"
             :variant="period === p.value ? 'solid' : 'outline'"
-            color="neutral"
+            :color="period === p.value ? 'primary' : 'neutral'"
             :aria-pressed="period === p.value"
             @click="period = p.value"
           >
@@ -202,16 +202,16 @@ defineExpose({ load })
 
       <div class="flex flex-wrap items-center gap-3">
         <UButton
-          icon="i-lucide-file-down"
-          color="neutral"
+          icon="i-lucide-download"
+          color="primary"
           variant="outline"
           @click="downloadDigest(digest)"
         >
           Download report (.md)
         </UButton>
         <UButton
-          icon="i-lucide-printer"
-          color="neutral"
+          icon="i-lucide-download"
+          color="primary"
           variant="outline"
           @click="printDigest(digest)"
         >

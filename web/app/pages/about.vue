@@ -100,7 +100,7 @@ const FAQ: { q: string, a: string }[] = [
         <div
           v-for="m in MEASURES"
           :key="m.term"
-          class="rounded-md border border-default p-3"
+          class="rounded-lg border border-default p-3"
         >
           <dt class="font-semibold text-highlighted">
             {{ m.term }}

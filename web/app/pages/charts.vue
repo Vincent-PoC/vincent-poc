@@ -174,7 +174,7 @@ const changed = computed(() => JSON.stringify(state.value) !== JSON.stringify(DE
       </UButton>
       <UButton
         class="sm:ml-auto"
-        color="neutral"
+        color="primary"
         variant="outline"
         icon="i-lucide-download"
         :disabled="!rows.length"

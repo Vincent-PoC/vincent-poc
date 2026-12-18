@@ -152,7 +152,7 @@ function newConversation() {
                 Open in Charts
               </UButton>
             </div>
-            <div class="max-h-72 overflow-auto rounded-md border border-default">
+            <div class="max-h-72 overflow-auto rounded-lg border border-default">
               <table class="w-full text-sm">
                 <tbody>
                   <tr

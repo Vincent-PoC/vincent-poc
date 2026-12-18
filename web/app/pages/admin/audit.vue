@@ -122,7 +122,7 @@ const columns: TableColumn<AuditEntry>[] = [
             />
             <UButton
               icon="i-lucide-download"
-              color="neutral"
+              color="primary"
               variant="outline"
               :loading="exporting"
               :disabled="!data?.meta.total"

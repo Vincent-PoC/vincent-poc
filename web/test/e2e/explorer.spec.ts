@@ -68,7 +68,7 @@ test('export CSV uses the current filters', async ({ page, request }) => {
   await page.goto('/explorer?band=dc_over_180')
   await expect(rows(page).first()).toBeVisible()
 
-  const href = await page.getByRole('link', { name: 'Export CSV' }).getAttribute('href')
+  const href = await page.getByRole('link', { name: 'Download CSV' }).getAttribute('href')
   expect(href).toMatch(/\/api\/sites\/export\?band=dc_over_180&view=st$/)
 
   const response = await request.get(href!)

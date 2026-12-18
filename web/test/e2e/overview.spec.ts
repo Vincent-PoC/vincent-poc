@@ -135,5 +135,5 @@ test('the Totals switch shows ST\'s numbers or the cleaned ones', async ({ page,
   await page.goto('/data-quality')
   await expect(page.getByTestId('stats-view')).toHaveCount(0)
   await page.goto('/explorer')
-  await expect(page.getByRole('link', { name: 'Export CSV' })).toHaveAttribute('href', /view=cleaned/)
+  await expect(page.getByRole('link', { name: 'Download CSV' })).toHaveAttribute('href', /view=cleaned/)
 })

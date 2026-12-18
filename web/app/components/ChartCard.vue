@@ -25,7 +25,8 @@ const view = ref<'chart' | 'table'>('chart')
 const style = computed(() => ({ height: `${props.height}px` }))
 const headingId = useId()
 
-// Expand: the same chart or table in a near-fullscreen dialog. The page layout
+// Expand: the same chart or table in a near-fullscreen dialog (it scales in and
+// out; the expand button grows and the close button turns on hover). The page layout
 // stays as it is, so closing it (Esc or the close button) returns to the same place.
 const expanded = ref(false)
 const expandedStyle = { height: 'calc(100vh - 14rem)' }
@@ -74,10 +75,11 @@ async function downloadPng() {
   <UCard
     as="section"
     :aria-labelledby="headingId"
-    :ui="{ header: 'flex items-start justify-between gap-4' }"
+    :ui="{ header: 'flex flex-wrap items-start justify-between gap-x-4 gap-y-3' }"
   >
     <template #header>
-      <div>
+      <!-- On a narrow card the buttons go under the title rather than squeeze it. -->
+      <div class="min-w-0 flex-1 basis-64">
         <h2
           :id="headingId"
           class="flex items-center gap-2 font-semibold text-highlighted"
@@ -101,7 +103,7 @@ async function downloadPng() {
         <UFieldGroup size="xs">
           <UButton
             :variant="view === 'chart' ? 'solid' : 'outline'"
-            color="neutral"
+            :color="view === 'chart' ? 'primary' : 'neutral'"
             :aria-pressed="view === 'chart'"
             @click="view = 'chart'"
           >
@@ -109,7 +111,7 @@ async function downloadPng() {
           </UButton>
           <UButton
             :variant="view === 'table' ? 'solid' : 'outline'"
-            color="neutral"
+            :color="view === 'table' ? 'primary' : 'neutral'"
             :aria-pressed="view === 'table'"
             @click="view = 'table'"
           >
@@ -119,9 +121,10 @@ async function downloadPng() {
         <UTooltip :text="downloadLabel">
           <UButton
             size="xs"
-            color="neutral"
-            variant="ghost"
-            :icon="view === 'chart' ? 'i-lucide-image-down' : 'i-lucide-file-spreadsheet'"
+            color="primary"
+            variant="outline"
+            icon="i-lucide-download"
+            :label="view === 'chart' ? 'PNG' : 'CSV'"
             :aria-label="view === 'chart' ? `Download ${title} as PNG` : `Download ${title} as CSV`"
             :loading="downloading"
             @click="download"
@@ -129,9 +132,10 @@ async function downloadPng() {
         </UTooltip>
         <UButton
           size="xs"
-          color="neutral"
-          variant="ghost"
+          color="primary"
+          variant="outline"
           icon="i-lucide-maximize-2"
+          class="transition-transform duration-200 hover:scale-110 motion-reduce:transition-none motion-reduce:hover:scale-100"
           :aria-label="`Expand ${title}`"
           @click="expanded = true"
         />
@@ -180,7 +184,7 @@ async function downloadPng() {
           >
             <UButton
               :variant="view === 'chart' ? 'solid' : 'outline'"
-              color="neutral"
+              :color="view === 'chart' ? 'primary' : 'neutral'"
               :aria-pressed="view === 'chart'"
               @click="view = 'chart'"
             >
@@ -188,7 +192,7 @@ async function downloadPng() {
             </UButton>
             <UButton
               :variant="view === 'table' ? 'solid' : 'outline'"
-              color="neutral"
+              :color="view === 'table' ? 'primary' : 'neutral'"
               :aria-pressed="view === 'table'"
               @click="view = 'table'"
             >
@@ -198,9 +202,10 @@ async function downloadPng() {
           <UTooltip :text="downloadLabel">
             <UButton
               size="xs"
-              color="neutral"
-              variant="ghost"
-              :icon="view === 'chart' ? 'i-lucide-image-down' : 'i-lucide-file-spreadsheet'"
+              color="primary"
+              variant="outline"
+              icon="i-lucide-download"
+              :label="view === 'chart' ? 'PNG' : 'CSV'"
               :aria-label="view === 'chart' ? `Download ${title} as PNG` : `Download ${title} as CSV`"
               :loading="downloading"
               @click="download"
