@@ -7,8 +7,8 @@ import type { StatsView } from '~/utils/statsView'
 const { view, setView } = useStatsView()
 
 const options: { value: StatsView, label: string, short: string }[] = [
-  { value: 'st', label: 'Original', short: 'Original' },
-  { value: 'cleaned', label: 'Cleaned', short: 'Cleaned' },
+  { value: 'st', label: 'Original data', short: 'Original' },
+  { value: 'cleaned', label: 'Cleaned data', short: 'Cleaned' },
 ]
 </script>
 
@@ -17,14 +17,20 @@ const options: { value: StatsView, label: string, short: string }[] = [
     class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
     data-testid="stats-view"
   >
-    <UIcon
-      name="i-lucide-calculator"
-      class="size-4 shrink-0 text-muted"
-      aria-hidden="true"
-    />
+    <span
+      id="stats-view-label"
+      class="inline-flex items-center gap-1.5 font-medium text-highlighted"
+    >
+      <UIcon
+        name="i-lucide-database"
+        class="size-4 shrink-0 text-primary"
+        aria-hidden="true"
+      />
+      Data
+    </span>
     <div
       role="radiogroup"
-      aria-label="Which rows the totals count"
+      aria-labelledby="stats-view-label"
       class="inline-flex rounded-md border border-default p-1"
     >
       <UButton
