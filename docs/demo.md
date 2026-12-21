@@ -32,7 +32,7 @@
 
 ### 1. 开场（1 分钟）
 
-> "Suruhanjaya Tenaga publishes its EV charging licence register only as a Looker Studio export. I turned that export into a public dashboard: it cleans the data, explains what it fixed, and answers three questions — where the chargers are, who builds them, and how much of it is fast charging."
+> "Suruhanjaya Tenaga publishes its EV charging licence register on a Looker Studio page: licences and AC/DC bays per state, the totals, and a list you can filter. It is good for looking things up, but not for understanding the market. I turned its export into a public dashboard that cleans the data, explains what it fixed, and answers what that page can't: who holds the market, how much of it is fast charging, and how the network grew."
 
 说明范围：半岛 11 个州加吉隆坡、布城，共 13 个；Sabah 和 Sarawak 不在能源委员会的管辖范围，所以不在数据里，页面上也写明了（不是显示成 0）。
 
