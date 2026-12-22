@@ -1,16 +1,18 @@
 # Demo 准备（2026-12-22）
 
 给演示者用的流程稿：每一段打开什么、点什么、说什么（英文那句可以直接照着讲），以及评审可能问的问题。
-总长约 **17 分钟 + 问答**。数字来自 production 当前的导入（2026-12-11 导入的 ST 导出）；如果 demo 前重新导入过，先在 Overview 上核对一遍。
+总长约 **17 分钟 + 问答**；配套的 slides 和架构说明页（中英文各一份）在 claude.ai 上，是私人页面，要给评审看时在页面上点分享。数字来自 production 当前的导入（import #10，2026-12-17 导入，读入 2,565 行），版本 `v1.8.1`；如果 demo 前重新导入过，先在 Overview 上核对一遍。
+
+页面顶部的 **Data** 开关默认是 **Original data**：导出的每一行都算（和 ST 自己的报表一致），这时执照数 = 行数。切到 **Cleaned data**：完全重复的 18 行只算一次，执照按不同的执照号算。下面的数字先写 Original，括号里是 Cleaned。
 
 出问题时的处理方法在 [runbook.md](runbook.md)。
 
 ## 前一天
 
 - [ ] 用 **staging** 把整个流程完整走一遍，尤其是上传那一段（staging 的数据可能是旧的：先在 staging 的 Import 页上传一次完整 Excel，确认生效，就和 production 一样了）。
-- [ ] 确认电脑里有这两个文件（都不在 git 里）：
-  - `api/storage/app/private/imports/EVCS_Full_Data_Export.xlsx`：完整导出
-  - `api/storage/app/private/imports/demo-next-export.xlsx`：demo 用的「下一次导出」，删掉了 Perlis 的 2 行，3 个执照的容量各加 60 kW。不见了就重新生成：`docker compose exec api php -d memory_limit=1G tests/Fixtures/make-demo-export.php`
+- [ ] 确认电脑里有这两个文件（都不在 git 里），而且**完整导出就是 production 现在用的那份**（2,565 行）。本机原来的 `EVCS_Full_Data_Export.xlsx` 是 11 月的 2,531 行旧版，用它生成的 demo 文件和 production 比，会多出一堆「消失的执照」：
+  - `api/storage/app/private/imports/EVCS_Full_Data_Export.xlsx`：完整导出。从 production 的 **Data management → Import history** 里 import #10 那一行点 **File** 下载，换掉旧文件。
+  - `api/storage/app/private/imports/demo-next-export.xlsx`：demo 用的「下一次导出」，删掉了 Perlis 的 2 行，3 个执照的容量各加 60 kW。换了完整导出后**重新生成一次**：`docker compose exec api php -d memory_limit=1G tests/Fixtures/make-demo-export.php`
 - [ ] Ops 页：上一晚的 nightly 有跑，所有格子都是 ✓。没跑的话手动跑一次（runbook「The nightly did not run」）。
 - [ ] Sentry 两个项目没有新的 issue。
 - [ ] production 的 **Ask** 页问一次第 5b 段的问题，确认会回答、数字和 Overview / Charts 一致；Ops 页的 AI 卡片显示 enabled，当天剩余次数够用（production 每天 300 次模型请求，每题最多 3 次）。
@@ -24,13 +26,13 @@
   1. **公开页面**：https://evcs-dashboard-prod.pages.dev ，未登录，浅色模式，缩放 110%
   2. **admin**：同一个网址，已登录，先打开 Import 页
 - [ ] 每个页面先点开一次，让浏览器缓存好代码。
-- [ ] 关掉通知，准备好 README 的架构图（GitHub 上打开 README → Architecture）。
+- [ ] 关掉通知，在另一个分页打开 slides 和架构说明页，问答时用。
 
 ## 流程
 
 ### 1. 开场（1 分钟）
 
-> "Suruhanjaya Tenaga publishes its EV charging licence register only as a Looker Studio export. I turned that export into a public dashboard: it cleans the data, explains what it fixed, and answers three questions — where the chargers are, who builds them, and how much of it is fast charging."
+> "Suruhanjaya Tenaga publishes its EV charging licence register on a Looker Studio page: licences and AC/DC bays per state, the totals, and a list you can filter. It is good for looking things up, but not for understanding the market. I turned its export into a public dashboard that cleans the data, explains what it fixed, and answers what that page can't: who holds the market, how much of it is fast charging, and how the network grew."
 
 说明范围：半岛 11 个州加吉隆坡、布城，共 13 个；Sabah 和 Sarawak 不在能源委员会的管辖范围，所以不在数据里，页面上也写明了（不是显示成 0）。
 
@@ -38,11 +40,14 @@
 
 打开 **Overview**。
 
-- 关键数字：**2,513 个站点、2,488 张执照、6,087 台充电桩（AC 4,901 / DC 1,186）、DC 占 19.5%、装机 208.26 MW、310 个持牌人**。
-- **市场集中度**：前 5 大持牌人占全部台数的 **51.8%**，最大的 ChargeHere 一家 17.0%。
+- 关键数字（Original）：**2,545 个站点、2,545 张执照、6,177 台充电桩（AC 4,983 / DC 1,194）、DC 占 19.3%、装机 209.2 MW、312 个持牌人**。
+- 切一下 **Cleaned data**：站点 2,527、执照 2,509、6,131 台、208.1 MW。
+  > "Original matches the Energy Commission's own report row for row. Cleaned counts the 18 exact duplicate rows once and licences by distinct number. Nothing is deleted — the switch only changes how rows are counted."
+  再切回 Original。
+- **市场集中度**：前 5 大持牌人占全部台数的 **51.7%**，最大的 ChargeHere 一家 16.9%。
   > "Half of all charging units belong to five companies."
-- **各州**：吉隆坡 1,966 台，比 Selangor 的 1,934 台还多，但 Selangor 的装机容量更大（61.0 MW 对 50.7 MW）：吉隆坡以 AC 慢充为主。
-- **功率档**：最多的是 22 kW AC（2,953 台，51%）；180 kW 以上的超快充只有 **170 台（2.9%）**。另外有 300 台规格读不出，没有分档，图下有写。
+- **各州**：吉隆坡 2,001 台，比 Selangor 的 1,954 台还多，但 Selangor 的装机容量更大（61.1 MW 对 51.6 MW）：吉隆坡以 AC 慢充为主。
+- **功率档**：最多的是 22 kW AC（3,015 台，51.3%）；180 kW 以上的超快充只有 **170 台（2.9%）**。另外有 302 台规格读不出，没有分档，图下有写。
   > "Fast charging is still rare: fewer than 3 % of units are above 180 kW."
 - **趋势**：新执照在 2024 年 7 月达到高峰（一个月 106 个站点），之后每月仍有约 40–100 个。
 - 顺手示范：**Table** 切换（同样的数字，给读屏软件和不看颜色的人），**放大**，**下载 PNG**（图片里有标题、来源和数据日期）。
@@ -52,7 +57,7 @@
 打开 **Map**。
 
 - 先看 **Units**：吉隆坡、Selangor、Penang 最深。
-- 切到 **DC units**，再看排名或表格里的 DC 占比：东海岸反而高——Kelantan 71%、Terengganu 62%，吉隆坡只有 11.5%。
+- 切到 **DC units**，再看排名或表格里的 DC 占比：东海岸反而高——Kelantan 71%、Terengganu 62%，吉隆坡只有 11.6%。
   > "In the cities most chargers are slow AC ones at offices and malls; outside them, licences are mostly DC fast chargers, likely along highways."
   - 要补一句：Kelantan 只有 21 台、Terengganu 34 台，数量少，比例看看就好。
 - 滚轮放大到吉隆坡和布城，点 **Reset view**。
@@ -68,7 +73,7 @@
 ### 5. Charts（1.5 分钟）
 
 - 选 **Licence holder · Top 5 · As: Share of total**：和 Overview 的集中度一样，但这里访客可以自己组合。
-- 改成按 **Licence start month**，类型自动变成折线；选 **Cumulative line**：累计曲线一路上升到约 2,480 张（有效期读不出的 16 行不计入趋势）。
+- 改成按 **Licence start month**，类型自动变成折线；选 **Cumulative line**：累计曲线一路上升到约 2,540 个站点（有效期读不出的 2 行不计入趋势）。
 - 打开 **As** 下拉，指出灰掉的选项和原因（例如执照数不能相加，所以不能看占比）。
   > "The builder only offers charts that are honest for the data: no pie charts, no dual axes."
 - 复制网址：别人打开就是同一张图。下载 PNG。
@@ -77,7 +82,8 @@
 
 打开 **Ask**。
 
-- 点示例 **Which state has the most DC chargers?**：几秒后回答 Selangor（staging 上是 326 台 DC），下面有「AI generated」标签和它用到的数字表格。
+- 点示例 **Which state has the most DC chargers?**：几秒后回答 Selangor（production 上是 322 台 DC），下面有「AI generated」标签和它用到的数字表格。
+- 接着在下面的输入框追问 **And in Johor?**：它会接着上一题回答（对话从上往下排，最新的在最下面）。
   > "The AI never sees the database. It can only call two read-only queries — the same ones behind the Charts page — and every number it quotes is listed underneath, so you can check it."
 - 点表格旁的 **Open in Charts**：打开的就是同一张图。
 - 再用马来文问一次，例如 **Berapa unit pengecas DC di Selangor?**：用马来文回答。
@@ -87,9 +93,10 @@
 
 ### 6. Data Quality（2 分钟）
 
-- **Data Health Score 92.5**：没有未解决问题的原始行所占的比例。读入 2,531 行，去掉 18 行完全重复，导入 2,513 行。
-- **224 个仍标记的问题**（程序不敢猜的）和 **203 个导入时已修正的**（名称合并 169、执照号格式 27、有效期格式 7）。
-- 点 **kW mismatch**（25 行）：例如规格加起来 22 kW、容量栏写 220 kW。
+- **Data Health Score 94.1**：没有未解决问题的原始行所占的比例。读入 2,565 行，去掉 18 行完全重复、admin 排除的 20 行，导入 2,527 行。
+- 规则分成两个框：琥珀色的 **Still flagged**（程序不敢猜的，共 172 个）和绿色的 **Fixed during import**（共 248 个：名称合并 176、执照号格式 27、有效期格式 7、admin 更正 18、admin 排除 20）。
+- 往上看 **Why the totals differ from the Energy Commission's own report**：18 行完全重复，就是 Original 和 Cleaned 差的那 18 个站点。
+- 点 **kW mismatch**（17 行）：例如规格加起来 22 kW、容量栏写 220 kW。
   > "When the two disagree, installed MW always uses the capacity column, never the parsed spec — that rule is written down and tested."
 - 每条清洗规则都是一个独立的类，有自己的单元测试。
 
@@ -99,7 +106,8 @@
 
 1. **Data management** 页 → 选 **Replace the live data**（这是完整的导出；默认的 Merge 会保留文件里没有的执照，Perlis 就不会消失）→ 上传 `demo-next-export.xlsx`。
 2. 预览会显示：
-   - 站点 2,513 → 2,511、执照 2,488 → 2,486、台数 6,087 → 6,085、装机 208.26 → 208.14 MW、Health Score 92.5 → 92.4
+   - 站点、执照、台数各少 2（Perlis 的 2 行，各 1 台 DC），装机约少 0.1 MW（Perlis 的 0.3 MW 减去，3 × 60 kW 加上）。确切数字在前一天彩排时记下来写在这里
+   - production 的 18 个 admin 更正和 20 个排除会自动套用到新文件（这 3 行改了容量的除外，会列在「没有套用的修正」里，如果它们正好被更正过）
    - **警告：No charging units in the new file for: Perlis**
    - 执照变化：**2 个消失**（Perlis）、**3 个改变**（容量 +60 kW）
    > "A new export never goes live on its own. The admin sees what changed, and anything suspicious — a state disappearing, a big drop — is flagged before it can replace the data."
@@ -116,11 +124,11 @@
 
 ### 8. 工程部分（1.5 分钟）
 
-打开 GitHub 上的 README → **Architecture**。
+切回 slides 的架构几页（系统架构、导入数据流、Ask、CI/CD）。
 
-- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.6.0`（以 demo 前最后一次 release 为准，看 `docs/implementation.md` 的发布记录）。
+- 两套环境：staging 跟着 `main` 自动部署；production 只能打 `v*` tag，经过 `release.yml` 的检查 → 部署 → 验证。现在是 `v1.8.1`（以 demo 前最后一次 release 为准，看 `docs/implementation.md` 的发布记录）。
 - 每个 PR：Pest、Vitest、Playwright、k6 smoke、Trivy、Gitleaks、`composer audit` 全部通过才能 merge。
-- 性能：本机 200 个并发用户 p95 **37 ms**（目标 < 500 ms）。
+- 性能：production 上 k6 smoke p95 **285 ms**（v1.8.1 发布时）；本机 200 个并发用户 p95 **37 ms**（目标 < 500 ms）。
 - 无障碍：axe 8 个页面浅色深色都是 0 个问题，Lighthouse 无障碍 100。
 - 成本：全部用免费方案，Railway 每月约 1–2 美元，在 5 美元的免费额度内。Railway 不能用时，`infra/cloudrun/` 里有现成的 Cloud Run 迁移路径。
 - 出问题怎么办：`docs/runbook.md`。
@@ -134,10 +142,10 @@
 | 问题 | 回答要点 |
 | --- | --- |
 | 为什么没有 Sabah 和 Sarawak？ | 两州的电力供应不归能源委员会管，ST 的执照名单里没有。页面写明「不在数据内」，不显示为 0 |
-| 208 MW 是怎么算的？ | 「KAPASITI PEPASANGAN(kW)」这一栏的总和 ÷ 1000。规格文字解析出来的 kW 只用来分功率档，不算 MW；两者对不上的 25 行标为 kW mismatch |
-| 站点和执照为什么不一样？ | 站点 = 去掉完全重复后的行（2,513）；执照 = 不同的执照号（2,488）。有 50 行共用执照号，都保留 |
+| 209 MW 是怎么算的？ | 「KAPASITI PEPASANGAN(kW)」这一栏的总和 ÷ 1000（Original 209.18，Cleaned 208.14）。规格文字解析出来的 kW 只用来分功率档，不算 MW；两者对不上的 17 行标为 kW mismatch |
+| 站点和执照为什么不一样？ | Original 下一样：每一行算一个站点、一张执照（2,545），和 ST 的报表一致。Cleaned 下，站点 = 去掉 18 行完全重复后的行（2,527），执照 = 不同的执照号（2,509）。有 36 行共用执照号（有些持牌人还不同，像是 ST 填错），都保留并标出来 |
 | Health Score 怎么算？ | 原始行里没有未解决问题的比例。导入时已修正的问题不扣分 |
-| ST 发了新的导出怎么办？ | admin 上传 → 预览和比对 → 有警告时要确认 → 生效；错了可以回滚一步。每一步都记进 Audit log。第 7 段就是在示范这个 |
+| ST 发了新的导出怎么办？ | admin 上传 → 预览和比对 → 有警告时要确认 → 生效；错了可以回滚到最近 5 次中的任何一次。每一步都记进 Audit log。第 7 段就是在示范这个 |
 | admin 能不能直接改数据？ | 能，但都走同一个预览：在导入预览里更正、排除或新增一行（要写理由），或用「Update the live data」改线上数据，确认后才生效，每一步记进 Audit log。下一次上传官方导出时，原始值没变的行会自动重新套用这些更正；官方改了的行以官方为准，并列出没套用的 |
 | 能承受多少流量？ | 本机 200 并发 p95 37 ms、300 并发突增也没有错误。每晚在 GitHub runner 上跑 80 / 120 并发（runner 只有 2 核，跑 200 会排队变慢但不出错），结果都在 Ops 页 |
 | 安全怎么做？ | 公开接口只读、限流 120 次/分钟、CORS 只允许自己的前端；admin 用 Sanctum token（8 小时）、登录限 5 次/分钟；CI 用另一个只能写报告的 token；每个 PR 和每晚扫镜像（Trivy）、依赖（`composer audit`、Dependabot）、密钥（Gitleaks）；密钥只放在 Railway / GitHub / Cloudflare |
@@ -148,7 +156,7 @@
 | 测试覆盖多少？ | 后端覆盖率见 Ops 页（要求 ≥ 75%）；每条清洗规则都有单元测试；E2E 覆盖 proposal 的核心路径，包括 admin 上传 |
 | AI 会不会乱编数字？ | 模型碰不到数据库，只能调两个只读查询（关键数字、Charts 的分组统计），参数照白名单检查；回答下面列出它用到的数字和对应的图。回答的文字是模型写的，所以标「AI generated」，提醒访客核对 |
 | AI 要钱吗？问题会被存下来吗？ | 用 Gemini 免费额度（每天 500 次，staging 和 production 共用，各设上限）；用完显示「明天再试」，不会产生费用。问题不存数据库，只计数；但免费方案下 Google 可能用来改进模型，所以页面提醒不要输入个人资料。换供应商只改 Railway 变量 |
-| 数据有多新？ | 页脚的「Data as of」是导入日期，不是 ST 生成导出的日期。最新的执照开始于 2026 年 10 月 |
+| 数据有多新？ | 页脚的「Data as of」是导入日期（2026-12-17），不是 ST 生成导出的日期。最新的执照开始于 2026 年 11 月 |
 
 ## 备用方案
 
