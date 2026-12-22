@@ -54,7 +54,8 @@ describe('with an import', function () {
                 'rows' => 1,
                 'units_ac' => (int) $original->units_ac,
                 'units_dc' => (int) $original->units_dc,
-            ]);
+            ])
+            ->and($data['excluded'])->toBe(['rows' => 0, 'units_ac' => 0, 'units_dc' => 0]);
     });
 
     it('lists every issue in source row order', function () {

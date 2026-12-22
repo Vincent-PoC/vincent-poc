@@ -155,7 +155,7 @@ final class LicenceImporter
                 'edit_of' => $live->id,
                 'started_at' => now(),
             ]);
-            foreach (['site_rows', 'import_issues'] as $table) {
+            foreach (['site_rows', 'import_issues', 'excluded_site_rows'] as $table) {
                 $columns = implode(', ', array_diff(Schema::getColumnListing($table), ['id', 'import_id']));
                 DB::statement("insert into {$table} (import_id, {$columns}) select ?, {$columns} from {$table} where import_id = ?", [$batch->id, $live->id]);
             }
@@ -195,6 +195,11 @@ final class LicenceImporter
             "insert into site_rows (import_id, source_row, {$columns}) select ?, source_row + ?, {$columns} from site_rows where import_id = ? and source_row in ({$placeholders})",
             [$batch->id, $offset, $live->id, ...$sourceRows],
         );
+        // Left-out rows keep their whole row too, for "Original data" (ExcludedRows).
+        DB::insert(
+            "insert into excluded_site_rows (import_id, source_row, {$columns}) select ?, source_row + ?, {$columns} from excluded_site_rows where import_id = ? and source_row in ({$placeholders})",
+            [$batch->id, $offset, $live->id, ...$sourceRows],
+        );
         // The holder names are merged again over the whole import.
         DB::table('site_rows')->where('import_id', $batch->id)->where('source_row', '>', $offset)->update(['holder_name' => DB::raw('holder_name_raw')]);
 
@@ -230,6 +235,7 @@ final class LicenceImporter
             $keep = ImportBatch::where('status', ImportBatch::STATUS_COMPLETED)->latest('id')->limit(self::KEEP)->pluck('id');
             DB::table('import_issues')->whereNotIn('import_id', $keep)->delete();
             DB::table('site_rows')->whereNotIn('import_id', $keep)->delete();
+            DB::table('excluded_site_rows')->whereNotIn('import_id', $keep)->delete();
             DB::table('import_files')->whereNotIn('import_id', $keep)->delete();
         });
         CurrentImport::forget();
@@ -247,6 +253,7 @@ final class LicenceImporter
         DB::transaction(function () use ($batch): void {
             DB::table('import_issues')->where('import_id', $batch->id)->delete();
             DB::table('site_rows')->where('import_id', $batch->id)->delete();
+            DB::table('excluded_site_rows')->where('import_id', $batch->id)->delete();
             DB::table('import_files')->where('import_id', $batch->id)->delete();
             $batch->update(['status' => ImportBatch::STATUS_DISCARDED]);
         });
