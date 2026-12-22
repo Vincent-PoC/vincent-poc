@@ -99,6 +99,8 @@ final class ImportRowEditor
         if ($changes === []) {
             return [];
         }
+        // Kept as exported the first time: "Original data" uses those values (OriginalRows).
+        OriginalRows::keep($importId, $sourceRow);
         if (isset($changes['units_ac']) || isset($changes['units_dc'])) {
             $raw['units_total'] = (string) ((int) $raw['units_ac'] + (int) $raw['units_dc']);
         }
@@ -242,8 +244,13 @@ final class ImportRowEditor
             'units' => (int) $row->units_ac + (int) $row->units_dc,
         ];
 
-        // Kept whole: "Original data" still counts it (ExcludedRows).
-        ExcludedRows::keep($importId, $sourceRow);
+        // Kept as exported: "Original data" still counts it (OriginalRows).
+        OriginalRows::keep($importId, $sourceRow);
+        // A corrected row keeps the fingerprint of the row as exported, so the
+        // next import can still find it (CarriedFixes) and its values be read again.
+        $fixed = DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)
+            ->where('code', IssueCode::ManualFix->value)->value('context');
+        $fingerprint = (string) (json_decode((string) $fixed, true)['fingerprint'] ?? '') ?: self::fingerprint(RowCleaner::rawOf($row));
         DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
         DB::table('site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
         DB::table('import_issues')->insert([
@@ -251,7 +258,7 @@ final class ImportRowEditor
             'source_row' => $sourceRow,
             'code' => IssueCode::RowExcluded->value,
             'message' => mb_substr("Left out by an admin: {$reason}", 0, 255),
-            'context' => json_encode(['reason' => $reason] + $held + ['fingerprint' => self::fingerprint(RowCleaner::rawOf($row))] + $context),
+            'context' => json_encode(['reason' => $reason] + $held + ['fingerprint' => $fingerprint] + $context),
             'created_at' => now(),
         ]);
 

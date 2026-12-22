@@ -1,9 +1,7 @@
 <?php
 
-use App\Import\ExcludedRows;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
 
 /**
  * Rows an admin leaves out of an import are kept whole in excluded_site_rows
@@ -14,8 +12,8 @@ use Illuminate\Support\Facades\Log;
  *
  * Same columns as site_rows (and the same id sequence, so ids stay unique
  * across both): a column added to site_rows later must be added here too.
- * The rows left out before this existed are read again from the kept Excel
- * file of the live and pending import.
+ * Renamed original_site_rows, and widened to corrected rows, by
+ * 2026_12_22_000003_original_rows_as_exported.
  */
 return new class extends Migration
 {
@@ -33,14 +31,8 @@ return new class extends Migration
 
         $this->view(excluded: true);
 
-        try {
-            // Its own savepoint: a failure here must not abort the migration.
-            $result = DB::transaction(fn (): array => ExcludedRows::restoreMissing());
-            Log::info('Left-out rows restored from the kept Excel files', $result);
-        } catch (Throwable $e) {
-            // The table and view stand; those rows count again once an admin re-imports.
-            Log::warning("Left-out rows were not restored: {$e->getMessage()}");
-        }
+        // The rows left out earlier are read again from the kept Excel file by
+        // the next migration (OriginalRows), which also keeps corrected rows.
     }
 
     public function down(): void

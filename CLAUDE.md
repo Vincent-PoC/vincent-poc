@@ -36,7 +36,7 @@ docker compose exec api ./vendor/bin/phpstan analyse
 docker compose exec api composer install        # after composer.json changes (vendor is a volume)
 docker compose exec api php artisan evcs:import storage/app/private/imports/EVCS_Full_Data_Export.xlsx   # imports and makes it live in one step
 docker compose exec api php tests/Fixtures/make-evcs-fixture.php   # regenerate the test fixture workbook
-docker compose exec api php artisan evcs:restore-excluded-rows --all   # read rows an admin left out again from the kept Excel files (deploy does the live + pending import)
+docker compose exec api php artisan evcs:restore-original-rows --all   # read rows an admin corrected or left out again, as exported, from the kept Excel files (deploy does the live + pending import)
 cd web && pnpm test                  # Vitest
 cd web && pnpm lint && pnpm typecheck
 cd web && pnpm test:e2e              # Playwright against the running compose stack
@@ -68,7 +68,7 @@ API endpoints: `GET /health` (spatie/laravel-health, 503 on failure), `GET /api/
   - **installed MW** = sum of the `KAPASITI PEPASANGAN(kW)` column / 1000. Never use kW parsed from the spec text.
   - **power bands** come from the parsed spec text and exclude `spec_unparsed` rows
   - **trend** excludes `date_invalid` rows
-  - These are the `cleaned` view, the API default. `?view=st` on the stats, `/api/sites`, its export and `POST /api/ask` counts every row of the export as ST's own report does: the `exact_duplicate` rows and the rows an admin left out (`row_excluded`, kept whole in `excluded_site_rows` by `App\Import\ExcludedRows`, user's choice 2026-12-22) count again (view `sites_as_reported`, `App\Stats\StatsView`, middleware `stats.view`). The web's **Totals** switch starts on `st`, labelled **Original data** under a **Data** label (user's choice, 2026-12-17; renamed 2026-12-18).
+  - These are the `cleaned` view, the API default. `?view=st` on the stats, `/api/sites`, its export and `POST /api/ask` counts every row of the export as ST's own report does, with the values as exported: the `exact_duplicate` rows and the rows an admin left out (`row_excluded`) count again, rows an admin corrected (`manual_fix`) count with their exported values, and rows an admin added (`row_added`) do not count (the changed rows are kept as exported in `original_site_rows` by `App\Import\OriginalRows`; user's choice 2026-12-22) (view `sites_as_reported`, `App\Stats\StatsView`, middleware `stats.view`). The web's **Totals** switch starts on `st`, labelled **Original data** under a **Data** label (user's choice, 2026-12-17; renamed 2026-12-18).
 - Sabah and Sarawak are not in the data (outside ST's jurisdiction). The UI must say so rather than show them as zero.
 - Every import creates an `imports` batch with per-rule counts. The Data Health Score is derived from those counts.
 - Tests use a small fixture workbook in `api/tests/Fixtures/` with at least one row for every rule. Don't commit the full source Excel unless I ask.

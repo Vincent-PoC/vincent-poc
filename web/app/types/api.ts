@@ -147,6 +147,10 @@ export interface DataQualitySummary {
     duplicates: { rows: number, units_ac: number, units_dc: number }
     /** Rows an admin left out: not on this dashboard, counted in Original data. */
     excluded: { rows: number, units_ac: number, units_dc: number }
+    /** Rows an admin corrected: units as exported minus as corrected. */
+    corrected: { rows: number, units_ac: number, units_dc: number }
+    /** Rows an admin added: on this dashboard, not in the export. */
+    added: { rows: number, units_ac: number, units_dc: number }
   }
   rules: RuleCount[]
 }

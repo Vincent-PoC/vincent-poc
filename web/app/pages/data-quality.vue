@@ -29,16 +29,26 @@ const hasData = computed(() => summary.data.value?.meta.import_id != null)
 const totals = computed(() => dq.value ? ruleTotals(dq.value.rules, dq.value.rows_read, dq.value.rows_imported) : undefined)
 
 interface ReconcileRow { label: string, ac: number, dc: number }
-// This dashboard's units + the duplicate rows + the rows an admin left out = the source's totals.
+// From this dashboard's units (Cleaned data) to the source's, which counts
+// every row as exported (Original data). Admin changes appear only when made.
 const reconcileRows = computed<ReconcileRow[]>(() => {
   const r = dq.value?.reconciliation
   if (!r) return []
-  const excluded = r.excluded ?? { rows: 0, units_ac: 0, units_dc: 0 }
+  const none = { rows: 0, units_ac: 0, units_dc: 0 }
+  const excluded = r.excluded ?? none
+  const corrected = r.corrected ?? none
+  const added = r.added ?? none
   return [
     { label: 'This dashboard (duplicates kept once)', ac: r.imported.units_ac, dc: r.imported.units_dc },
     { label: `Duplicate rows counted again (${formatInt(r.duplicates.rows)})`, ac: r.duplicates.units_ac, dc: r.duplicates.units_dc },
     ...(excluded.rows > 0 ? [{ label: `Rows left out by an admin, counted again (${formatInt(excluded.rows)})`, ac: excluded.units_ac, dc: excluded.units_dc }] : []),
-    { label: 'Every row, as in the source report', ac: r.imported.units_ac + r.duplicates.units_ac + excluded.units_ac, dc: r.imported.units_dc + r.duplicates.units_dc + excluded.units_dc },
+    ...(corrected.rows > 0 ? [{ label: `Rows corrected by an admin, as exported (${formatInt(corrected.rows)})`, ac: corrected.units_ac, dc: corrected.units_dc }] : []),
+    ...(added.rows > 0 ? [{ label: `Rows added by an admin, not in the export (${formatInt(added.rows)})`, ac: -added.units_ac, dc: -added.units_dc }] : []),
+    {
+      label: 'Every row, as in the source report',
+      ac: r.imported.units_ac + r.duplicates.units_ac + excluded.units_ac + corrected.units_ac - added.units_ac,
+      dc: r.imported.units_dc + r.duplicates.units_dc + excluded.units_dc + corrected.units_dc - added.units_dc,
+    },
   ]
 })
 const reconcileColumns: TableColumn<ReconcileRow>[] = [
