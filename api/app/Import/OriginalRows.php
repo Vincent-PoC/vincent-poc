@@ -12,29 +12,43 @@ use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
 
 /**
- * The rows an admin left out of an import (row_excluded), kept whole in
- * excluded_site_rows. "Cleaned data" (the sites view) does not count them;
- * "Original data" (sites_as_reported) does, as ST's own report counts every
- * row of the export (user's choice, 2026-12-22).
+ * Rows as ST exported them, for the rows an admin changed: corrected
+ * (manual_fix) or left out (row_excluded). Kept in original_site_rows, the
+ * first time an admin changes the row. "Original data" (sites_as_reported)
+ * uses these values, counts the left-out rows and leaves out the rows an admin
+ * added, so it matches ST's own report; "Cleaned data" (sites) shows the
+ * corrected rows and leaves out the left-out ones (user's choice, 2026-12-22).
  *
- * Rows left out before this table existed kept only a summary on their issue.
- * restoreMissing() reads them again from the import's kept Excel file.
+ * Changes made before this table existed kept only part of the row on their
+ * issue. restoreMissing() reads those rows again from the import's kept Excel
+ * file, matched by the fingerprint on the issue.
  */
-final class ExcludedRows
+final class OriginalRows
 {
-    /** Copies a row of site_rows here before the caller deletes it. */
+    /** Issue codes whose row is kept as exported. */
+    private const CODES = [IssueCode::RowExcluded, IssueCode::ManualFix];
+
+    /**
+     * Copies a row of site_rows here, as it is now, unless it is already kept
+     * (an earlier change kept it as exported) or an admin added it (it is not
+     * in the export). Call before the row is changed or deleted.
+     */
     public static function keep(int $importId, int $sourceRow): void
     {
+        if (ImportRowEditor::isAdded($importId, $sourceRow)
+            || DB::table('original_site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->exists()) {
+            return;
+        }
+
         $columns = self::columns();
-        DB::table('excluded_site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
         DB::statement(
-            "insert into excluded_site_rows ({$columns}) select {$columns} from site_rows where import_id = ? and source_row = ?",
+            "insert into original_site_rows ({$columns}) select {$columns} from site_rows where import_id = ? and source_row = ?",
             [$importId, $sourceRow],
         );
     }
 
     /**
-     * Reads the left-out rows that are missing here again from the import's
+     * Reads the changed rows that are missing here again from the import's
      * Excel file (or, for an edit of the live data, the file it was made
      * from), for the live and the pending import, or with $all every import
      * that still has rows. A row is restored only when its values match the
@@ -44,8 +58,9 @@ final class ExcludedRows
      */
     public static function restoreMissing(bool $all = false): array
     {
+        $codes = array_map(fn (IssueCode $c): string => $c->value, self::CODES);
         $imports = ImportBatch::query()
-            ->whereIn('id', DB::table('import_issues')->where('code', IssueCode::RowExcluded->value)->distinct()->pluck('import_id'))
+            ->whereIn('id', DB::table('import_issues')->whereIn('code', $codes)->distinct()->pluck('import_id'))
             ->when(! $all, fn ($q) => $q->where(fn ($w) => $w
                 ->where('id', LicenceImporter::live()->id ?? 0)
                 ->orWhere('status', ImportBatch::STATUS_PENDING)))
@@ -55,7 +70,7 @@ final class ExcludedRows
         $restored = 0;
         $skipped = 0;
         foreach ($imports as $import) {
-            [$r, $s] = self::restoreFor($import);
+            [$r, $s] = self::restoreFor($import, $codes);
             $restored += $r;
             $skipped += $s;
         }
@@ -63,15 +78,22 @@ final class ExcludedRows
         return ['restored' => $restored, 'skipped' => $skipped];
     }
 
-    /** @return array{0: int, 1: int} restored, skipped */
-    private static function restoreFor(ImportBatch $import): array
+    /**
+     * @param  list<string>  $codes
+     * @return array{0: int, 1: int} restored, skipped
+     */
+    private static function restoreFor(ImportBatch $import, array $codes): array
     {
         $issues = DB::table('import_issues')
             ->where('import_id', $import->id)
-            ->where('code', IssueCode::RowExcluded->value)
-            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('excluded_site_rows as e')
-                ->whereColumn('e.import_id', 'import_issues.import_id')
-                ->whereColumn('e.source_row', 'import_issues.source_row'))
+            ->whereIn('code', $codes)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('original_site_rows as o')
+                ->whereColumn('o.import_id', 'import_issues.import_id')
+                ->whereColumn('o.source_row', 'import_issues.source_row'))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('import_issues as a')
+                ->whereColumn('a.import_id', 'import_issues.import_id')
+                ->whereColumn('a.source_row', 'import_issues.source_row')
+                ->where('a.code', IssueCode::RowAdded->value))
             ->get(['source_row', 'context'])
             ->mapWithKeys(fn (object $i): array => [(int) $i->source_row => (string) (json_decode((string) $i->context, true)['fingerprint'] ?? '')]);
         if ($issues->isEmpty()) {
@@ -80,7 +102,7 @@ final class ExcludedRows
 
         $file = self::fileOf($import);
         if ($file === null) {
-            Log::warning("Left-out rows of import {$import->id} not restored: its Excel file is no longer kept");
+            Log::warning("Changed rows of import {$import->id} not restored as exported: its Excel file is no longer kept");
 
             return [0, $issues->count()];
         }
@@ -94,7 +116,7 @@ final class ExcludedRows
                 continue;
             }
             $values = array_intersect_key((array) $row, array_flip($columns));
-            DB::table('excluded_site_rows')->insert(['import_id' => $import->id] + $values);
+            DB::table('original_site_rows')->insert(['import_id' => $import->id] + $values);
             $restored++;
         }
 
@@ -125,7 +147,7 @@ final class ExcludedRows
      */
     private static function readRows(string $filename, string $content, array $sourceRows): array
     {
-        $path = (string) tempnam(sys_get_temp_dir(), 'excl');
+        $path = (string) tempnam(sys_get_temp_dir(), 'orig');
         file_put_contents($path, $content);
 
         DB::beginTransaction();
@@ -137,7 +159,7 @@ final class ExcludedRows
             return DB::table('site_rows')->where('import_id', $batch->id)->whereIn('source_row', $sourceRows)->get()
                 ->keyBy(fn (object $r): int => (int) $r->source_row)->all();
         } catch (Throwable $e) {
-            Log::warning("Left-out rows could not be read from {$filename}: {$e->getMessage()}");
+            Log::warning("Rows could not be read again from {$filename}: {$e->getMessage()}");
 
             return [];
         } finally {

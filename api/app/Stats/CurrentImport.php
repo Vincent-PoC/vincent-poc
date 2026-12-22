@@ -24,7 +24,7 @@ final class CurrentImport
     private const CACHE_TTL_SECONDS = 3600;
 
     /** Raise when a statistic is computed differently, so a deploy does not serve the old cached figures. */
-    private const CACHE_VERSION = 3;
+    private const CACHE_VERSION = 4;
 
     private const CURRENT_KEY = 'current-import';
 

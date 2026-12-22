@@ -20,22 +20,32 @@ class DataQualitySummaryController extends Controller
         $batch = $current->batch();
         $counts = $batch->issue_counts ?? [];
 
-        // Units in the rows left out as exact duplicates (each repeats an earlier,
-        // imported row), so the totals can be reconciled with the source, which
-        // counts every row.
-        $duplicates = $batch === null ? null : DB::selectOne(
-            "select count(*) as rows, coalesce(sum(s.units_ac), 0) as units_ac, coalesce(sum(s.units_dc), 0) as units_dc
-             from import_issues i
-             join site_rows s on s.import_id = i.import_id and s.source_row = (i.context->>'duplicate_of_row')::int
-             where i.import_id = ? and i.code = ?",
-            [$batch->id, IssueCode::ExactDuplicate->value],
+        // How the dashboard's units (Cleaned data) add up to the source's, which
+        // counts every row as exported: Original data (sites_as_reported).
+        $sum = 'count(*) as rows, coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc';
+        $empty = (object) ['rows' => 0, 'units_ac' => 0, 'units_dc' => 0];
+        // The exact duplicates, each counted again with the values of the row it repeats.
+        $duplicates = $batch === null ? $empty : DB::selectOne("select {$sum} from sites_as_reported where reported_copy");
+        // Rows an admin left out, as exported (App\Import\OriginalRows).
+        $excluded = $batch === null ? $empty : DB::selectOne(
+            "select {$sum} from original_site_rows o
+             where o.import_id = ? and exists (select 1 from import_issues i where i.import_id = o.import_id and i.source_row = o.source_row and i.code = ?)",
+            [$batch->id, IssueCode::RowExcluded->value],
         );
-        // Rows an admin left out, kept whole (App\Import\ExcludedRows): the source counts them too.
-        $excluded = $batch === null ? null : DB::selectOne(
-            'select count(*) as rows, coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc
-             from excluded_site_rows where import_id = ?',
+        // Rows an admin corrected: their units as exported minus as corrected.
+        $corrected = $batch === null ? $empty : DB::selectOne(
+            'select count(*) as rows, coalesce(sum(o.units_ac - s.units_ac), 0) as units_ac, coalesce(sum(o.units_dc - s.units_dc), 0) as units_dc
+             from original_site_rows o join site_rows s on s.import_id = o.import_id and s.source_row = o.source_row
+             where o.import_id = ?',
             [$batch->id],
         );
+        // Rows an admin added: not in the export.
+        $added = $batch === null ? $empty : DB::selectOne(
+            "select {$sum} from sites s
+             where exists (select 1 from import_issues i where i.import_id = s.import_id and i.source_row = s.source_row and i.code = ?)",
+            [IssueCode::RowAdded->value],
+        );
+        $part = fn (object $r): array => ['rows' => (int) $r->rows, 'units_ac' => (int) $r->units_ac, 'units_dc' => (int) $r->units_dc];
         $imported = DB::selectOne('select coalesce(sum(units_ac), 0) as units_ac, coalesce(sum(units_dc), 0) as units_dc from sites');
 
         return response()->json([
@@ -45,16 +55,10 @@ class DataQualitySummaryController extends Controller
                 'rows_imported' => $batch->rows_imported ?? 0,
                 'reconciliation' => [
                     'imported' => ['units_ac' => (int) $imported->units_ac, 'units_dc' => (int) $imported->units_dc],
-                    'duplicates' => [
-                        'rows' => (int) ($duplicates->rows ?? 0),
-                        'units_ac' => (int) ($duplicates->units_ac ?? 0),
-                        'units_dc' => (int) ($duplicates->units_dc ?? 0),
-                    ],
-                    'excluded' => [
-                        'rows' => (int) ($excluded->rows ?? 0),
-                        'units_ac' => (int) ($excluded->units_ac ?? 0),
-                        'units_dc' => (int) ($excluded->units_dc ?? 0),
-                    ],
+                    'duplicates' => $part($duplicates),
+                    'excluded' => $part($excluded),
+                    'corrected' => $part($corrected),
+                    'added' => $part($added),
                 ],
                 'rules' => array_map(fn (IssueCode $code): array => [
                     'code' => $code->value,
