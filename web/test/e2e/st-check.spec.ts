@@ -55,6 +55,24 @@ test('says when nothing changed, and checks again on request', async ({ page }) 
   await card.getByTestId('st-check-run').click()
   await expect(card.getByText('Reading ST’s website and comparing takes about 3 minutes.')).toBeVisible()
   await expect(card.getByTestId('st-check-run')).toHaveText(/Checking ST/)
+  await expect(card.getByText('It keeps running if you leave this page')).toBeVisible()
+})
+
+test('still shows the check as running after leaving and coming back', async ({ page }) => {
+  const latest = check({ id: 6, status: 'unchanged', licences: { added: 0, removed: 0, changed: 0 }, can_review: false })
+  let runs = 0
+  await signedIn(page, () => ({ can_run: true, latest, reviewable: null }), () => {
+    runs++
+  })
+
+  await page.getByTestId('st-check').getByTestId('st-check-run').click()
+  await expect(page.getByTestId('st-check-run')).toHaveText(/Checking ST/)
+
+  await page.goto('/')
+  await page.goto('/admin')
+  await expect(page.getByTestId('st-check-run')).toHaveText(/Checking ST/)
+  await expect(page.getByTestId('st-check-run')).toBeDisabled()
+  expect(runs).toBe(1)
 })
 
 test('shows a failed check in red, keeping earlier changes reviewable', async ({ page }) => {

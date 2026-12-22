@@ -35,7 +35,10 @@ async function load() {
     loadError.value = apiErrorMessage(error)
   }
 }
-watch(() => session.value?.token, load, { immediate: true })
+watch(() => session.value?.token, async () => {
+  await load()
+  resume()
+}, { immediate: true })
 
 const latest = computed(() => info.value?.latest ?? null)
 const reviewable = computed(() => info.value?.reviewable ?? null)
@@ -44,14 +47,48 @@ const checking = computed(() => waitingSince.value !== null)
 let timer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(timer))
 
+// The check runs on GitHub, so leaving the page does not stop it. Remember
+// that one was started, so coming back shows "Checking ST…" again instead of
+// inviting a second run.
+const WAIT_KEY = 'evcs-st-check-waiting'
+
+function remember(wait: { since: number, before: number | null } | null) {
+  if (wait) sessionStorage.setItem(WAIT_KEY, JSON.stringify(wait))
+  else sessionStorage.removeItem(WAIT_KEY)
+}
+
+function stopWaiting() {
+  waitingSince.value = null
+  remember(null)
+}
+
 async function poll(before: number | null) {
   await load()
   if (waitingSince.value === null) return
   if ((latest.value?.id ?? null) !== before || Date.now() - waitingSince.value > GIVE_UP_MS) {
-    waitingSince.value = null
+    stopWaiting()
     return
   }
   timer = setTimeout(() => poll(before), POLL_MS)
+}
+
+function resume() {
+  if (waitingSince.value !== null || !info.value) return
+  let wait: { since: number, before: number | null } | null = null
+  try {
+    wait = JSON.parse(sessionStorage.getItem(WAIT_KEY) ?? 'null')
+  }
+  catch {
+    wait = null
+  }
+  if (!wait) return
+  if ((latest.value?.id ?? null) !== wait.before || Date.now() - wait.since > GIVE_UP_MS) {
+    remember(null)
+    return
+  }
+  waitingSince.value = wait.since
+  clearTimeout(timer)
+  timer = setTimeout(() => poll(wait.before), POLL_MS)
 }
 
 async function checkNow() {
@@ -61,6 +98,8 @@ async function checkNow() {
     await request('/api/admin/st-check/run', { method: 'POST' })
     waitingSince.value = Date.now()
     const before = latest.value?.id ?? null
+    remember({ since: waitingSince.value, before })
+    clearTimeout(timer)
     timer = setTimeout(() => poll(before), POLL_MS)
   }
   catch (error) {
@@ -203,7 +242,7 @@ defineExpose({ load })
           class="text-sm text-muted"
           role="status"
         >
-          Reading ST’s website and comparing takes about 3 minutes. This updates by itself.
+          Reading ST’s website and comparing takes about 3 minutes. It keeps running if you leave this page; the result shows here.
         </p>
         <p
           v-else-if="reviewable && props.blocked"
