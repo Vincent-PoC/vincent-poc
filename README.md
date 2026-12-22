@@ -474,9 +474,10 @@ improve its products, so the Ask page asks visitors not to type personal informa
 
 After each scheduled nightly, `ops-report.yml` asks production to email the daily report to
 `ADMIN_EMAIL`, and on Mondays (Malaysia time) the weekly one too. The admin can also send either
-from the Ops page. Mail goes through Resend's SMTP with Laravel's own mailer; the other settings
-(`smtp.resend.com`, port 465, user `resend`, from `onboarding@resend.dev`) are in the production
-stage of `api/Dockerfile`.
+from the Ops page. Mail goes through Resend's HTTPS API (`App\Mail\ResendApiTransport`, mailer
+`resend_api`): Railway blocks outbound SMTP below its Pro plan, so SMTP sends only timed out. The
+other settings (`MAIL_MAILER=resend_api`, from `onboarding@resend.dev`) are in the production stage
+of `api/Dockerfile`.
 
 1. Sign up at <https://resend.com> **with the same email as `ADMIN_EMAIL`**. Without a domain of
    your own, Resend only delivers to the address the account was opened with.

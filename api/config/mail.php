@@ -37,6 +37,13 @@ return [
 
     'mailers' => [
 
+        // Resend over HTTPS (App\Mail\ResendApiTransport): Railway blocks outbound SMTP.
+        'resend_api' => [
+            'transport' => 'resend_api',
+            'key' => env('MAIL_PASSWORD'),
+            'endpoint' => env('RESEND_API_URL', 'https://api.resend.com/emails'),
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

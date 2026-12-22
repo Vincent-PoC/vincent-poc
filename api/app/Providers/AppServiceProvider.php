@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Mail\ResendApiTransport;
 use App\Stats\StatsView;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -29,6 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('resend_api', fn (array $config): ResendApiTransport => new ResendApiTransport(
+            (string) ($config['key'] ?? ''),
+            (string) ($config['endpoint'] ?? 'https://api.resend.com/emails'),
+        ));
+
         // Logged out after inactivity: a token unused for sanctum.idle_timeout
         // minutes no longer works. Checked before Sanctum records this use.
         Sanctum::authenticateAccessTokensUsing(function (PersonalAccessToken $token, bool $isValid): bool {
