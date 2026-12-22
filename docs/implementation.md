@@ -211,6 +211,7 @@ GitHub runner（2 vCPU）上的 200 VU：p95 1.6 s，143 req/s，0 % 错误，�
 | `v1.8.2` | 2026-12-22 | 成功，一次通过（`release` → `773cd66`）：每天早上 7 点检查 ST 网站有没有新的牌照数据，只比较不改数据，有变化时 Data management 页显示 Review changes，没有时可按 Check ST now，失败会发邮件（PR #115）；demo 脚本更新（#114）。production `/health` 200，`POST /api/ops/st-check` 已上线（无 token 回 401），三个 job 全过（tag 在 main 且 CI 通过、移动 `release`、production ping/health/前端/k6 smoke） |
 | `v1.8.3` | 2026-12-22 | 成功，一次通过（`release` → `69fc7c7`）：按「Check ST now」后换页再回来，卡片仍显示「Checking ST…」（PR #118）；Future work 加入每个充电点对应几辆电动车、区级地图和马来文界面（#119）；league/commonmark 升到 2.11.1，修 GHSA-3jp3-hwvj-8g（#117）。production smoke p95 229.9 ms |
 | `v1.8.4` | 2026-12-22 | 成功（`release` → `87269a9`）：Original data 也算 admin 排除的行（PR #120），migration 从保留的 Excel 补回 production 的 20 行（AC 42、DC 5），Original data 变成 2,565 行、6,224 units、7,486 bays，和 ST 网站一致；邮件改走 Resend 的 HTTPS API（#121）。「Production is live」第一次失败：新版本启动时 `/health` 回了 502（大概是 migration 补回那 20 行时），重跑这个 job 后通过，smoke p95 290.9 ms、错误率 0% |
+| `v1.8.5` | 2026-12-23 | 成功（`release` → `ad187a4`）：Original data 用导出时的值（PR #123），migration 从保留的 Excel 读回 production 18 行 admin 修正前的值。上线后 Original data 2,565 行、AC 5,029、DC 1,195、7,486 bays、211.70 MW，和 ST 网站一致；Cleaned data 不变（AC 4,938、DC 1,193）。邮件改走 Resend HTTPS API 后，Ops 页「Email this report」在 production 收到。smoke p95 211.3 ms，错误率 0%。 |
 
 ## 还没做
 
