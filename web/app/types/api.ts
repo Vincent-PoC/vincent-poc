@@ -341,6 +341,29 @@ export interface OpsLoadTest {
   error: string | null
 }
 
+// Daily check of ST's website (GET /api/admin/st-check)
+export interface StCheck {
+  id: number
+  status: 'changed' | 'unchanged' | 'failed'
+  checked_at: string
+  rows: number | null
+  against_import_id: number | null
+  /** The live data changed since the check: its counts are against an older import. */
+  stale: boolean
+  /** Its data was reviewed and confirmed: it is the live import. */
+  imported: boolean
+  licences: { added: number, removed: number, changed: number, unchanged?: number } | null
+  error: string | null
+  run_url: string | null
+  can_review: boolean
+}
+
+export interface StCheckInfo {
+  can_run: boolean
+  latest: StCheck | null
+  reviewable: StCheck | null
+}
+
 export interface OpsData {
   main: OpsReport | null
   nightly: OpsReport | null
@@ -368,7 +391,7 @@ export interface Breakdown {
 // Audit log (GET /api/admin/audit-logs)
 export type AuditActionCode = 'login.succeeded' | 'login.failed' | 'logout' | 'import.staged' | 'import.rejected'
   | 'import.confirmed' | 'import.discarded' | 'import.rolled_back' | 'import.command' | 'import.file_downloaded'
-  | 'import.row_edited' | 'import.row_excluded' | 'import.row_added' | 'import.edit_started' | 'ops.digest_sent' | 'ops.load_test_started'
+  | 'import.row_edited' | 'import.row_excluded' | 'import.row_added' | 'import.edit_started' | 'import.st_check_started' | 'ops.digest_sent' | 'ops.load_test_started'
   | 'user.created' | 'user.updated' | 'user.password_reset' | 'user.permissions_changed' | 'user.disabled' | 'user.enabled' | 'audit.exported' | 'user.password_changed'
 
 export interface AuditEntry {

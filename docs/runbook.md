@@ -145,6 +145,18 @@ After each scheduled nightly, `ops-report.yml` asks production to email the repo
    opened with. It must be the same as `ADMIN_EMAIL`.
 5. The same report is on the Ops page any time, with **Email this report** to retry.
 
+## The ST website check failed
+
+The admin gets an email "EVCS: the ST website check failed", and Data management shows the reason in
+red. The live data is never changed by the check.
+
+1. Press **Check ST now** on Data management, or run Actions → **ST website check** → **Run workflow**.
+   A one-off failure (the report loaded slowly) usually passes the second time.
+2. If it fails again with "columns" or "licence numbers" in the reason, ST changed its report. Fix
+   `web/scripts/fetch-st-export.mjs` (the report URL or the column order) in a PR; the PR runs the
+   fetch once to prove it. Until then, download the export and upload it by hand as before.
+3. "Another import action was running" (409): an admin was importing at that moment. Check again.
+
 ## The nightly did not run
 
 GitHub runs scheduled workflows "best effort": they start late (the 02:00 MYT nightly often starts

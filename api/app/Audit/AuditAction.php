@@ -25,6 +25,8 @@ enum AuditAction: string
     case ImportRowAdded = 'import.row_added';
     /** The live data opened for editing: its kept file staged again, with its fixes. */
     case ImportEditStarted = 'import.edit_started';
+    /** An admin asked for ST's website to be checked now for a newer register. */
+    case StCheckStarted = 'import.st_check_started';
     /** The daily or weekly operations report was emailed to the admin. */
     case OpsDigestSent = 'ops.digest_sent';
     /** An admin started the nightly load test from the Ops page. */
