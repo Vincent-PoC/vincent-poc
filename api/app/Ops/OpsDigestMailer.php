@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Emails the digest to the admin (ADMIN_EMAIL). Mail counts as configured
- * when the mailer is SMTP with a password (the Resend API key) or, in tests,
- * the array mailer.
+ * when the mailer is Resend's HTTPS API (resend_api, production) or SMTP with
+ * a password (the Resend API key), or, in tests, the array mailer.
  */
 class OpsDigestMailer
 {
@@ -20,9 +20,13 @@ class OpsDigestMailer
             return true;
         }
 
-        return $mailer === 'smtp'
-            && (string) config('mail.mailers.smtp.password') !== ''
-            && self::recipient() !== null;
+        $key = match ($mailer) {
+            'resend_api' => (string) config('mail.mailers.resend_api.key'),
+            'smtp' => (string) config('mail.mailers.smtp.password'),
+            default => '',
+        };
+
+        return $key !== '' && self::recipient() !== null;
     }
 
     public static function recipient(): ?string

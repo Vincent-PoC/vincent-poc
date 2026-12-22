@@ -137,13 +137,17 @@ After each scheduled nightly, `ops-report.yml` asks production to email the repo
 1. Actions → the last scheduled `nightly.yml` run → job **Send the run summary** → step
    **Email the daily and weekly operations report**. `"sent":true` means production handed it to
    Resend; then look in spam, and in Resend → Emails for the delivery status.
-2. **`"sent":false`:** `MAIL_PASSWORD` is not set on the production Railway service. Set it to a
+2. **`answered 000` / `Operation timed out`:** production could not reach the mail service. Railway
+   blocks outbound SMTP below its Pro plan, so mail goes through Resend's HTTPS API
+   (`MAIL_MAILER=resend_api` in `api/Dockerfile`). Check that production runs `v1.8.4` or later and
+   that `MAIL_MAILER` is not overridden to `smtp` in Railway.
+3. **`"sent":false`:** `MAIL_PASSWORD` is not set on the production Railway service. Set it to a
    Resend API key (README, "Daily and weekly report by email").
-3. **Step skipped:** the run was not scheduled or manual, or `OPS_INGEST_TOKEN` /
+4. **Step skipped:** the run was not scheduled or manual, or `OPS_INGEST_TOKEN` /
    `PRODUCTION_API_URL` is missing in GitHub.
-4. **Resend rejects the recipient:** without a domain, Resend only sends to the email its account was
+5. **Resend rejects the recipient:** without a domain, Resend only sends to the email its account was
    opened with. It must be the same as `ADMIN_EMAIL`.
-5. The same report is on the Ops page any time, with **Email this report** to retry.
+6. The same report is on the Ops page any time, with **Email this report** to retry.
 
 ## The ST website check failed
 
