@@ -135,6 +135,17 @@ async function startEdit() {
   }
 }
 
+// The daily check of ST's website: its "Review changes" stages that data for review below.
+const stCheck = ref<{ load: () => Promise<void> } | null>(null)
+
+async function reviewStCheck(staged: ImportRunDetail) {
+  historyLoad++
+  actionError.value = ''
+  outcome.value = null
+  review.value = staged
+  await loadHistory()
+}
+
 const VISITOR_CACHE = 'Visitors\' browsers may keep the previous figures for up to 5 minutes.'
 
 /** Runs a confirm, discard or roll-back request, then refreshes the history and the public pages in this tab. */
@@ -154,6 +165,8 @@ async function act(path: string, done: (run: ImportRun) => { title: string, desc
   finally {
     acting.value = false
     await loadHistory()
+    // Confirming ST's data, or rolling back, changes what the ST check compares with.
+    await stCheck.value?.load()
   }
 }
 
@@ -360,6 +373,12 @@ const columns: TableColumn<ImportRun>[] = [
     </UCard>
 
     <template v-else>
+      <StCheckCard
+        ref="stCheck"
+        :blocked="!!review || uploading || acting || startingEdit"
+        @reviewed="reviewStCheck"
+      />
+
       <UCard
         as="section"
         aria-labelledby="upload-heading"

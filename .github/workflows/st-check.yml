@@ -1,0 +1,96 @@
+name: ST website check
+# Every morning: fetch the EVCS licence register from ST's website (its Looker
+# Studio report) and post it to /api/ops/st-check on staging and production,
+# which compare it with their live data without changing anything. The admin
+# then sees "Review changes" or "No changes" on the Data management page. A
+# failed fetch is posted too, and the API emails it to the admin. The
+# "Check ST now" button on that page starts this workflow (App\Ops\StCheckRunner).
+run-name: ${{ inputs.requested_by && format('ST website check, requested by {0}', inputs.requested_by) || 'ST website check' }}
+
+on:
+  schedule:
+    # 23:00 UTC = 7:00 Malaysia time.
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      requested_by:
+        description: Set by the Data management page (the admin account); leave empty
+        type: string
+        default: ""
+  # When a PR changes the check, it fetches once (without posting) to prove it still works.
+  pull_request:
+    paths:
+      - web/scripts/fetch-st-export.mjs
+      - .github/workflows/st-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: st-check-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  NODE_VERSION: "22"
+  STAGING_API_URL: https://vincent-poc-production.up.railway.app
+
+jobs:
+  check:
+    name: Fetch ST's register and compare
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPS_INGEST_TOKEN: ${{ secrets.OPS_INGEST_TOKEN }}
+      PRODUCTION_API_URL: ${{ vars.PRODUCTION_API_URL }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+
+      - name: Fetch the register from ST's website
+        id: fetch
+        run: node scripts/fetch-st-export.mjs "$RUNNER_TEMP/st-export.csv" "$RUNNER_TEMP/st-error.txt"
+
+      - name: Post it to staging and production
+        if: github.event_name != 'pull_request' && env.OPS_INGEST_TOKEN != ''
+        run: |
+          failed=0
+          for api in "$STAGING_API_URL" "$PRODUCTION_API_URL"; do
+            [ -n "$api" ] || continue
+            # Comparing takes about 10 seconds; a sleeping Railway service needs longer to wake.
+            code=$(curl -sS -o response.json -w '%{http_code}' --retry 5 --retry-delay 15 --retry-all-errors --max-time 120 \
+              -X POST "$api/api/ops/st-check" \
+              -H "Authorization: Bearer $OPS_INGEST_TOKEN" -H 'Accept: application/json' \
+              -F status=ok -F "file=@$RUNNER_TEMP/st-export.csv;type=text/csv" -F "run_url=$RUN_URL") || code=000
+            if [ "$code" = 201 ]; then
+              echo "$api: $(jq -r '.data.status + " (" + (.data.rows|tostring) + " rows)"' response.json)"
+            else
+              echo "::error::$api/api/ops/st-check answered $code: $(head -c 300 response.json 2>/dev/null)"
+              failed=1
+            fi
+          done
+          exit $failed
+
+      - name: Report the failed fetch
+        if: failure() && steps.fetch.outcome == 'failure' && github.event_name != 'pull_request' && env.OPS_INGEST_TOKEN != ''
+        run: |
+          message=$(cat "$RUNNER_TEMP/st-error.txt" 2>/dev/null || echo "Fetching ST's register failed; see the run log.")
+          for api in "$STAGING_API_URL" "$PRODUCTION_API_URL"; do
+            [ -n "$api" ] || continue
+            curl -sS -o /dev/null -w "$api: %{http_code}\n" --retry 5 --retry-delay 15 --retry-all-errors --max-time 60 \
+              -X POST "$api/api/ops/st-check" \
+              -H "Authorization: Bearer $OPS_INGEST_TOKEN" -H 'Accept: application/json' \
+              -F status=failed --form-string "message=$message" -F "run_url=$RUN_URL" || true
+          done

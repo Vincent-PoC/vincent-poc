@@ -24,6 +24,9 @@ use App\Http\Controllers\Admin\OpsDigestSendController;
 use App\Http\Controllers\Admin\OpsLoadTestIndexController;
 use App\Http\Controllers\Admin\OpsLoadTestStoreController;
 use App\Http\Controllers\Admin\OpsSummaryController;
+use App\Http\Controllers\Admin\StCheckReviewController;
+use App\Http\Controllers\Admin\StCheckRunController;
+use App\Http\Controllers\Admin\StCheckShowController;
 use App\Http\Controllers\Admin\UserIndexController;
 use App\Http\Controllers\Admin\UserStoreController;
 use App\Http\Controllers\Admin\UserUpdateController;
@@ -33,6 +36,7 @@ use App\Http\Controllers\DataQuality\DataQualityIssuesController;
 use App\Http\Controllers\DataQuality\DataQualitySummaryController;
 use App\Http\Controllers\Ops\OpsDigestDispatchController;
 use App\Http\Controllers\Ops\OpsReportStoreController;
+use App\Http\Controllers\Ops\StCheckStoreController;
 use App\Http\Controllers\PingController;
 use App\Http\Controllers\Sites\SiteExportController;
 use App\Http\Controllers\Sites\SiteFiltersController;
@@ -102,6 +106,9 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
             Route::patch('/imports/{import}/rows/{row}', ImportRowUpdateController::class)->whereNumber(['import', 'row'])->name('imports.rows.update');
             Route::post('/imports/{import}/rows/{row}/exclude', ImportRowExcludeController::class)->whereNumber(['import', 'row'])->name('imports.rows.exclude');
             Route::post('/imports/{import}/carried/apply', ImportCarriedApplyController::class)->whereNumber('import')->name('imports.carried.apply');
+            Route::get('/st-check', StCheckShowController::class)->name('st-check.show');
+            Route::post('/st-check/run', StCheckRunController::class)->middleware('throttle:3,10')->name('st-check.run');
+            Route::post('/st-check/{check}/review', StCheckReviewController::class)->whereNumber('check')->name('st-check.review');
         });
         Route::middleware('page:ops')->group(function (): void {
             Route::get('/ops', OpsSummaryController::class)->name('ops');
@@ -128,3 +135,5 @@ Route::prefix('admin')->name('admin.')->group(function (): void {
 Route::post('/ops/reports', OpsReportStoreController::class)->middleware('throttle:30,1')->name('ops.reports.store');
 // CI asks for the daily (and on Mondays the weekly) report to be emailed after the nightly run.
 Route::post('/ops/digest', OpsDigestDispatchController::class)->middleware('throttle:6,60')->name('ops.digest.dispatch');
+// CI posts the daily check of ST's website: the fetched register, or why it could not be fetched.
+Route::post('/ops/st-check', StCheckStoreController::class)->middleware('throttle:10,60')->name('ops.st-check.store');

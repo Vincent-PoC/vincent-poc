@@ -209,6 +209,9 @@ minutes without activity and logs out at 30.
 | `PATCH /api/admin/users/{id}` | main admin only: `name`, a new `password`, `disabled` true/false, or `permissions` (needs `"confirm": "CONFIRM"`); not for the main admin's own account (422) |
 | `POST /api/admin/ops/digest/send` | emails that report to `ADMIN_EMAIL` now (body `{"period": "daily"}`); 503 while email is not set up; 5 per 10 minutes |
 | `GET /api/admin/ops/load-test` | whether load tests can be started here (`configured`: `GITHUB_ACTIONS_TOKEN` is set), the VU limits (10–200) and nightly defaults, and the latest 5 nightly runs on GitHub Actions |
+| `GET /api/admin/st-check` | the daily check of ST's website: `latest` check (`status` changed / unchanged / failed, licence counts, `error`, `run_url`), `reviewable` (the latest check with changes whose data is not live yet) and `can_run` |
+| `POST /api/admin/st-check/run` | "Check ST now": starts `st-check.yml` on `main`; 202, 409 while a check runs, 503 without `GITHUB_ACTIONS_TOKEN`; recorded as `import.st_check_started`; at most 3 per 10 minutes |
+| `POST /api/admin/st-check/{id}/review` | stages that check's data like an upload that replaces the live data, for review and confirmation; 409 when it has nothing to review or an import action runs |
 | `POST /api/admin/ops/load-test` | starts `nightly.yml` on `main` now with `load_vus` and `spike_vus` (10–200 each); 202, 409 while a nightly run is queued or running, 503 when the token is not set or GitHub refuses; recorded as `ops.load_test_started`; at most 3 per 10 minutes |
 
 Without a valid token these return 401. The uploaded file itself is not kept.
@@ -312,6 +315,7 @@ API tests run against the `evcs_test` Postgres database, which the postgres cont
 | Railway | push to `main`, after CI | Builds `api/Dockerfile` and deploys staging |
 | `staging-smoke.yml` | Railway deployment succeeds | k6 smoke on staging |
 | `nightly.yml` | daily 02:00 MYT, manual, PRs that change the load setup | k6 load + spike on the production image; Trivy, `composer audit`, Gitleaks (full history); staging and production `/health` (keeps both Supabase projects active) + k6 smoke on staging; then send the results to the Ops page |
+| `st-check.yml` | daily 07:00 MYT, "Check ST now" on Data management, PRs that change it | Fetch the licence register from ST's Looker Studio report (`web/scripts/fetch-st-export.mjs`) and post it to `/api/ops/st-check` on staging and production, which compare it with the live data without changing it; a failed fetch is posted too and emailed to the admin |
 | `ops-report.yml` | called by `main.yml` and `nightly.yml`; PRs that change it | Build the run summary from its artifacts (`scripts/ops-summary.mjs`) and post it to `/api/ops/reports` on staging and production |
 | `release.yml` | push of a `v*` tag; manual with a tag (rollback) | Check the tag is on `main` and its PR passed → environment `production` → move branch `release` to the tag → wait for production `/api/ping` to report the commit, check `/health` and the frontend, k6 smoke |
 | `cloudrun-deploy.yml` | manual, only when the variable `CLOUDRUN_ENABLED` is `true` | Migration path: copy a tag's GHCR image to Artifact Registry and deploy it to Cloud Run ([infra/cloudrun](infra/cloudrun/README.md)) |
