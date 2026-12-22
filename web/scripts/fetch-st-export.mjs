@@ -77,13 +77,13 @@ try {
         }
       }
     }
-    catch {
+    catch { 
       // Not a data response.
     }
   })
 
   await page.goto(REPORT_URL, { waitUntil: 'domcontentloaded', timeout: WAIT_MS })
-  const until = Date.now() + WAIT_MS
+  const until = Date.now() + WAIT_MS5
   while (!table && Date.now() < until) await page.waitForTimeout(1000)
   if (!table) throw new Error(`The licence table did not load within ${WAIT_MS / 1000} seconds.`)
 
