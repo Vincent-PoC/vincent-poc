@@ -242,6 +242,8 @@ final class ImportRowEditor
             'units' => (int) $row->units_ac + (int) $row->units_dc,
         ];
 
+        // Kept whole: "Original data" still counts it (ExcludedRows).
+        ExcludedRows::keep($importId, $sourceRow);
         DB::table('import_issues')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
         DB::table('site_rows')->where('import_id', $importId)->where('source_row', $sourceRow)->delete();
         DB::table('import_issues')->insert([

@@ -145,6 +145,8 @@ export interface DataQualitySummary {
   reconciliation?: {
     imported: { units_ac: number, units_dc: number }
     duplicates: { rows: number, units_ac: number, units_dc: number }
+    /** Rows an admin left out: not on this dashboard, counted in Original data. */
+    excluded: { rows: number, units_ac: number, units_dc: number }
   }
   rules: RuleCount[]
 }
